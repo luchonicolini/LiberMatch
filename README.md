@@ -19,7 +19,28 @@ La implementación de la aplicación móvil todavía no comenzó. El trabajo act
 
 ![Progreso de LiberMatch: 1 de 12 fases aprobadas; fase 1 en progreso](docs/assets/project-progress.svg)
 
-El indicador muestra la proporción de fases aprobadas sobre las 12 fases del roadmap. No estima el porcentaje de trabajo completado dentro de la fase actual. El estado detallado y los criterios de cierre se mantienen en el [roadmap](ROADMAP.md).
+El indicador muestra la proporción de fases aprobadas sobre las 12 fases del roadmap. No estima el porcentaje de trabajo completado dentro de la fase actual.
+
+### Seguimiento de fases
+
+| Fase | Área | Estado |
+|---|---|---|
+| 0 | Fundamentos del proyecto | **Aprobada** |
+| 1 | Identidad y dirección creativa | **En progreso** |
+| 2 | Definición funcional del producto | Pendiente |
+| 3 | UX y experiencia de usuario | Pendiente |
+| 4 | Diseño UI y prototipo | Pendiente |
+| 5 | Arquitectura y planificación técnica | Pendiente |
+| 6 | Preparación del entorno y base técnica | Pendiente |
+| 7 | Desarrollo del MVP | Pendiente |
+| 8 | Integración, pruebas y endurecimiento | Pendiente |
+| 9 | Beta cerrada | Pendiente |
+| 10 | Preparación para publicación | Pendiente |
+| 11 | Lanzamiento y evolución | Pendiente |
+
+**Cómo leer el seguimiento:** los estados se mantienen alineados con `ROADMAP.md`. Una fase solo pasa a **Aprobada** cuando cumple sus criterios de cierre y recibe aprobación; tener tareas iniciadas o documentación parcial no alcanza para cerrarla. El roadmap contiene objetivos, entregables, criterios de aceptación y reglas para modificar el plan.
+
+> **Actualización para el equipo:** cuando cambie el estado de una fase, actualizá su estado en `ROADMAP.md` y sincronizá esta tabla y el indicador visual del README en el mismo Pull Request. No se asignan porcentajes internos sin una medición verificable.
 
 ### Avances recientes
 
