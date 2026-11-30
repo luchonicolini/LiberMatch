@@ -17,6 +17,7 @@ Todavía no se ha iniciado la implementación de funcionalidades. Las decisiones
 
 ## Documentación
 
+- [Roadmap del proyecto](ROADMAP.md) — plan vivo, sujeto a revisión y cambios.
 - [Producto](docs/PRODUCT.md)
 - [Identidad visual](docs/DESIGN_SYSTEM.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
