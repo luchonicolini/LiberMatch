@@ -9,14 +9,16 @@ Este documento define la dirección arquitectónica inicial de LiberMatch. Las d
 | Plataforma | Flutter / Dart para iOS y Android | Elegido |
 | Organización | Feature-First | Elegido |
 | Separación interna | Presentation / Domain / Data cuando aporte claridad | Elegido como criterio |
-| Estado y dependencias | Riverpod | Elegido para la foundation; validar versión y APIs al implementarlo |
-| Navegación | GoRouter | Elegido para la foundation; validar flujos y deep links |
+| Estado y dependencias | Riverpod | Implementado en la foundation con `flutter_riverpod` 3.5.0 |
+| Navegación | GoRouter | Implementado en la foundation con `go_router` 18.1.5; flujos y deep links pendientes |
+| Configuración | `APP_ENV` tipado mediante `--dart-define` | Implementado como base; flavors y staging pendientes |
+| Tema | Tokens provisionales centralizados para claro/oscuro | Implementado como base; identidad final pendiente |
 | Backend | Supabase | Candidato preferido para el MVP; sujeto a validación del modelo y seguridad |
 | Serialización | json_serializable; Freezed si los modelos/estados lo justifican | Pendiente de implementación |
-| Testing | flutter_test; mocktail cuando se necesiten mocks | Elegido como base |
-| CI | GitHub Actions | Propuesta para la foundation |
+| Testing | flutter_test; mocktail cuando se necesiten mocks | Base implementada con `flutter_test`; `mocktail` no se incorporó porque la foundation no lo necesita |
+| CI | GitHub Actions | Implementado en `.github/workflows/flutter-ci.yml` para Pull Requests y pushes a `feature/flutter-foundation` |
 
-La selección de una librería no implica que ya esté instalada ni configurada en el repositorio.
+La selección de una librería no implica que ya esté instalada ni configurada. La columna Estado indica qué se implementó realmente en la foundation.
 
 ## 1. Objetivos
 
@@ -74,6 +76,10 @@ lib/
 
 No todas las carpetas tienen que existir desde el primer commit. Se crean a medida que una funcionalidad real las necesita. No se agrega una carpeta `generated/` manualmente: los archivos generados se ubican según las convenciones de las herramientas elegidas y no se editan a mano.
 
+### Estado implementado de la estructura
+
+La foundation creó `lib/main.dart`, `lib/bootstrap.dart`, `lib/app/{app,configuration,router,theme}`, `lib/core/{errors,logging}`, `lib/shared/widgets` y las features `discovery`, `connections`, `messaging` y `profile` con una capa `presentation`. No se crearon carpetas vacías como `core/network`, `core/services`, `core/utils`, `core/validators`, `shared/models`, `shared/extensions` o features sin implementación. Se incorporarán cuando una necesidad real las requiera.
+
 ### Organización interna de una feature
 
 Cuando la complejidad lo justifique, una feature podrá organizarse así:
@@ -124,7 +130,7 @@ Criterios:
 - Exponer dependencias mediante providers y permitir sustituirlas en pruebas.
 - No combinar Riverpod con otro framework de estado sin una ADR que justifique la duplicación.
 
-La estructura concreta de providers y convenciones de nomenclatura se definirá durante la foundation, con las versiones estables compatibles con el SDK de Flutter del proyecto.
+La foundation usa `flutter_riverpod` 3.5.0 con providers manuales (`Provider`). `appConfigProvider` expone la configuración global y `appRouterProvider` depende de ella. No se incorporó code generation ni otro framework de estado. La convención de providers específicos de cada feature se definirá cuando exista estado de negocio real.
 
 ## 5. Navegación
 
@@ -138,6 +144,10 @@ La navegación conceptual aprobada contempla cuatro áreas principales:
 4. Mi espacio.
 
 Las rutas concretas, rutas protegidas, redirecciones de autenticación, deep links y estados de onboarding se definirán junto con el mapa de navegación. La interfaz no debe asumir que ocultar una pantalla equivale a proteger un recurso: el backend también debe autorizar cada operación.
+
+### Estado en la foundation
+
+`go_router` 18.1.5 está integrado con `StatefulShellRoute.indexedStack` y cuatro rutas nombradas: `/discovery`, `/connections`, `/messaging` y `/profile`. El shell usa un `NavigationBar` provisional para demostrar los destinos. Rutas protegidas, redirecciones de autenticación, deep links y el diseño final de navegación siguen pendientes.
 
 ## 6. Backend y acceso a datos
 
@@ -180,6 +190,10 @@ La aplicación debe poder distinguir configuración local, staging y producción
 
 La estrategia final de flavors, archivos de configuración y gestión de secretos se cerrará durante la foundation.
 
+### Estado en la foundation
+
+`AppConfig` valida `APP_ENV` al iniciar (`development` por defecto y `production` como alternativa). La configuración se inyecta con `--dart-define` y `bootstrap` la pasa a Riverpod. No hay archivos `.env`, secretos ni configuración de staging todavía; las credenciales de backend no están definidas.
+
 ## 8. Diseño visual
 
 Los componentes compartidos deben seguir los fundamentos documentados en DESIGN_SYSTEM.md. Las features consumen tokens y componentes del sistema visual en lugar de definir estilos globales por su cuenta.
@@ -197,15 +211,20 @@ La base será `flutter_test`. Se utilizarán mocks o fakes, incluyendo mocktail 
 
 Las pruebas deben cubrir, como mínimo, autorización y privacidad, reciprocidad de conexiones, acceso a conversaciones, estados de error y ausencia de datos. No se considera validada una política de seguridad solo porque la UI oculte una acción.
 
+### Estado en la foundation
+
+Se agregaron pruebas con `flutter_test` para validación de configuración, bootstrap, navegación entre los cuatro destinos, shell de la aplicación y contraste del tema. No se agregó `mocktail` porque esta etapa no necesita mocks. Las pruebas de integración, RLS y backend siguen pendientes.
+
 ## 10. Calidad y automatización
 
-Se propone GitHub Actions para automatizar en Pull Requests:
+GitHub Actions está configurado en `.github/workflows/flutter-ci.yml` para Pull Requests y pushes a `feature/flutter-foundation`. Con Flutter 3.44.9 stable ejecuta:
 
+- `flutter pub get`
 - `dart format --set-exit-if-changed .`
 - `flutter analyze`
 - `flutter test`
 
-Los comandos definitivos deben coincidir con la versión de Flutter/Dart fijada por el proyecto. Los checks se incorporarán cuando la foundation esté preparada; este documento no afirma que el pipeline ya exista.
+No hay workflows de despliegue ni publicación. Los comandos deben mantenerse alineados con la versión de Flutter/Dart fijada por el proyecto.
 
 ## 11. Trabajo en equipo y contratos
 
@@ -217,15 +236,16 @@ Los comandos definitivos deben coincidir con la versión de Flutter/Dart fijada 
 
 ## 12. Dependencias previstas
 
-| Necesidad | Opción inicial | Criterio |
+| Necesidad | Opción inicial | Estado en la foundation |
 |---|---|---|
-| Estado e inyección | Riverpod | Solución inicial elegida |
-| Navegación | GoRouter | Solución inicial elegida |
-| Backend | Supabase Flutter SDK | Tras validar backend y configuración |
-| Serialización | json_serializable | Si se necesitan modelos generados |
-| Modelos/estados inmutables | Freezed | Incorporar solo si reduce complejidad |
-| Pruebas | flutter_test / mocktail | Base de pruebas |
-| Calidad continua | GitHub Actions | Incorporar en la foundation |
+| Estado e inyección | Riverpod | Implementado: `flutter_riverpod` 3.5.0 |
+| Navegación | GoRouter | Implementado: `go_router` 18.1.5 |
+| Configuración | `--dart-define` + `AppConfig` tipado | Implementado como base; flavors pendientes |
+| Backend | Supabase Flutter SDK | Pendiente; no instalado |
+| Serialización | json_serializable | Pendiente |
+| Modelos/estados inmutables | Freezed | Pendiente; incorporar solo si reduce complejidad |
+| Pruebas | flutter_test / mocktail | `flutter_test` implementado; `mocktail` no incorporado |
+| Calidad continua | GitHub Actions | Implementado para la foundation |
 
 Las versiones deben ser compatibles, estar fijadas mediante el lockfile y revisarse antes de agregar o actualizar dependencias. No se agregan paquetes por preferencia personal sin explicar el problema que resuelven.
 
@@ -248,4 +268,10 @@ La foundation se considerará lista cuando:
 - Los límites de acceso al backend estén definidos antes de conectar datos reales.
 - Un desarrollador nuevo pueda ejecutar el proyecto siguiendo instrucciones del repositorio.
 
-Este documento describe la dirección arquitectónica. No afirma que estas tareas o integraciones ya estén implementadas.
+### Estado actual (foundation)
+
+Cumplidos en esta etapa: estructura Flutter, integración de Riverpod y GoRouter, bootstrap con configuración validada, tema provisional centralizado, análisis estático, pruebas y CI.
+
+Pendientes para cerrar la foundation: validar la arquitectura con ADR y contratos definitivos, definir entornos staging/producción y flavors si hacen falta, definir límites de backend/RLS antes de conectar datos reales y verificar la ejecución en dispositivos o simuladores iOS y Android.
+
+Este documento describe la dirección arquitectónica y el estado real de lo implementado. No afirma que las integraciones pendientes ya existan.

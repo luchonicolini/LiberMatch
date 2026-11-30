@@ -10,14 +10,14 @@ LiberMatch es una aplicación móvil de descubrimiento y conexión entre persona
 
 **Etapa:** definición y validación del producto, identidad visual y fundamentos técnicos.  
 **Plataformas objetivo:** iOS y Android.  
-**Aplicación:** Flutter.  
+**Aplicación:** Flutter (foundation técnica iniciada).  
 **Backend candidato:** Supabase, sujeto a validación técnica.
 
-La implementación de la aplicación móvil todavía no comenzó. El trabajo actual se concentra en cerrar reglas de producto, revisar el modelo de datos y validar las garantías de privacidad y seguridad antes de avanzar con funcionalidades.
+La foundation técnica de la aplicación móvil ya comenzó: existe un proyecto Flutter para iOS y Android con Riverpod, GoRouter, tema provisional y CI básico. Todavía no hay autenticación, integración con Supabase, datos reales ni pantallas de producto; las decisiones de UX, alcance del MVP y backend siguen pendientes.
 
 ### Progreso del roadmap
 
-![Progreso de LiberMatch: 1 de 12 fases aprobadas; fase 1 en progreso](docs/assets/project-progress.svg)
+![Progreso de LiberMatch: 1 de 12 fases aprobadas; fases 1, 5 y 6 en progreso](docs/assets/project-progress.svg)
 
 El indicador muestra la proporción de fases aprobadas sobre las 12 fases del roadmap. No estima el porcentaje de trabajo completado dentro de la fase actual.
 
@@ -30,8 +30,8 @@ El indicador muestra la proporción de fases aprobadas sobre las 12 fases del ro
 | 2 | Definición funcional del producto | Pendiente |
 | 3 | UX y experiencia de usuario | Pendiente |
 | 4 | Diseño UI y prototipo | Pendiente |
-| 5 | Arquitectura y planificación técnica | Pendiente |
-| 6 | Preparación del entorno y base técnica | Pendiente |
+| 5 | Arquitectura y planificación técnica | **En progreso** |
+| 6 | Preparación del entorno y base técnica | **En progreso** |
 | 7 | Desarrollo del MVP | Pendiente |
 | 8 | Integración, pruebas y endurecimiento | Pendiente |
 | 9 | Beta cerrada | Pendiente |
@@ -40,10 +40,13 @@ El indicador muestra la proporción de fases aprobadas sobre las 12 fases del ro
 
 **Cómo leer el seguimiento:** los estados se mantienen alineados con `ROADMAP.md`. Una fase solo pasa a **Aprobada** cuando cumple sus criterios de cierre y recibe aprobación; tener tareas iniciadas o documentación parcial no alcanza para cerrarla. El roadmap contiene objetivos, entregables, criterios de aceptación y reglas para modificar el plan.
 
+La foundation técnica inició las fases 5 y 6, pero no las cierra: la arquitectura todavía debe validarse y la base técnica aún no incluye backend, autenticación ni entornos de producción.
+
 > **Actualización para el equipo:** cuando cambie el estado de una fase, actualizá su estado en `ROADMAP.md` y sincronizá esta tabla y el indicador visual del README en el mismo Pull Request. No se asignan porcentajes internos sin una medición verificable.
 
 ### Avances recientes
 
+- **Foundation Flutter:** se creó la base técnica iOS/Android con Riverpod, GoRouter, tema provisional, pruebas y CI. No incluye funcionalidades de producto ni integración con backend.
 - **Producto:** evolución de la definición funcional hacia la versión 0.3, con mayor detalle sobre perfiles, objetivos de conexión, privacidad, consentimiento, descubrimiento, verificación y moderación.
 - **Privacidad y datos sensibles:** se definieron controles para que la revocación del consentimiento elimine los datos de afinidad y orientación asociados y desactive su visibilidad.
 - **Descubrimiento:** se incorporaron criterios explícitos de mayoría de edad, onboarding completo, generación diaria y tratamiento de la zona horaria argentina. La ubicación obligatoria continúa siendo una decisión de producto revisable.
@@ -165,6 +168,51 @@ La estimación de 35 vistas sirve para dimensionar el trabajo y organizar UX. El
 - [Guía para agentes](AGENTS.md)
 
 > El README resume el estado general. Las reglas completas y vigentes deben mantenerse en los documentos específicos de producto, diseño, arquitectura y seguridad. Cuando una decisión se apruebe, se deben sincronizar los documentos correspondientes.
+
+## Desarrollo
+
+### Requisitos
+
+- Flutter 3.44.9 stable (Dart 3.12.2), la versión usada para la foundation.
+- Android Studio y un emulador o dispositivo Android para ejecutar la app Android.
+- Xcode y macOS para compilar y ejecutar iOS.
+- No se requiere backend para ejecutar la foundation actual.
+
+### Instalar dependencias
+
+```bash
+flutter pub get
+```
+
+### Ejecutar la aplicación
+
+```bash
+flutter run
+```
+
+La aplicación inicia en la pantalla provisional de Descubrir y permite navegar entre los cuatro destinos conceptuales. Las pantallas son marcadores de posición; no hay funcionalidades de producto implementadas.
+
+### Configuración local
+
+La foundation usa configuración tipada leída con `--dart-define`:
+
+```bash
+flutter run --dart-define=APP_ENV=development
+```
+
+`APP_ENV` acepta `development` (valor por defecto) y `production`. Un valor inválido detiene el arranque con un error de configuración. Las compilaciones de producción deben declarar `APP_ENV=production`.
+
+No se commitean secretos ni archivos de entorno locales. El identificador de aplicación `com.example.libermatch` es un placeholder de desarrollo y debe reemplazarse antes de publicar en las tiendas.
+
+### Verificaciones
+
+```bash
+dart format --set-exit-if-changed .
+flutter analyze
+flutter test
+```
+
+Estas mismas verificaciones se ejecutan en GitHub Actions para Pull Requests y para pushes a `feature/flutter-foundation`.
 
 ## Principios
 
