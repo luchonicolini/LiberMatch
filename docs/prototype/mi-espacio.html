@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LiberMatch · Mi espacio</title>
+<meta name="description" content="Propuesta de interfaz de Mi espacio (MSP-01) para LiberMatch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F2EA;
+    --paper-deep:#EFE8DC;
+    --ink:#201D24;
+    --muted:#5B5660;
+    --violet:#43205F;
+    --lavender:#B99AD6;
+    --terracotta:#E6A17E;
+    --white:#FFFFFF;
+    --line:rgba(32,29,36,.14);
+    --line-soft:rgba(32,29,36,.08);
+    --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+    --sans:"Manrope",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 760px at 12% 8%, #F0E7D8 0%, rgba(240,231,216,0) 62%),
+      radial-gradient(900px 720px at 88% 92%, #E7DEEA 0%, rgba(231,222,234,0) 58%),
+      #F1ECE3;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  .stage{
+    min-height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:72px;
+    padding:40px 32px;
+  }
+
+  /* ---------- Contexto editorial (solo escritorio) ---------- */
+  .context{
+    width:250px;
+    flex:0 0 auto;
+    padding-right:56px;
+    border-right:1px solid rgba(32,29,36,.16);
+  }
+  .kicker{
+    margin:0 0 18px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .context h2{
+    margin:0;
+    font-family:var(--serif);
+    font-weight:400;
+    font-size:46px;
+    line-height:.95;
+    letter-spacing:-.015em;
+  }
+  .context .desc{
+    margin:14px 0 26px;
+    font-size:13.5px;
+    line-height:1.55;
+    color:var(--muted);
+  }
+  .specs{
+    margin:0;
+    padding:0;
+    list-style:none;
+    font-family:var(--mono);
+    font-size:10.5px;
+    line-height:1.4;
+    color:var(--muted);
+  }
+  .specs li{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    padding:9px 0;
+    border-top:1px solid var(--line-soft);
+  }
+  .specs li:last-child{border-bottom:1px solid var(--line-soft)}
+  .specs span{color:rgba(32,29,36,.45)}
+  .note{
+    margin:26px 0 0;
+    font-size:11px;
+    line-height:1.6;
+    color:var(--muted);
+  }
+
+  /* ---------- Teléfono ---------- */
+  .phone{
+    position:relative;
+    width:390px;
+    height:844px;
+    flex:0 0 auto;
+    background:var(--paper);
+    border:1px solid rgba(32,29,36,.16);
+    border-radius:46px;
+    overflow:hidden;
+    box-shadow:
+      0 50px 90px -30px rgba(32,29,36,.42),
+      0 12px 30px -12px rgba(32,29,36,.22),
+      inset 0 0 0 1px rgba(255,255,255,.55);
+  }
+
+  .island{
+    position:absolute;
+    top:11px;
+    left:50%;
+    transform:translateX(-50%);
+    width:92px;
+    height:26px;
+    border-radius:14px;
+    background:#16131A;
+    z-index:20;
+  }
+
+  .statusbar{
+    position:relative;
+    z-index:10;
+    height:52px;
+    padding:16px 26px 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .statusbar .time{
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.01em;
+  }
+  .statusbar .glyphs{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    color:var(--ink);
+  }
+
+  /* ---------- Área desplazable ---------- */
+  .screen{
+    position:absolute;
+    inset:52px 0 0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:none;
+    padding-bottom:96px;
+  }
+  .screen::-webkit-scrollbar{display:none}
+  .screen:focus-visible{outline:2px solid var(--violet);outline-offset:-2px}
+
+  .page-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:16px;
+    padding:10px 24px 0;
+  }
+  .eyebrow{
+    margin:0;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .page-head h1{
+    margin:7px 0 0;
+    font-family:var(--serif);
+    font-weight:400;
+    font-size:48px;
+    line-height:.92;
+    letter-spacing:-.02em;
+  }
+  .icon-btn{
+    width:44px;
+    height:44px;
+    margin-top:4px;
+    display:grid;
+    place-items:center;
+    border:1px solid var(--line);
+    border-radius:50%;
+    background:transparent;
+    color:var(--ink);
+    cursor:pointer;
+    transition:background .18s ease,border-color .18s ease;
+  }
+  .icon-btn:hover{background:var(--white);border-color:rgba(32,29,36,.24)}
+  .icon-btn:active{background:var(--paper-deep)}
+
+  /* ---------- Identidad ---------- */
+  .identity{
+    display:grid;
+    grid-template-columns:104px 1fr;
+    gap:16px;
+    align-items:start;
+    padding:26px 24px 0;
+  }
+  .portrait{
+    position:relative;
+    width:104px;
+    height:128px;
+  }
+  .portrait::before{
+    content:"";
+    position:absolute;
+    top:7px;
+    left:7px;
+    width:100%;
+    height:100%;
+    background:var(--lavender);
+    opacity:.5;
+  }
+  .portrait svg{
+    position:relative;
+    display:block;
+    width:100%;
+    height:100%;
+    border:1px solid rgba(32,29,36,.2);
+  }
+  .identity-copy{padding-top:2px}
+  .identity-copy h2{
+    margin:0;
+    font-family:var(--serif);
+    font-weight:400;
+    font-size:27px;
+    line-height:1.05;
+    letter-spacing:-.01em;
+  }
+  .identity-copy .place{
+    margin:7px 0 0;
+    font-size:13px;
+    line-height:1.4;
+    color:var(--muted);
+  }
+  .status{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    margin:12px 0 0;
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.01em;
+    color:var(--ink);
+  }
+  .status::before{
+    content:"";
+    width:6px;
+    height:6px;
+    background:var(--terracotta);
+    border-radius:1px;
+  }
+
+  .preview{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    width:calc(100% - 48px);
+    height:46px;
+    margin:18px 24px 0;
+    border:1px solid rgba(32,29,36,.55);
+    border-radius:2px;
+    background:transparent;
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.01em;
+    cursor:pointer;
+    transition:background .18s ease,color .18s ease,border-color .18s ease;
+  }
+  .preview svg{transition:transform .18s ease}
+  .preview:hover{background:var(--violet);border-color:var(--violet);color:var(--white)}
+  .preview:hover svg{transform:translateX(3px)}
+  .preview:active{transform:translateY(1px)}
+
+  /* ---------- Secciones ---------- */
+  .group{padding:0 24px}
+  .group:first-of-type{padding-top:30px}
+  .group-label{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:26px 0 2px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .group-label::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--line-soft);
+  }
+
+  .rows{
+    margin:0;
+    padding:0;
+    list-style:none;
+  }
+  .row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    min-height:52px;
+    margin:0 -6px;
+    padding:0 6px;
+    border-bottom:1px solid var(--line-soft);
+    color:var(--ink);
+    text-decoration:none;
+    font-size:15px;
+    font-weight:500;
+    letter-spacing:-.005em;
+    border-radius:2px;
+    transition:background .15s ease,color .15s ease;
+  }
+  .row .meta{
+    margin-left:auto;
+    font-family:var(--mono);
+    font-size:11px;
+    font-weight:400;
+    color:var(--muted);
+  }
+  .row .chev{
+    flex:0 0 auto;
+    color:var(--muted);
+    transition:transform .15s ease,color .15s ease;
+  }
+  .row:hover{background:rgba(67,32,95,.045);color:var(--violet)}
+  .row:hover .chev{transform:translateX(3px);color:var(--violet)}
+  .row:active{background:rgba(67,32,95,.09)}
+
+  .footer-note{
+    padding:30px 24px 10px;
+    font-family:var(--mono);
+    font-size:9.5px;
+    line-height:1.7;
+    letter-spacing:.04em;
+    color:rgba(32,29,36,.42);
+  }
+
+  /* ---------- Barra de pestañas ---------- */
+  .tabbar{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:15;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    padding:9px 6px 18px;
+    background:rgba(246,242,234,.94);
+    border-top:1px solid var(--line);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+  }
+  .tab{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    padding:5px 2px;
+    color:var(--muted);
+    text-decoration:none;
+    font-size:9.5px;
+    font-weight:600;
+    letter-spacing:.005em;
+    border-radius:6px;
+    transition:color .15s ease;
+  }
+  .tab svg{display:block}
+  .tab:hover{color:var(--ink)}
+  .tab[aria-current="page"]{color:var(--violet)}
+  .tab[aria-current="page"]::before{
+    content:"";
+    position:absolute;
+    top:-9px;
+    left:50%;
+    transform:translateX(-50%);
+    width:18px;
+    height:2px;
+    background:var(--terracotta);
+  }
+
+  .home-indicator{
+    position:absolute;
+    bottom:7px;
+    left:50%;
+    transform:translateX(-50%);
+    width:118px;
+    height:4px;
+    border-radius:2px;
+    background:rgba(32,29,36,.32);
+    z-index:16;
+    pointer-events:none;
+  }
+
+  /* ---------- Foco y accesibilidad ---------- */
+  a:focus-visible,
+  button:focus-visible{
+    outline:2px solid var(--violet);
+    outline-offset:2px;
+  }
+  .tab:focus-visible{outline-offset:-2px}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important}
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:920px){
+    .stage{gap:0;padding:0;align-items:stretch;justify-content:center}
+    .context{display:none}
+    .phone{
+      width:100%;
+      max-width:none;
+      height:100dvh;
+      min-height:640px;
+      border:0;
+      border-radius:0;
+      box-shadow:none;
+    }
+    .island{display:none}
+    .statusbar{padding-top:calc(10px + env(safe-area-inset-top))}
+    .screen{inset:calc(46px + env(safe-area-inset-top)) 0 0;padding-bottom:104px}
+    .tabbar{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+    .home-indicator{display:none}
+  }
+
+  @media (max-width:360px){
+    .page-head h1{font-size:42px}
+    .identity{grid-template-columns:92px 1fr;gap:14px}
+    .portrait{width:92px;height:114px}
+    .identity-copy h2{font-size:24px}
+    .row{font-size:14.5px}
+  }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <aside class="context" aria-hidden="true">
+      <p class="kicker">LiberMatch · UX</p>
+      <h2>Mi espacio</h2>
+      <p class="desc">Centro de control de la cuenta: perfil, preferencias, privacidad y acceso.</p>
+      <ul class="specs">
+        <li><span>Pantalla</span> MSP-01</li>
+        <li><span>Dirección</span> Editorial experimental</li>
+        <li><span>Estado</span> Propuesta</li>
+      </ul>
+      <p class="note">Prototipo de alta fidelidad sin datos reales. No implementa decisiones marcadas como abiertas en el documento de UX.</p>
+    </aside>
+
+    <div class="phone" role="application" aria-label="Prototipo de Mi espacio">
+      <div class="island" aria-hidden="true"></div>
+
+      <div class="statusbar" aria-hidden="true">
+        <span class="time">9:41</span>
+        <span class="glyphs">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true">
+            <rect x="0" y="7" width="3" height="4" rx="1"/>
+            <rect x="4.5" y="5" width="3" height="6" rx="1"/>
+            <rect x="9" y="2.5" width="3" height="8.5" rx="1"/>
+            <rect x="13.5" y="0" width="3" height="11" rx="1"/>
+          </svg>
+          <svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M1.2 3.9a10 10 0 0 1 13.6 0"/>
+            <path d="M3.8 6.6a6.4 6.4 0 0 1 8.4 0"/>
+            <path d="M6.4 9.2a2.7 2.7 0 0 1 3.2 0"/>
+          </svg>
+          <svg width="24" height="11" viewBox="0 0 24 11" fill="none" aria-hidden="true">
+            <rect x="0.6" y="0.6" width="19.8" height="9.8" rx="2.4" stroke="currentColor" stroke-opacity=".45"/>
+            <rect x="2.2" y="2.2" width="16.6" height="6.6" rx="1.4" fill="currentColor"/>
+            <path d="M22 3.6v3.8a2 2 0 0 0 0-3.8z" fill="currentColor" fill-opacity=".45"/>
+          </svg>
+        </span>
+      </div>
+
+      <div class="screen" tabindex="0" aria-label="Contenido de Mi espacio">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">04 — Cuenta</p>
+            <h1>Mi espacio</h1>
+          </div>
+          <button class="icon-btn" type="button" aria-label="Ajustes de la aplicación">
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10" cy="10" r="2.6"/>
+              <path d="M10 1.8v2.1M10 16.1v2.1M1.8 10h2.1M16.1 10h2.1M4.2 4.2l1.5 1.5M14.3 14.3l1.5 1.5M15.8 4.2l-1.5 1.5M5.7 14.3l-1.5 1.5"/>
+            </svg>
+          </button>
+        </header>
+
+        <section class="identity" aria-label="Resumen del perfil">
+          <div class="portrait" role="img" aria-label="Retrato de perfil de Valentina">
+            <svg viewBox="0 0 104 128" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="portrait-bg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#E6A17E"/>
+                  <stop offset=".55" stop-color="#D8A9A0"/>
+                  <stop offset="1" stop-color="#B99AD6"/>
+                </linearGradient>
+                <radialGradient id="portrait-light" cx=".32" cy=".22" r=".85">
+                  <stop offset="0" stop-color="#FFFFFF" stop-opacity=".38"/>
+                  <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="104" height="128" fill="url(#portrait-bg)"/>
+              <circle cx="58" cy="46" r="21" fill="#43205F" opacity=".86"/>
+              <path d="M13 128c0-23 20-39 45-39s45 16 45 39z" fill="#43205F" opacity=".86"/>
+              <rect width="104" height="128" fill="url(#portrait-light)"/>
+            </svg>
+          </div>
+
+          <div class="identity-copy">
+            <h2>Valentina, 29</h2>
+            <p class="place">Palermo, CABA</p>
+            <p class="status">Perfil completo</p>
+          </div>
+        </section>
+
+        <button class="preview" type="button">
+          Ver cómo me ven
+          <svg width="15" height="12" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 6h12M9 1.5 13.5 6 9 10.5"/>
+          </svg>
+        </button>
+
+        <nav aria-label="Secciones de Mi espacio">
+          <div class="group">
+            <p class="group-label">Tu perfil</p>
+            <ul class="rows">
+              <li>
+                <a class="row" href="#ver-perfil">
+                  Ver mi perfil
+                  <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+              </li>
+              <li>
+                <a class="row" href="#editar-perfil">
+                  Editar perfil
+                  <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+              </li>
+              <li>
+                <a class="row" href="#fotos">
+                  Fotos
+                  <span class="meta" aria-label="4 fotos">4</span>
+                  <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="group">
+            <p class="group-label">Preferencias</p>
+            <ul class="rows">
+              <li>
+                <a class="row" href="#quien-quiero-conocer">
+                  Quién quiero conocer
+                  <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+              </li>
+              <li>
+                <a class="row" href="#privacidad">
+                  Privacidad y visibilidad
+                  <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="group">
+            <p class="group-label">Cuenta</p>
+            <ul class="rows">
+              <li>
+                <a class="row" href="#datos-de-acceso">
+                  Datos de acceso
+                  <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+              </li>
+              <li>
+                <a class="row" href="#seguridad">
+                  Seguridad
+                  <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+              </li>
+              <li>
+                <a class="row" href="#ajustes">
+                  Ajustes
+                  <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+
+        <p class="footer-note">MSP-01 · PROPUESTA UX · SIN DATOS REALES</p>
+      </div>
+
+      <nav class="tabbar" aria-label="Navegación principal">
+        <a class="tab" href="#descubrir">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8.2"/>
+            <path d="m14.4 7.6-2 4.8-4.8 2 2-4.8z"/>
+          </svg>
+          Descubrir
+        </a>
+        <a class="tab" href="#conexiones">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="8.4" cy="11" r="5.4"/>
+            <circle cx="13.6" cy="11" r="5.4"/>
+          </svg>
+          Conexiones
+        </a>
+        <a class="tab" href="#mensajes">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.8h14v9.4H9.2L5.6 18v-2.8H4z"/>
+          </svg>
+          Mensajes
+        </a>
+        <a class="tab" href="#mi-espacio" aria-current="page">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3.4" y="3.4" width="15.2" height="15.2" rx="1.6"/>
+            <circle cx="11" cy="9.4" r="2.4"/>
+            <path d="M6.9 16.2c.7-2.1 2.3-3.2 4.1-3.2s3.4 1.1 4.1 3.2" stroke-linecap="round"/>
+          </svg>
+          Mi espacio
+        </a>
+      </nav>
+
+      <div class="home-indicator" aria-hidden="true"></div>
+    </div>
+  </main>
+</body>
+</html>
