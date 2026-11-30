@@ -15,6 +15,12 @@ LiberMatch es una aplicación móvil de descubrimiento y conexión entre persona
 
 La implementación de la aplicación móvil todavía no comenzó. El trabajo actual se concentra en cerrar reglas de producto, revisar el modelo de datos y validar las garantías de privacidad y seguridad antes de avanzar con funcionalidades.
 
+### Progreso del roadmap
+
+![Progreso de LiberMatch: 1 de 12 fases aprobadas; fase 1 en progreso](docs/assets/project-progress.svg)
+
+El indicador muestra la proporción de fases aprobadas sobre las 12 fases del roadmap. No estima el porcentaje de trabajo completado dentro de la fase actual. El estado detallado y los criterios de cierre se mantienen en el [roadmap](ROADMAP.md).
+
 ### Avances recientes
 
 - **Producto:** evolución de la definición funcional hacia la versión 0.3, con mayor detalle sobre perfiles, objetivos de conexión, privacidad, consentimiento, descubrimiento, verificación y moderación.
