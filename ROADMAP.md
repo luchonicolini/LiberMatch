@@ -85,7 +85,9 @@ Este documento debe revisarse periódicamente y siempre que una decisión import
 **Criterio de cierre:** los recorridos críticos están representados y el diseño fue revisado; los problemas pendientes están registrados.
 
 ### Fase 5 — Arquitectura y planificación técnica
-**Estado: Pendiente**
+**Estado: En progreso**
+
+**Avance actual:** la propuesta de arquitectura está documentada en `docs/ARCHITECTURE.md` y la foundation Flutter implementa las decisiones iniciales de estructura, Riverpod, GoRouter, tema, pruebas y CI. Faltan ADR, contratos definitivos, modelo de datos, RLS, entornos y validación del backend.
 
 **Objetivo:** transformar los requisitos aprobados en una arquitectura implementable y mantenible.
 
@@ -96,7 +98,9 @@ Este documento debe revisarse periódicamente y siempre que una decisión import
 **Criterio de cierre:** las decisiones críticas están justificadas y documentadas; los módulos tienen responsabilidades y contratos claros.
 
 ### Fase 6 — Preparación del entorno y base técnica
-**Estado: Pendiente**
+**Estado: En progreso**
+
+**Avance actual:** existe un proyecto Flutter con soporte iOS/Android, bootstrap, Riverpod, GoRouter, tema provisional, pruebas y CI básico. Faltan Supabase, configuración de entornos/flavors, autenticación, verificación en dispositivos y el resto de los controles de calidad.
 
 **Objetivo:** dejar preparado el entorno de desarrollo y colaboración.
 

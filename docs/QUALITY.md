@@ -25,6 +25,20 @@ Elegir según el cambio:
 
 No fijar porcentajes de cobertura sin conocer el riesgo y el estado real del proyecto. Priorizar cobertura de reglas críticas y flujos de usuario.
 
+## Verificaciones automatizadas de la foundation
+
+La foundation Flutter se verifica con:
+
+```bash
+dart format --set-exit-if-changed .
+flutter analyze
+flutter test
+```
+
+Estas verificaciones se ejecutan en `.github/workflows/flutter-ci.yml` para Pull Requests y pushes a `feature/flutter-foundation`, usando Flutter 3.44.9 stable. El workflow resuelve dependencias con `flutter pub get`, verifica formato, ejecuta análisis estático y corre las pruebas.
+
+Las pruebas actuales cubren configuración de arranque, bootstrap, navegación entre los cuatro destinos conceptuales, shell de la aplicación y contraste de los pares de texto principales del tema provisional. Todavía no existen pruebas de integración, backend, RLS ni verificación en dispositivos iOS/Android dentro de CI.
+
 ## Revisión visual
 
 Para cambios de interfaz, revisar:
