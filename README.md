@@ -89,6 +89,70 @@ LiberMatch busca una identidad contemporánea, humana y cálida, con las persona
 
 La paleta, tipografías, símbolo, logotipo y componentes continúan en exploración y deben validarse antes de considerarse definitivos.
 
+## Experiencia de usuario y navegación
+
+La experiencia debe combinar una **identidad editorial propia con una facilidad de uso clara**. La creatividad visual nunca debe dificultar la comprensión, la navegación ni las acciones principales.
+
+### Objetivos de experiencia
+
+- **Descubrir es el centro de la aplicación:** debe ser la experiencia principal y tener la mayor presencia visual.
+- **Navegación simple y reconocible:** las secciones secundarias deben estar siempre localizables, pero con una jerarquía visual más discreta que Descubrir.
+- **Diseño mobile-first real:** cada pantalla debe diseñarse para el uso móvil; no se debe reducir una composición de escritorio para adaptarla al teléfono.
+- **Identidad sin imitar:** evitar reproducir el patrón visual de Tinder u otras aplicaciones. Las referencias sirven para estudiar problemas y principios, no para copiar pantallas, tarjetas, gestos o flujos.
+- **Editorial sin sacrificar usabilidad:** se pueden explorar asimetrías, fotografía protagonista, tipografía expresiva, numeración y microinteracciones, siempre que las acciones sean evidentes y accesibles.
+- **Consistencia entre módulos:** navegación, jerarquías, componentes, estados y patrones de interacción deben sentirse parte de un mismo producto.
+
+### Navegación principal propuesta
+
+La estructura conceptual elegida contempla cuatro destinos principales:
+
+1. **Descubrir:** explorar perfiles y expresar interés o pasar.
+2. **Conexiones:** consultar los matches y conexiones mutuas.
+3. **Mensajes:** acceder a las conversaciones habilitadas después de un match.
+4. **Mi espacio:** consultar y gestionar el perfil propio, preferencias y ajustes.
+
+Descubrir debe ser el punto focal. Conexiones, Mensajes y Mi espacio deben conservar acceso claro y consistente sin competir visualmente con la experiencia principal.
+
+Esta estructura está aprobada como **dirección conceptual**. El mapa detallado, los nombres finales, la ubicación de cada acción y los patrones de navegación deben definirse durante UX antes de implementarse.
+
+### Alcance preliminar de pantallas
+
+Como estimación inicial de planificación, se identificaron aproximadamente **35 pantallas o vistas funcionales**, agrupadas en estos módulos:
+
+| Módulo | Vistas estimadas | Alcance |
+|---|---:|---|
+| Acceso y autenticación | 6 | Bienvenida, inicio de sesión, registro, verificación telefónica, recuperación y gestión de sesión. |
+| Onboarding y perfil | 9 | Edad, género, preferencias, intención, datos personales, fotos, intereses, presentación y ubicación. |
+| Descubrimiento | 3 | Inicio de descubrimiento, detalle de perfil y filtros/preferencias de descubrimiento. |
+| Conexiones y mensajería | 4 | Lista de conexiones, confirmación de match, lista de conversaciones y chat. |
+| Perfil personal | 4 | Mi perfil, edición, gestión de fotos y vista previa del perfil. |
+| Ajustes y preferencias | 5 | Ajustes principales, descubrimiento, privacidad, notificaciones y cuenta. |
+| Seguridad y confianza | 4 | Verificación, bloqueados, reportes y ayuda/información legal. |
+| **Total estimado** | **35** | Inventario preliminar sujeto a UX y definición funcional. |
+
+Este número **no es un alcance cerrado ni una especificación de implementación**. Algunas funciones pueden resolverse como pasos de un flujo, hojas, diálogos o estados dentro de una pantalla, y el diseño UX puede dividir, combinar o eliminar vistas. No deben crearse pantallas únicamente para alcanzar esta estimación.
+
+### Estados que también deben diseñarse
+
+Además de las vistas principales, cada módulo debe contemplar los estados relevantes, según corresponda:
+
+- Carga, error y falta de conexión.
+- Sin perfiles disponibles o sin resultados.
+- Sin conexiones y sin conversaciones.
+- Permiso de ubicación denegado o ubicación no disponible.
+- Perfil incompleto o verificación pendiente.
+- Cuenta pausada, restringida o suspendida.
+- Chat vacío, envío fallido y estados de mensajes.
+- Estados vacíos, confirmaciones y errores de formularios.
+
+Los estados no se cuentan automáticamente como pantallas independientes, pero forman parte de los criterios de diseño y calidad.
+
+### Criterio para agentes de desarrollo
+
+Antes de implementar una pantalla o flujo, el agente debe consultar la documentación vigente y verificar que el alcance esté definido. Debe respetar la jerarquía de navegación, la identidad Editorial experimental y los principios de accesibilidad y claridad. Si falta una decisión funcional o visual, debe señalarla como pendiente y solicitar definición; **no debe inventar funcionalidades, acciones, pantallas ni reglas de negocio**.
+
+La estimación de 35 vistas sirve para dimensionar el trabajo y organizar UX. El entregable que habilitará la implementación será un mapa de navegación y un inventario de pantallas aprobados, con propósito, contenido, acciones, estados y criterios de aceptación por vista.
+
 ## Documentación
 
 - [Roadmap del proyecto](ROADMAP.md) — plan vivo, sujeto a revisión y cambios.
