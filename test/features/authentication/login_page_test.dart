@@ -1,0 +1,139 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:libermatch/app/theme/app_theme.dart';
+import 'package:libermatch/features/authentication/presentation/login_page.dart';
+
+void main() {
+  Widget buildLogin({
+    Future<void> Function(String email, String password)? onSubmit,
+  }) {
+    return MaterialApp(
+      theme: AppTheme.light,
+      home: LoginPage(onSubmit: onSubmit, showPrototypeNote: true),
+    );
+  }
+
+  Future<void> pumpLogin(
+    WidgetTester tester, {
+    Future<void> Function(String email, String password)? onSubmit,
+  }) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(buildLogin(onSubmit: onSubmit));
+  }
+
+  testWidgets('shows required errors when submitting an empty form', (
+    tester,
+  ) async {
+    await pumpLogin(tester);
+
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pump();
+
+    expect(find.text('Ingresá tu correo electrónico.'), findsOneWidget);
+    expect(find.text('Ingresá tu contraseña.'), findsOneWidget);
+  });
+
+  testWidgets('rejects a malformed email without submitting', (tester) async {
+    var submitted = false;
+
+    await pumpLogin(
+      tester,
+      onSubmit: (_, _) async {
+        submitted = true;
+      },
+    );
+
+    await tester.enterText(find.byKey(const Key('login_email')), 'valentina@');
+    await tester.enterText(
+      find.byKey(const Key('login_password')),
+      'secreto123',
+    );
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pump();
+
+    expect(
+      find.text('Revisá el correo: falta el formato nombre@dominio.com.'),
+      findsOneWidget,
+    );
+    expect(submitted, isFalse);
+  });
+
+  testWidgets('submits a trimmed email and the password', (tester) async {
+    String? submittedEmail;
+    String? submittedPassword;
+
+    await pumpLogin(
+      tester,
+      onSubmit: (email, password) async {
+        submittedEmail = email;
+        submittedPassword = password;
+      },
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('login_email')),
+      '  valentina@correo.com  ',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login_password')),
+      'secreto123',
+    );
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pumpAndSettle();
+
+    expect(submittedEmail, 'valentina@correo.com');
+    expect(submittedPassword, 'secreto123');
+  });
+
+  testWidgets('toggles password visibility', (tester) async {
+    await pumpLogin(tester);
+
+    EditableText passwordText() => tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('login_password')),
+        matching: find.byType(EditableText),
+      ),
+    );
+
+    expect(passwordText().obscureText, isTrue);
+
+    await tester.tap(find.byTooltip('Mostrar contraseña'));
+    await tester.pump();
+
+    expect(passwordText().obscureText, isFalse);
+    expect(find.byTooltip('Ocultar contraseña'), findsOneWidget);
+  });
+
+  testWidgets('shows progress while the submit handler is running', (
+    tester,
+  ) async {
+    final completer = Completer<void>();
+
+    await pumpLogin(tester, onSubmit: (_, _) => completer.future);
+
+    await tester.enterText(
+      find.byKey(const Key('login_email')),
+      'valentina@correo.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login_password')),
+      'secreto123',
+    );
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Ingresando…'), findsOneWidget);
+
+    completer.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Ingresar'), findsOneWidget);
+  });
+}

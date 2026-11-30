@@ -50,10 +50,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.person_outline));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Consultar y gestionar el perfil propio'),
-        findsOneWidget,
-      );
+      expect(find.text('Ver cómo me ven'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.explore_outlined));
       await tester.pumpAndSettle();
