@@ -8,12 +8,59 @@ LiberMatch es una aplicación móvil de descubrimiento y conexión entre persona
 
 ## Estado del proyecto
 
-**Etapa:** definición de producto, identidad y fundamentos técnicos.  
+**Etapa:** definición y validación del producto, identidad visual y fundamentos técnicos.  
 **Plataformas objetivo:** iOS y Android.  
 **Aplicación:** Flutter.  
-**Backend candidato para el MVP:** Supabase (pendiente de diseño y validación técnica).
+**Backend candidato:** Supabase, sujeto a validación técnica.
 
-Todavía no se ha iniciado la implementación de funcionalidades. Las decisiones marcadas como propuestas deberán validarse antes de convertirse en contratos técnicos.
+La implementación de la aplicación móvil todavía no comenzó. El trabajo actual se concentra en cerrar reglas de producto, revisar el modelo de datos y validar las garantías de privacidad y seguridad antes de avanzar con funcionalidades.
+
+### Avances recientes
+
+- **Producto:** evolución de la definición funcional hacia la versión 0.3, con mayor detalle sobre perfiles, objetivos de conexión, privacidad, consentimiento, descubrimiento, verificación y moderación.
+- **Privacidad y datos sensibles:** se definieron controles para que la revocación del consentimiento elimine los datos de afinidad y orientación asociados y desactive su visibilidad.
+- **Descubrimiento:** se incorporaron criterios explícitos de mayoría de edad, onboarding completo, generación diaria y tratamiento de la zona horaria argentina. La ubicación obligatoria continúa siendo una decisión de producto revisable.
+- **Protección de ubicación:** se propone mostrar bandas de distancia en lugar de distancias exactas o incrementos repetidos que puedan facilitar inferencias.
+- **Esquema de base de datos:** se está trabajando sobre las migraciones SQL 001, 002 y 003. Todavía no fueron probadas contra una base real; la auditoría conjunta y las pruebas automatizadas de RLS siguen pendientes.
+- **Seguridad pendiente:** falta completar, entre otros puntos, tokens y envío de notificaciones push, mensajes no leídos, límites de frecuencia para cambios de ubicación y políticas operativas de revisión y retención de selfies.
+
+Los avances de esquema y seguridad no deben interpretarse como funcionalidades implementadas o validadas en producción. Las decisiones técnicas y de producto siguen sujetas a revisión y pruebas.
+
+## Programa de comunidad: Mujeres Fundadoras
+
+Se está definiendo **Mujeres Fundadoras**, un programa de lanzamiento para las primeras 100 mujeres que formen parte de la comunidad inicial de LiberMatch.
+
+La dirección elegida es una **comunidad fundadora**, no un club VIP ni una promoción basada únicamente en registros.
+
+### Beneficios definidos
+
+- Acceso anticipado a LiberMatch, cuando exista una versión estable y segura.
+- 12 meses de Premium sin costo, a partir del lanzamiento público de Premium.
+- Participación voluntaria en encuestas, entrevistas y pruebas de producto.
+- Acceso a un espacio privado y moderado de comunidad.
+- Distintivo de fundadora opcional en el perfil.
+
+### Founder Gold
+
+El reconocimiento visual elegido es **Founder Gold**: un sello editorial dorado con un símbolo geométrico y un tilde integrado.
+
+- Identifica la pertenencia al grupo de las primeras 100 mujeres fundadoras.
+- Su exhibición será opcional y estará desactivada por defecto.
+- No representa una verificación de identidad.
+- No otorga prioridad en descubrimiento, likes ni matches.
+- No se puede comprar ni transferir.
+
+La insignia de fundadora y la verificación de identidad son conceptos separados. La seguridad y las herramientas de protección seguirán disponibles para toda la comunidad.
+
+El programa está definido a nivel de propuesta funcional; sus criterios operativos, plataforma del espacio privado, moderación y condiciones finales todavía deben cerrarse antes de implementarlo.
+
+## Identidad visual
+
+La dirección creativa elegida es **Editorial experimental**, con intensidad equilibrada.
+
+LiberMatch busca una identidad contemporánea, humana y cálida, con las personas como protagonistas. La referencia visual inspira principios, pero no se copiarán pantallas, composiciones, iconografía ni flujos de otras aplicaciones.
+
+La paleta, tipografías, símbolo, logotipo y componentes continúan en exploración y deben validarse antes de considerarse definitivos.
 
 ## Documentación
 
@@ -26,6 +73,8 @@ Todavía no se ha iniciado la implementación de funcionalidades. Las decisiones
 - [Seguridad y privacidad](docs/SECURITY.md)
 - [Guía para agentes](AGENTS.md)
 
+> El README resume el estado general. Las reglas completas y vigentes deben mantenerse en los documentos específicos de producto, diseño, arquitectura y seguridad. Cuando una decisión se apruebe, se deben sincronizar los documentos correspondientes.
+
 ## Principios
 
 1. Personas antes que mecánicas de engagement.
@@ -33,6 +82,7 @@ Todavía no se ha iniciado la implementación de funcionalidades. Las decisiones
 3. Privacidad, consentimiento y seguridad desde el diseño.
 4. Experiencia móvil diseñada específicamente para móvil.
 5. Decisiones documentadas y cambios revisables.
+6. Comunidad antes que crecimiento artificial: priorizar conexiones relevantes, confianza y actividad real.
 
 ## Contribuir
 
