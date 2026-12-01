@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LiberMatch · Iniciar sesión</title>
+<meta name="description" content="Propuesta de interfaz de inicio de sesión (ACC-04) para LiberMatch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F2EA;
+    --paper-deep:#EFE8DC;
+    --ink:#201D24;
+    --muted:#5B5660;
+    --violet:#43205F;
+    --violet-deep:#351549;
+    --lavender:#B99AD6;
+    --terracotta:#E6A17E;
+    --white:#FFFFFF;
+    --danger:#8A2B2B;
+    --line:rgba(32,29,36,.14);
+    --line-soft:rgba(32,29,36,.08);
+    --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+    --sans:"Manrope",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 760px at 12% 8%, #F0E7D8 0%, rgba(240,231,216,0) 62%),
+      radial-gradient(900px 720px at 88% 92%, #E7DEEA 0%, rgba(231,222,234,0) 58%),
+      #F1ECE3;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  .stage{
+    min-height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:72px;
+    padding:40px 32px;
+  }
+
+  /* ---------- Contexto editorial ---------- */
+  .context{
+    width:250px;
+    flex:0 0 auto;
+    padding-right:56px;
+    border-right:1px solid rgba(32,29,36,.16);
+  }
+  .kicker{
+    margin:0 0 18px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .context h2{
+    margin:0;
+    font-family:var(--serif);
+    font-weight:400;
+    font-size:46px;
+    line-height:.95;
+    letter-spacing:-.015em;
+  }
+  .context .desc{
+    margin:14px 0 26px;
+    font-size:13.5px;
+    line-height:1.55;
+    color:var(--muted);
+  }
+  .specs{
+    margin:0;
+    padding:0;
+    list-style:none;
+    font-family:var(--mono);
+    font-size:10.5px;
+    line-height:1.4;
+    color:var(--muted);
+  }
+  .specs li{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    padding:9px 0;
+    border-top:1px solid var(--line-soft);
+  }
+  .specs li:last-child{border-bottom:1px solid var(--line-soft)}
+  .specs span{color:rgba(32,29,36,.45)}
+  .note{
+    margin:26px 0 0;
+    font-size:11px;
+    line-height:1.6;
+    color:var(--muted);
+  }
+
+  /* ---------- Teléfono ---------- */
+  .phone{
+    position:relative;
+    width:390px;
+    height:844px;
+    flex:0 0 auto;
+    background:var(--paper);
+    border:1px solid rgba(32,29,36,.16);
+    border-radius:46px;
+    overflow:hidden;
+    box-shadow:
+      0 50px 90px -30px rgba(32,29,36,.42),
+      0 12px 30px -12px rgba(32,29,36,.22),
+      inset 0 0 0 1px rgba(255,255,255,.55);
+  }
+
+  .island{
+    position:absolute;
+    top:11px;
+    left:50%;
+    transform:translateX(-50%);
+    width:92px;
+    height:26px;
+    border-radius:14px;
+    background:#16131A;
+    z-index:20;
+  }
+
+  .statusbar{
+    position:relative;
+    z-index:10;
+    height:52px;
+    padding:16px 26px 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .statusbar .time{font-size:14px;font-weight:700;letter-spacing:.01em}
+  .statusbar .glyphs{display:flex;align-items:center;gap:6px;color:var(--ink)}
+
+  .screen{
+    position:absolute;
+    inset:52px 0 0;
+    display:flex;
+    flex-direction:column;
+    padding:4px 24px calc(24px + env(safe-area-inset-bottom));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+  .icon-btn{
+    width:44px;
+    height:44px;
+    display:grid;
+    place-items:center;
+    border:1px solid var(--line);
+    border-radius:50%;
+    background:transparent;
+    color:var(--ink);
+    cursor:pointer;
+    text-decoration:none;
+    transition:background .18s ease,border-color .18s ease;
+  }
+  .icon-btn:hover{background:var(--white);border-color:rgba(32,29,36,.24)}
+  .icon-btn:active{background:var(--paper-deep)}
+
+  .step{
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  .headline{margin:26px 0 0}
+  .headline h1{
+    margin:0;
+    font-family:var(--serif);
+    font-weight:400;
+    font-size:45px;
+    line-height:.96;
+    letter-spacing:-.02em;
+  }
+  .headline h1 em{font-style:italic}
+  .headline p{
+    margin:16px 0 0;
+    max-width:296px;
+    font-size:14px;
+    line-height:1.55;
+    color:var(--muted);
+  }
+
+  form{margin:30px 0 0}
+
+  .field + .field{margin-top:18px}
+  .field label{
+    display:block;
+    margin-bottom:8px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.15em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  .input-shell{position:relative}
+  .input-shell input{
+    width:100%;
+    height:52px;
+    padding:0 16px;
+    border:1px solid rgba(32,29,36,.24);
+    border-radius:2px;
+    background:rgba(255,255,255,.55);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    letter-spacing:.005em;
+    transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
+  }
+  .input-shell input::placeholder{color:rgba(32,29,36,.38)}
+  .input-shell input:hover{border-color:rgba(32,29,36,.36)}
+  .input-shell input:focus{
+    outline:none;
+    border-color:var(--violet);
+    box-shadow:0 0 0 1px var(--violet);
+    background:var(--white);
+  }
+  .input-shell input[aria-invalid="true"]{
+    border-color:var(--danger);
+    box-shadow:0 0 0 1px var(--danger);
+  }
+
+  .password input{padding-right:56px}
+  .eye{
+    position:absolute;
+    top:4px;
+    right:4px;
+    width:44px;
+    height:44px;
+    display:grid;
+    place-items:center;
+    border:0;
+    border-radius:2px;
+    background:transparent;
+    color:var(--muted);
+    cursor:pointer;
+  }
+  .eye:hover{color:var(--ink);background:rgba(32,29,36,.05)}
+  .eye svg{display:block}
+  .eye .off{display:none}
+  .eye[aria-pressed="true"] .on{display:none}
+  .eye[aria-pressed="true"] .off{display:block}
+
+  .error{
+    display:none;
+    margin:7px 0 0;
+    font-size:12px;
+    line-height:1.4;
+    color:var(--danger);
+  }
+  .field.is-invalid .error{display:block}
+
+  .forgot{
+    display:flex;
+    justify-content:flex-end;
+    margin-top:12px;
+  }
+  .forgot a{
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--violet);
+    text-decoration:underline;
+    text-decoration-thickness:1px;
+    text-underline-offset:3px;
+  }
+  .forgot a:hover{color:var(--violet-deep)}
+
+  .cta{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    width:100%;
+    height:54px;
+    margin-top:22px;
+    border:0;
+    border-radius:2px;
+    background:var(--violet);
+    color:var(--white);
+    font-family:var(--sans);
+    font-size:14.5px;
+    font-weight:600;
+    letter-spacing:.01em;
+    cursor:pointer;
+    transition:background .18s ease,transform .1s ease,opacity .18s ease;
+  }
+  .cta:hover{background:var(--violet-deep)}
+  .cta:active{transform:translateY(1px)}
+  .cta[data-loading="true"]{pointer-events:none;opacity:.9}
+
+  .spinner{
+    display:none;
+    width:16px;
+    height:16px;
+    border:2px solid rgba(255,255,255,.35);
+    border-top-color:var(--white);
+    border-radius:50%;
+    animation:spin .7s linear infinite;
+  }
+  .cta[data-loading="true"] .spinner{display:block}
+
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .signup{
+    margin-top:auto;
+    padding-top:30px;
+    text-align:center;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .signup a{
+    color:var(--ink);
+    font-weight:700;
+    text-decoration:underline;
+    text-decoration-thickness:1px;
+    text-underline-offset:3px;
+  }
+  .signup a:hover{color:var(--violet)}
+
+  .demo-note{
+    margin:20px 0 0;
+    text-align:center;
+    font-family:var(--mono);
+    font-size:9px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:rgba(32,29,36,.4);
+  }
+
+  /* ---------- Foco ---------- */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible{
+    outline:2px solid var(--violet);
+    outline-offset:2px;
+  }
+  .input-shell input:focus-visible{outline:none}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+    .spinner{animation-duration:1.6s}
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:920px){
+    .stage{gap:0;padding:0;align-items:stretch;justify-content:center}
+    .context{display:none}
+    .phone{
+      width:100%;
+      max-width:none;
+      height:100dvh;
+      min-height:640px;
+      border:0;
+      border-radius:0;
+      box-shadow:none;
+    }
+    .island{display:none}
+    .statusbar{padding-top:calc(10px + env(safe-area-inset-top))}
+    .screen{inset:calc(46px + env(safe-area-inset-top)) 0 0}
+  }
+
+  @media (max-width:360px){
+    .headline h1{font-size:40px}
+    .headline p{font-size:13.5px}
+  }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <aside class="context" aria-hidden="true">
+      <p class="kicker">LiberMatch · UX</p>
+      <h2>Iniciar sesión</h2>
+      <p class="desc">Acceso a una cuenta existente. Pantalla ACC-04 del flujo de registro y onboarding.</p>
+      <ul class="specs">
+        <li><span>Pantalla</span> ACC-04</li>
+        <li><span>Método</span> Correo + contraseña</li>
+        <li><span>Estado</span> Propuesta (Q-01)</li>
+      </ul>
+      <p class="note">El método de acceso definitivo sigue abierto. Este prototipo muestra solo la variante correo + contraseña; no incluye autenticación real.</p>
+    </aside>
+
+    <div class="phone" role="application" aria-label="Prototipo de inicio de sesión">
+      <div class="island" aria-hidden="true"></div>
+
+      <div class="statusbar" aria-hidden="true">
+        <span class="time">9:41</span>
+        <span class="glyphs">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true">
+            <rect x="0" y="7" width="3" height="4" rx="1"/>
+            <rect x="4.5" y="5" width="3" height="6" rx="1"/>
+            <rect x="9" y="2.5" width="3" height="8.5" rx="1"/>
+            <rect x="13.5" y="0" width="3" height="11" rx="1"/>
+          </svg>
+          <svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M1.2 3.9a10 10 0 0 1 13.6 0"/>
+            <path d="M3.8 6.6a6.4 6.4 0 0 1 8.4 0"/>
+            <path d="M6.4 9.2a2.7 2.7 0 0 1 3.2 0"/>
+          </svg>
+          <svg width="24" height="11" viewBox="0 0 24 11" fill="none" aria-hidden="true">
+            <rect x="0.6" y="0.6" width="19.8" height="9.8" rx="2.4" stroke="currentColor" stroke-opacity=".45"/>
+            <rect x="2.2" y="2.2" width="16.6" height="6.6" rx="1.4" fill="currentColor"/>
+            <path d="M22 3.6v3.8a2 2 0 0 0 0-3.8z" fill="currentColor" fill-opacity=".45"/>
+          </svg>
+        </span>
+      </div>
+
+      <div class="screen">
+        <div class="topbar">
+          <a class="icon-btn" href="#bienvenida" aria-label="Volver a la bienvenida">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 9H3M8 3.5 2.5 9 8 14.5"/>
+            </svg>
+          </a>
+          <span class="step">02 — Acceso</span>
+        </div>
+
+        <header class="headline">
+          <h1>Volvé a <em>conectar</em>.</h1>
+          <p>Ingresá con tu correo para retomar tus conexiones y conversaciones.</p>
+        </header>
+
+        <form id="login" novalidate>
+          <div class="field" id="email-field">
+            <label for="email">Correo electrónico</label>
+            <div class="input-shell">
+              <input
+                id="email"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="nombre@correo.com"
+                aria-describedby="email-error"
+                required>
+            </div>
+            <p class="error" id="email-error">Ingresá un correo válido.</p>
+          </div>
+
+          <div class="field" id="password-field">
+            <label for="password">Contraseña</label>
+            <div class="input-shell password">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Tu contraseña"
+                aria-describedby="password-error"
+                required>
+              <button class="eye" type="button" aria-pressed="false" aria-label="Mostrar contraseña">
+                <svg class="on" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1.8 10S4.8 4.6 10 4.6 18.2 10 18.2 10 15.2 15.4 10 15.4 1.8 10 1.8 10z"/>
+                  <circle cx="10" cy="10" r="2.6"/>
+                </svg>
+                <svg class="off" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1.8 10S4.8 4.6 10 4.6 18.2 10 18.2 10 15.2 15.4 10 15.4 1.8 10 1.8 10z"/>
+                  <circle cx="10" cy="10" r="2.6"/>
+                  <path d="M2.5 2.5l15 15"/>
+                </svg>
+              </button>
+            </div>
+            <p class="error" id="password-error">Ingresá tu contraseña.</p>
+          </div>
+
+          <div class="forgot">
+            <a href="#recuperar">¿Olvidaste tu contraseña?</a>
+          </div>
+
+          <button class="cta" type="submit">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="label">Ingresar</span>
+          </button>
+        </form>
+
+        <p class="signup">¿No tenés cuenta? <a href="#crear-cuenta">Crear cuenta</a></p>
+        <p class="demo-note">Prototipo · sin autenticación real</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var form = document.getElementById('login');
+      var email = document.getElementById('email');
+      var password = document.getElementById('password');
+      var emailField = document.getElementById('email-field');
+      var passwordField = document.getElementById('password-field');
+      var emailError = document.getElementById('email-error');
+      var passwordError = document.getElementById('password-error');
+      var eye = document.querySelector('.eye');
+      var submit = form.querySelector('.cta');
+
+      function setInvalid(field, input, invalid) {
+        field.classList.toggle('is-invalid', invalid);
+        input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+      }
+
+      function clearEmail() {
+        setInvalid(emailField, email, false);
+      }
+      function clearPassword() {
+        setInvalid(passwordField, password, false);
+      }
+
+      email.addEventListener('input', clearEmail);
+      password.addEventListener('input', clearPassword);
+
+      eye.addEventListener('click', function () {
+        var show = password.type === 'password';
+        password.type = show ? 'text' : 'password';
+        eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+        eye.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        password.focus({ preventScroll: true });
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        var emailValue = email.value.trim();
+        var passwordValue = password.value;
+        var emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailValue);
+        var passwordOk = passwordValue.length > 0;
+
+        setInvalid(emailField, email, !emailOk);
+        setInvalid(passwordField, password, !passwordOk);
+
+        if (!emailOk) {
+          emailError.textContent = emailValue
+            ? 'Revisá el correo: falta el formato nombre@dominio.com.'
+            : 'Ingresá tu correo electrónico.';
+          email.focus();
+          return;
+        }
+
+        if (!passwordOk) {
+          passwordError.textContent = 'Ingresá tu contraseña.';
+          password.focus();
+          return;
+        }
+
+        submit.setAttribute('data-loading', 'true');
+        submit.querySelector('.label').textContent = 'Ingresando…';
+
+        window.setTimeout(function () {
+          window.location.href = 'mi-espacio.html';
+        }, 900);
+      });
+    })();
+  </script>
+</body>
+</html>
