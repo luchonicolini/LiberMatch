@@ -1,0 +1,518 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/router/app_routes.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../shared/widgets/editorial_pressable.dart';
+import '../../connections/domain/entities/connection_match.dart';
+import '../../discovery/domain/entities/discovery_profile.dart';
+import '../../discovery/presentation/pages/discovery_profile_detail_page.dart';
+import '../../discovery/presentation/widgets/discovery_badges.dart';
+import '../../discovery/presentation/widgets/match_celebration_dialog.dart';
+import '../../messaging/presentation/pages/chat_page.dart';
+import 'state/likes_controller.dart';
+
+enum _LikesTab { likedYou, viewedYou }
+
+/// Likes destination with two views: "Les gustaste" (incoming likes) and
+/// "Vieron tu perfil" (recent profile visits in demo mode).
+class LikesPage extends ConsumerStatefulWidget {
+  const LikesPage({super.key});
+
+  @override
+  ConsumerState<LikesPage> createState() => _LikesPageState();
+}
+
+class _LikesPageState extends ConsumerState<LikesPage> {
+  _LikesTab _activeTab = _LikesTab.likedYou;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final likesState = ref.watch(likesControllerProvider);
+    final controller = ref.read(likesControllerProvider.notifier);
+    final incomingLikes = likesState.incomingLikes;
+    final profileViews = likesState.profileViews;
+    final activeCount = _activeTab == _LikesTab.likedYou
+        ? incomingLikes.length
+        : profileViews.length;
+
+    return Scaffold(
+      backgroundColor: AppColors.warmPaper,
+      body: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Likes',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppColors.ink.withValues(alpha: 0.08),
+                      ),
+                    ),
+                    child: Text(
+                      '$activeCount ${activeCount == 1 ? 'persona' : 'personas'}',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontSize: 12,
+                        color: AppColors.deepViolet,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _LikesSegmentedControl(
+                activeTab: _activeTab,
+                likedCount: incomingLikes.length,
+                viewedCount: profileViews.length,
+                onChanged: (tab) => setState(() => _activeTab = tab),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _activeTab == _LikesTab.likedYou
+                    ? 'Personas que ya mostraron interés en tu perfil. Entrá al perfil para elegir.'
+                    : 'Personas que visitaron tu perfil recientemente.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.ink.withValues(alpha: 0.68),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Expanded(
+                child: _activeTab == _LikesTab.likedYou
+                    ? (incomingLikes.isEmpty
+                          ? _EmptyLikesView(
+                              icon: Icons.favorite_outline_rounded,
+                              title: 'Sin likes pendientes',
+                              subtitle:
+                                  'Cuando alguien muestre interés en tu perfil, va a aparecer acá para que entres y elijas si querés conectar.',
+                              onExplore: () =>
+                                  context.goNamed(AppRoutes.discoveryName),
+                            )
+                          : GridView.builder(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.xl,
+                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    childAspectRatio: 0.82,
+                                    crossAxisSpacing: AppSpacing.sm,
+                                    mainAxisSpacing: AppSpacing.sm,
+                                  ),
+                              itemCount: incomingLikes.length,
+                              itemBuilder: (context, index) {
+                                final profile = incomingLikes[index];
+                                return _ProfileGridCard(
+                                  cardKey: ValueKey<String>(
+                                    'like-card-${profile.id}',
+                                  ),
+                                  profile: profile,
+                                  onTap: () => _openDetail(
+                                    context,
+                                    profile: profile,
+                                    onPass: () =>
+                                        controller.passLike(profile.id),
+                                    onConnect: () => _acceptAndCelebrate(
+                                      context,
+                                      controller,
+                                      profile.id,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ))
+                    : (profileViews.isEmpty
+                          ? _EmptyLikesView(
+                              icon: Icons.visibility_outlined,
+                              title: 'Sin visitas recientes',
+                              subtitle:
+                                  'Cuando alguien visite tu perfil desde Descubrir, va a aparecer en esta sección.',
+                              onExplore: () =>
+                                  context.goNamed(AppRoutes.discoveryName),
+                            )
+                          : GridView.builder(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.xl,
+                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    childAspectRatio: 0.82,
+                                    crossAxisSpacing: AppSpacing.sm,
+                                    mainAxisSpacing: AppSpacing.sm,
+                                  ),
+                              itemCount: profileViews.length,
+                              itemBuilder: (context, index) {
+                                final entry = profileViews[index];
+                                return _ProfileGridCard(
+                                  cardKey: ValueKey<String>(
+                                    'view-card-${entry.profile.id}',
+                                  ),
+                                  profile: entry.profile,
+                                  topBadgeLabel: entry.viewedAtLabel,
+                                  onTap: () => _openDetail(
+                                    context,
+                                    profile: entry.profile,
+                                    onPass: () => controller.dismissProfileView(
+                                      entry.profile.id,
+                                    ),
+                                    onConnect: () {
+                                      controller.dismissProfileView(
+                                        entry.profile.id,
+                                      );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Mostraste interés en ${entry.profile.name}.',
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                );
+                              },
+                            )),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _acceptAndCelebrate(
+    BuildContext context,
+    LikesController controller,
+    String profileId,
+  ) {
+    final match = controller.acceptLike(profileId);
+    if (match == null || !context.mounted) return;
+    _showMatchDialog(context, match);
+  }
+
+  void _showMatchDialog(BuildContext context, ConnectionMatch match) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => MatchCelebrationDialog(
+        match: match,
+        onSendMessage: () {
+          Navigator.of(dialogContext).pop();
+          Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => ChatPage(matchId: match.id),
+            ),
+          );
+        },
+        onKeepDiscovering: () => Navigator.of(dialogContext).pop(),
+      ),
+    );
+  }
+
+  void _openDetail(
+    BuildContext context, {
+    required DiscoveryProfile profile,
+    required VoidCallback onPass,
+    required VoidCallback onConnect,
+  }) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => DiscoveryProfileDetailPage(
+          profile: profile,
+          onPass: onPass,
+          onConnect: onConnect,
+        ),
+      ),
+    );
+  }
+}
+
+class _LikesSegmentedControl extends StatelessWidget {
+  const _LikesSegmentedControl({
+    required this.activeTab,
+    required this.likedCount,
+    required this.viewedCount,
+    required this.onChanged,
+  });
+
+  final _LikesTab activeTab;
+  final int likedCount;
+  final int viewedCount;
+  final ValueChanged<_LikesTab> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.ink.withValues(alpha: 0.08)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _SegmentButton(
+              label: 'Les gustaste ($likedCount)',
+              selected: activeTab == _LikesTab.likedYou,
+              onTap: () => onChanged(_LikesTab.likedYou),
+            ),
+          ),
+          Expanded(
+            child: _SegmentButton(
+              label: 'Vieron tu perfil ($viewedCount)',
+              selected: activeTab == _LikesTab.viewedYou,
+              onTap: () => onChanged(_LikesTab.viewedYou),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentButton extends StatelessWidget {
+  const _SegmentButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = AppMotion.resolve(context, AppMotion.fast);
+
+    return EditorialPressable(
+      haptic: EditorialHaptic.selection,
+      selected: selected,
+      borderRadius: BorderRadius.circular(999),
+      minSize: const Size(48, 44),
+      onPressed: onTap,
+      child: AnimatedContainer(
+        duration: duration,
+        curve: AppMotion.standardCurve,
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.deepViolet : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            fontSize: 13,
+            color: selected ? AppColors.white : AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileGridCard extends StatelessWidget {
+  const _ProfileGridCard({
+    required this.cardKey,
+    required this.profile,
+    required this.onTap,
+    this.topBadgeLabel,
+  });
+
+  final Key cardKey;
+  final DiscoveryProfile profile;
+  final VoidCallback onTap;
+  final String? topBadgeLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return EditorialPressable(
+      key: cardKey,
+      semanticLabel: 'Ver perfil de ${profile.name}, ${profile.age} años',
+      haptic: EditorialHaptic.selection,
+      borderRadius: BorderRadius.circular(22),
+      onPressed: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            EditorialPortraitBackdrop(photo: profile.photos.first),
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.48, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      AppColors.ink.withValues(alpha: 0.88),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (topBadgeLabel != null)
+              Positioned(
+                top: AppSpacing.sm,
+                left: AppSpacing.sm,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.ink.withValues(alpha: 0.62),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AppColors.white.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: Text(
+                    topBadgeLabel!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 11,
+                      color: AppColors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: AppSpacing.sm,
+              right: AppSpacing.sm,
+              bottom: AppSpacing.sm,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${profile.name} ${profile.age}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (profile.isVerified) ...[
+                        const SizedBox(width: 4),
+                        const VerifiedAccountBadge(onDarkBackground: true),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyLikesView extends StatelessWidget {
+  const _EmptyLikesView({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onExplore,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onExplore;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 40, color: AppColors.deepViolet),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineMedium?.copyWith(
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.ink.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            EditorialPressable(
+              haptic: EditorialHaptic.medium,
+              borderRadius: BorderRadius.circular(999),
+              onPressed: onExplore,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.deepViolet,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'Ir a Descubrir',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: AppColors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -21,7 +21,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/
-    - assets/images/demo/
   fonts:
     - family: Figtree
       fonts:

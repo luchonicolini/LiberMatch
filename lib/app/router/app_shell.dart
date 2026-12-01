@@ -52,9 +52,9 @@ class AppShell extends StatelessWidget {
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: _SecondaryNavItem(
-                    label: 'Conexiones',
-                    icon: Icons.workspaces_outline,
-                    selectedIcon: Icons.workspaces,
+                    label: 'Likes',
+                    icon: Icons.favorite_outline_rounded,
+                    selectedIcon: Icons.favorite_rounded,
                     selected: navigationShell.currentIndex == 1,
                     onTap: () => _goToBranch(1),
                   ),

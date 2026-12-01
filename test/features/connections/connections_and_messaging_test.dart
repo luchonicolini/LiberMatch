@@ -49,4 +49,52 @@ void main() {
 
     expect(find.text('¡Hola! Qué bueno coincidir por acá.'), findsOneWidget);
   });
+
+  testWidgets('accepting an incoming like creates a match and opens chat', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.favorite_outline_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lucía 26'), findsOneWidget);
+    final luciaCard = find.byKey(
+      const ValueKey<String>('like-card-like-lucia'),
+    );
+    await tester.ensureVisible(luciaCard);
+    await tester.pumpAndSettle();
+    await tester.tap(luciaCard);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sobre mí'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('discovery-connect-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('¡Conectaron!'), findsOneWidget);
+    await tester.tap(find.text('Enviar un mensaje'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lucía 26'), findsOneWidget);
+  });
+
+  testWidgets('switches to Vieron tu perfil tab and shows recent visitors', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.favorite_outline_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Vieron tu perfil (2)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Julieta 25'), findsOneWidget);
+    expect(find.text('Hace 2 h'), findsOneWidget);
+    expect(find.text('Nicolás 30'), findsOneWidget);
+  });
 }

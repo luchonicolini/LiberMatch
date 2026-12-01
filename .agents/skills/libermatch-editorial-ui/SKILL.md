@@ -37,7 +37,16 @@ Cuando exista un prototipo (por ejemplo en `docs/prototype/`) o diseño aprobado
 - **Áreas táctiles y teclado:** mínimo `44x44 pt` (iOS) / `48x48 dp` (Android); envolver formularios en contenedores desplazables para evitar desbordes con teclado abierto y respetar `SafeArea`.
 - **Escalado y semántica:** verificar que textos largos y `TextScaler` hasta `200%` no rompan el layout; declarar `Semantics` claro en tarjetas, insignias e interacciones personalizadas, y respetar preferencia de movimiento reducido.
 
-## 5. Verificación antes de entregar
+## 5. Endurecimiento de interfaz (`/harden`)
+
+Antes de dar por cerrada una pantalla o componente nuevo, revisar estos casos límite en Flutter:
+
+- **Desbordamiento y textos extremos:** nombres muy largos, bios extensas, chips con muchas etiquetas y `TextScaler` al `200%` usando `Expanded`/`Flexible`, `maxLines`/`overflow` o contenedores desplazables (nunca truncar datos críticos como errores o acciones).
+- **Medios y errores de carga:** fallback visual claro si una foto falla al cargar o no existe (`errorBuilder` / placeholder editorial), sin saltos de layout ni cuadros rotos.
+- **Doble tap y estados asíncronos:** deshabilitar o ignorar pulsaciones repetidas mientras una acción está en curso y mostrar estado de carga/error recuperable sin dejar la UI bloqueada.
+- **Zonas seguras y navegación:** verificar que ningún botón interactivo quede tapado por la barra inferior (`AppShell`), el teclado o los gestos del sistema en viewports chicos (ej. `360x640` / `800x600`).
+
+## 6. Verificación antes de entregar
 
 Ejecutar y reportar el resultado real de:
 

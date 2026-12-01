@@ -8,12 +8,12 @@ LiberMatch es una aplicación móvil de descubrimiento y conexión entre persona
 
 ## Estado del proyecto
 
-**Etapa:** definición y validación del producto, identidad visual y fundamentos técnicos.  
+**Etapa:** definición y validación del producto, identidad visual y prototipo/UI cliente con datos de demostración.  
 **Plataformas objetivo:** iOS y Android.  
-**Aplicación:** Flutter (foundation técnica iniciada).  
-**Backend candidato:** Supabase, sujeto a validación técnica.
+**Aplicación:** Flutter (base técnica y pantallas editoriales iniciales con datos locales de prueba).  
+**Backend candidato:** Supabase, sujeto a validación técnica y de seguridad.
 
-La foundation técnica de la aplicación móvil ya comenzó: existe un proyecto Flutter para iOS y Android con Riverpod, GoRouter, tema provisional y CI básico. Todavía no hay autenticación, integración con Supabase, datos reales ni pantallas de producto; las decisiones de UX, alcance del MVP y backend siguen pendientes.
+La aplicación móvil cuenta con la base técnica en Flutter (Riverpod, GoRouter, tema editorial y CI) y una primera implementación de interfaz con datos ficticios locales para Descubrir, Conexiones, Mensajes, Mi espacio y vista de Acceso. Todavía no hay integración con Supabase, autenticación real, almacenamiento privado de medios ni datos reales de miembros.
 
 ### Progreso del roadmap
 
@@ -46,15 +46,13 @@ La foundation técnica inició las fases 5 y 6, pero no las cierra: la arquitect
 
 ### Avances recientes
 
-- **Foundation Flutter:** se creó la base técnica iOS/Android con Riverpod, GoRouter, tema provisional, pruebas y CI. No incluye funcionalidades de producto ni integración con backend.
-- **Producto:** evolución de la definición funcional hacia la versión 0.3, con mayor detalle sobre perfiles, objetivos de conexión, privacidad, consentimiento, descubrimiento, verificación y moderación.
-- **Privacidad y datos sensibles:** se definieron controles para que la revocación del consentimiento elimine los datos de afinidad y orientación asociados y desactive su visibilidad.
-- **Descubrimiento:** se incorporaron criterios explícitos de mayoría de edad, onboarding completo, generación diaria y tratamiento de la zona horaria argentina. La ubicación obligatoria continúa siendo una decisión de producto revisable.
-- **Protección de ubicación:** se propone mostrar bandas de distancia en lugar de distancias exactas o incrementos repetidos que puedan facilitar inferencias.
-- **Esquema de base de datos:** se está trabajando sobre las migraciones SQL 001, 002 y 003. Todavía no fueron probadas contra una base real; la auditoría conjunta y las pruebas automatizadas de RLS siguen pendientes.
-- **Seguridad pendiente:** falta completar, entre otros puntos, tokens y envío de notificaciones push, mensajes no leídos, límites de frecuencia para cambios de ubicación y políticas operativas de revisión y retención de selfies.
+> **Fuente única de verdad:** las decisiones de producto vigentes se consolidan en [`docs/PRODUCT.md`](docs/PRODUCT.md), las de seguridad y privacidad en [`docs/SECURITY.md`](docs/SECURITY.md), las de arquitectura en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) y las de calidad en [`docs/QUALITY.md`](docs/QUALITY.md). Este README solo resume el estado general.
 
-Los avances de esquema y seguridad no deben interpretarse como funcionalidades implementadas o validadas en producción. Las decisiones técnicas y de producto siguen sujetas a revisión y pruebas.
+- **Cliente Flutter (UI editorial con datos locales):** se implementaron flujos de demostración local para Descubrir (tarjetas, detalle, preferencias y estado vacío), Conexiones, Mensajes/Chat, Mi espacio y pantalla de Acceso (`LoginPage`), además de protección de rutas por estado de autenticación y mayoría de edad (18+) en el router. No hay backend conectado ni datos reales.
+- **Definición de producto consolidada (`docs/PRODUCT.md`):** se integraron las reglas de plataforma exclusiva para mayores de 18 años, bienvenida pública y demostración controlada sin exposición de miembros reales, criterios de acceso a Descubrimiento (18+, onboarding completo, zona horaria argentina), bandas de distancia aproximadas, revocación de consentimiento de afinidad política y programa Mujeres Fundadoras / Founder Gold.
+- **Seguridad y almacenamiento pendiente (`docs/SECURITY.md`):** se especificaron requisitos de elegibilidad 18+ en servidor, almacenamiento privado de fotografías, URLs firmadas, moderación de imágenes y políticas RLS. No existen migraciones SQL ni políticas RLS desplegadas todavía en este repositorio.
+
+Los avances visuales o de documentación no deben interpretarse como funcionalidades validadas en producción. Las integraciones de backend, autenticación y verificación siguen pendientes de implementación y auditoría.
 
 ## Programa de comunidad: Mujeres Fundadoras
 
@@ -110,11 +108,11 @@ La experiencia debe combinar una **identidad editorial propia con una facilidad 
 La estructura conceptual elegida contempla cuatro destinos principales:
 
 1. **Descubrir:** explorar perfiles y expresar interés o pasar.
-2. **Conexiones:** consultar los matches y conexiones mutuas.
-3. **Mensajes:** acceder a las conversaciones habilitadas después de un match.
+2. **Likes:** ver quién ya mostró interés en tu perfil para aceptar (generar match) o pasar.
+3. **Mensajes:** reunir las conexiones mutuas nuevas y acceder a las conversaciones habilitadas.
 4. **Mi espacio:** consultar y gestionar el perfil propio, preferencias y ajustes.
 
-Descubrir debe ser el punto focal. Conexiones, Mensajes y Mi espacio deben conservar acceso claro y consistente sin competir visualmente con la experiencia principal.
+Descubrir debe ser el punto focal. Likes, Mensajes y Mi espacio deben conservar acceso claro y consistente sin competir visualmente con la experiencia principal.
 
 Esta estructura está aprobada como **dirección conceptual**. El mapa detallado, los nombres finales, la ubicación de cada acción y los patrones de navegación deben definirse durante UX antes de implementarse.
 
@@ -190,7 +188,7 @@ flutter pub get
 flutter run
 ```
 
-La aplicación inicia en la pantalla provisional de Descubrir y permite navegar entre los cuatro destinos conceptuales. Las pantallas son marcadores de posición; no hay funcionalidades de producto implementadas.
+La aplicación inicia en la pantalla de acceso/control de entrada (`/login`) cuando no hay sesión autenticada ni elegibilidad 18+ confirmada; una vez habilitado el acceso (en desarrollo o pruebas), permite navegar entre los cuatro destinos conceptuales con datos locales de demostración.
 
 ### Configuración local
 

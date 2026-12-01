@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:libermatch/app/router/app_routes.dart';
+import 'package:libermatch/features/discovery/domain/entities/discovery_profile.dart';
+import 'package:libermatch/features/onboarding/domain/entities/onboarding_profile.dart';
+import 'package:libermatch/features/onboarding/presentation/onboarding_page.dart';
+import 'package:libermatch/features/onboarding/presentation/state/onboarding_controller.dart';
+
+void main() {
+  group('OnboardingController', () {
+    test('validates 18+ birthdate and revokes affinity label on opt-out', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final notifier = container.read(onboardingControllerProvider.notifier);
+
+      // Step 0: community rules
+      expect(container.read(onboardingControllerProvider).canProceed, isTrue);
+      expect(notifier.nextStep(), isTrue);
+
+      // Step 1: name
+      expect(container.read(onboardingControllerProvider).canProceed, isFalse);
+      notifier.updateName('Luciano');
+      expect(container.read(onboardingControllerProvider).canProceed, isTrue);
+      expect(notifier.nextStep(), isTrue);
+
+      // Step 2: birthdate must be 18+
+      notifier.updateBirthDate(DateTime(DateTime.now().year - 16));
+      expect(container.read(onboardingControllerProvider).canProceed, isFalse);
+
+      notifier.updateBirthDate(DateTime(1998, 5, 10));
+      expect(container.read(onboardingControllerProvider).canProceed, isTrue);
+
+      // Consent defaults to false and revoking clears label
+      expect(
+        container
+            .read(onboardingControllerProvider)
+            .profile
+            .politicalAffinityConsent,
+        isFalse,
+      );
+      notifier.setPoliticalAffinityConsent(true);
+      notifier.selectPoliticalAffinity('Liberal clásico');
+      expect(
+        container
+            .read(onboardingControllerProvider)
+            .profile
+            .politicalAffinityLabel,
+        'Liberal clásico',
+      );
+
+      notifier.setPoliticalAffinityConsent(false);
+      expect(
+        container
+            .read(onboardingControllerProvider)
+            .profile
+            .politicalAffinityLabel,
+        isNull,
+      );
+    });
+
+    test('allows only one intention to be selected at a time', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final notifier = container.read(onboardingControllerProvider.notifier);
+      final first = ConnectionIntention.values.first;
+      final second = ConnectionIntention.values.last;
+
+      notifier.toggleIntention(first);
+      expect(container.read(onboardingControllerProvider).profile.intentions, {
+        first,
+      });
+
+      notifier.toggleIntention(second);
+      expect(container.read(onboardingControllerProvider).profile.intentions, {
+        second,
+      });
+
+      notifier.toggleIntention(second);
+      expect(
+        container.read(onboardingControllerProvider).profile.intentions,
+        isEmpty,
+      );
+    });
+  });
+
+  testWidgets('completes full 11-step onboarding wizard and navigates home', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: AppRoutes.onboarding,
+      routes: [
+        GoRoute(
+          path: AppRoutes.onboarding,
+          name: AppRoutes.onboardingName,
+          builder: (_, _) => const OnboardingPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.discovery,
+          name: AppRoutes.discoveryName,
+          builder: (_, _) => const Scaffold(body: Text('Discovery Home')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onboardingControllerProvider.overrideWith(
+            () => _PreSeededAdultOnboardingController(),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 1/11: Community rules
+    expect(find.text('Paso 01 / 11'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 2/11: Name + confirmation dialog
+    expect(find.text('Paso 02 / 11'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('onboarding-name-input')),
+      'Valentina',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('¡Hola, Valentina!'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-confirm-name-go')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 3/11: Birthdate (pre-seeded as adult)
+    expect(find.text('Paso 03 / 11'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 4/11: Gender (mandatory)
+    expect(find.text('Paso 04 / 11'), findsOneWidget);
+    await tester.tap(find.text(GenderOption.woman.label));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 5/11: Looking for
+    expect(find.text('Paso 05 / 11'), findsOneWidget);
+    await tester.tap(find.text(LookingForOption.men.label));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 6/11: Intentions
+    expect(find.text('Paso 06 / 11'), findsOneWidget);
+    expect(find.text('💘'), findsOneWidget);
+    await tester.tap(find.text(ConnectionIntention.seriousRelationship.label));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 7/11: Study / occupation (skippable)
+    expect(find.text('Paso 07 / 11'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('onboarding-top-skip')));
+    await tester.pumpAndSettle();
+
+    // Step 8/11: Habits (select one and continue)
+    expect(find.text('Paso 08 / 11'), findsOneWidget);
+    await tester.tap(find.text('A menudo'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 9/11: Photos 3x2 grid (mandatory, not skippable)
+    expect(find.text('Paso 09 / 11'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('onboarding-top-skip')),
+      findsNothing,
+    );
+    expect(find.text('1/6'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 10/11: Bio, prompt & interests
+    expect(find.text('Paso 10 / 11'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('onboarding-bio-input')),
+      'Ilustradora y fan del café de especialidad.',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 11/11: Device location + optional affinity
+    expect(find.text('Paso 11 / 11'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-detect-location')),
+    );
+    await tester.pumpAndSettle();
+
+    final switchWidget = tester.widget<Switch>(
+      find.byKey(const ValueKey<String>('onboarding-affinity-switch')),
+    );
+    expect(switchWidget.value, isFalse);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-skip-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discovery Home'), findsOneWidget);
+  });
+}
+
+class _PreSeededAdultOnboardingController extends OnboardingController {
+  @override
+  OnboardingState build() {
+    return OnboardingState(
+      currentStep: 0,
+      profile: OnboardingProfile(
+        birthDate: DateTime(1998, 5, 10),
+        city: 'Buenos Aires, CABA',
+      ),
+    );
+  }
+}

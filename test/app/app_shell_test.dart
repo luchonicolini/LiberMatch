@@ -12,7 +12,7 @@ void main() {
 
       expect(find.byType(MaterialApp), findsOneWidget);
       expect(find.text('Descubrir'), findsOneWidget);
-      expect(find.text('Conexiones'), findsOneWidget);
+      expect(find.text('Likes'), findsOneWidget);
       expect(find.text('Mensajes'), findsOneWidget);
       expect(find.text('Mi espacio'), findsOneWidget);
     },

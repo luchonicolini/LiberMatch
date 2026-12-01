@@ -119,4 +119,114 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mateo 31'), findsOneWidget);
   });
+
+  testWidgets(
+    'filters verified-only profiles and restores deck from empty state',
+    (tester) async {
+      await tester.pumpWidget(buildTestApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.tune));
+      await tester.pumpAndSettle();
+
+      final verifiedSwitch = find.ancestor(
+        of: find.text('Solo perfiles verificados'),
+        matching: find.byType(Row),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Solo perfiles verificados'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(
+        find.descendant(of: verifiedSwitch, matching: find.byType(Switch)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Aplicar preferencias'));
+      await tester.pumpAndSettle();
+
+      // Valentina (verified) -> pass -> Mateo (verified) -> pass -> empty state
+      // (Camila is unverified and filtered out).
+      expect(find.text('Valentina 28'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('discovery-pass-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Mateo 31'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('discovery-pass-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sin más perfiles\npor hoy'), findsOneWidget);
+
+      await tester.tap(find.text('Volver a ver perfiles de prueba'));
+      await tester.pumpAndSettle();
+      expect(find.text('Valentina 28'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'shows empty state when discovery is disabled and opens preferences from it',
+    (tester) async {
+      await tester.pumpWidget(buildTestApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.tune));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Activar exploración'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      final discoverySwitch = find.ancestor(
+        of: find.text('Activar exploración'),
+        matching: find.byType(Row),
+      );
+      await tester.tap(
+        find.descendant(of: discoverySwitch, matching: find.byType(Switch)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Aplicar preferencias'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sin más perfiles\npor hoy'), findsOneWidget);
+
+      await tester.tap(find.text('Ajustar preferencias'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preferencias'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'exposes semantics, 48x48+ touch targets, and supports 200% text scaling',
+    (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+          child: buildTestApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.bySemanticsLabel('Retroceder'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pasar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Conectar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cuenta verificada'), findsOneWidget);
+
+      for (final key in const [
+        'discovery-rewind-button',
+        'discovery-pass-button',
+        'discovery-connect-button',
+      ]) {
+        final size = tester.getSize(find.byKey(ValueKey<String>(key)));
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+      }
+    },
+  );
 }

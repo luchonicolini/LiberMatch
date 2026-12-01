@@ -25,9 +25,9 @@ Elegir según el cambio:
 
 No fijar porcentajes de cobertura sin conocer el riesgo y el estado real del proyecto. Priorizar cobertura de reglas críticas y flujos de usuario.
 
-## Verificaciones automatizadas de la foundation
+## Verificaciones automatizadas del cliente
 
-La foundation Flutter se verifica con:
+El cliente Flutter se verifica con:
 
 ```bash
 dart format --set-exit-if-changed .
@@ -35,9 +35,19 @@ flutter analyze
 flutter test
 ```
 
-Estas verificaciones se ejecutan en `.github/workflows/flutter-ci.yml` para Pull Requests y pushes a `feature/flutter-foundation`, usando Flutter 3.44.9 stable. El workflow resuelve dependencias con `flutter pub get`, verifica formato, ejecuta análisis estático y corre las pruebas.
+Estas verificaciones se ejecutan en `.github/workflows/flutter-ci.yml` para Pull Requests y pushes a las ramas configuradas, usando Flutter 3.44.9 stable. El workflow resuelve dependencias con `flutter pub get`, verifica formato, ejecuta análisis estático y corre las pruebas.
 
-Las pruebas actuales cubren configuración de arranque, bootstrap, navegación entre los cuatro destinos conceptuales, shell de la aplicación y contraste de los pares de texto principales del tema provisional. Todavía no existen pruebas de integración, backend, RLS ni verificación en dispositivos iOS/Android dentro de CI.
+Las pruebas automatizadas actuales cubren:
+- **Arranque y configuración:** `APP_ENV`, `bootstrap`, `app_shell` y contraste de pares clave del tema (`app_theme_test.dart`).
+- **Acceso, edad y navegación (`app_router_test.dart`, `login_page_test.dart`):** inicio por defecto en `/login`, bloqueo por redirección de rutas protegidas (`/discovery`, `/connections`, `/messaging`, `/profile`) sin sesión ni confirmación de mayoría de edad (+18), validación de fecha de nacimiento en `AgeGatePage` y navegación entre los cuatro destinos cuando el acceso está habilitado.
+- **Descubrir (`discovery_page_test.dart`):**
+  - **Interacciones:** tarjetas iniciales, navegación de fotos, swipe horizontal (Pasar / Conectar), retroceder (`Rewind`), diálogo de match y vista de detalle de perfil.
+  - **Filtros y preferencias:** apertura de `DiscoveryPreferencesSheet`, filtrado por verificación, rango de edad, intenciones y restablecimiento de preferencias.
+  - **Estados vacíos:** fin de la selección diaria, desactivación de descubrimiento y recuperación mediante `Volver a ver perfiles de prueba` o `Ajustar preferencias`.
+  - **Accesibilidad:** etiquetas `Semantics` en controles e insignias, áreas táctiles mínimas (`>= 48x48`) y tolerancia a escalado de texto (`TextScaler` 200%) sin desbordamientos.
+- **Conexiones y mensajería (`connections_and_messaging_test.dart`) y componentes compartidos (`editorial_pressable_test.dart`).**
+
+Todavía no existen pruebas de integración contra Supabase ni pruebas de políticas RLS en entorno real, ya que el backend aún no está conectado.
 
 ## Revisión visual
 

@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_motion.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
+import '../../../onboarding/presentation/state/onboarding_controller.dart';
 import '../../domain/entities/discovery_preferences.dart';
 import '../../domain/entities/discovery_profile.dart';
 
 /// Modal bottom sheet for editing Discovery preferences, grouped into clear
 /// sections (exploration, visibility/trust, and experience) in LiberMatch style.
-class DiscoveryPreferencesSheet extends StatefulWidget {
+class DiscoveryPreferencesSheet extends ConsumerStatefulWidget {
   const DiscoveryPreferencesSheet({
     required this.initialPreferences,
     required this.onApply,
@@ -23,11 +27,12 @@ class DiscoveryPreferencesSheet extends StatefulWidget {
   final VoidCallback onReset;
 
   @override
-  State<DiscoveryPreferencesSheet> createState() =>
+  ConsumerState<DiscoveryPreferencesSheet> createState() =>
       _DiscoveryPreferencesSheetState();
 }
 
-class _DiscoveryPreferencesSheetState extends State<DiscoveryPreferencesSheet> {
+class _DiscoveryPreferencesSheetState
+    extends ConsumerState<DiscoveryPreferencesSheet> {
   late RangeValues _ageRange;
   late Set<ConnectionIntention> _selectedIntentions;
   late DistanceBand _distanceBand;
@@ -467,6 +472,61 @@ class _DiscoveryPreferencesSheetState extends State<DiscoveryPreferencesSheet> {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      const _SectionLabel('Modo prueba'),
+                      const SizedBox(height: AppSpacing.sm),
+                      _PreferencesCard(
+                        child: EditorialPressable(
+                          key: const ValueKey<String>(
+                            'preferences-test-onboarding',
+                          ),
+                          haptic: EditorialHaptic.selection,
+                          minSize: const Size(double.infinity, 48),
+                          onPressed: () {
+                            ref
+                                .read(onboardingControllerProvider.notifier)
+                                .reset();
+                            Navigator.of(context).pop();
+                            context.goNamed(AppRoutes.onboardingName);
+                          },
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Probar Onboarding completo',
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            color: AppColors.deepViolet,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Abrí el flujo de registro de 9 pasos desde el inicio.',
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            fontSize: 12.5,
+                                            color: AppColors.ink.withValues(
+                                              alpha: 0.62,
+                                            ),
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 20,
+                                color: AppColors.deepViolet,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],

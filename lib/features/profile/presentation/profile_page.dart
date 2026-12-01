@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
+import '../../../shared/widgets/editorial_pressable.dart';
 
 /// My Space destination (MSP-01) from `docs/UX_ONBOARDING_PROFILE.md`.
 ///
@@ -21,275 +23,342 @@ class ProfilePage extends StatelessWidget {
 
   static const _sections = <_SpaceSection>[
     _SpaceSection(
-      title: 'TU PERFIL',
+      title: 'Tu perfil',
       items: [
-        _SpaceItem('Ver mi perfil'),
-        _SpaceItem('Editar perfil'),
-        _SpaceItem('Fotos', meta: '4'),
+        _SpaceItem('Ver mi perfil', icon: Icons.person_outline_rounded),
+        _SpaceItem('Editar perfil', icon: Icons.edit_outlined),
+        _SpaceItem('Fotos', icon: Icons.photo_library_outlined, meta: '4'),
       ],
     ),
     _SpaceSection(
-      title: 'PREFERENCIAS',
+      title: 'Preferencias',
       items: [
-        _SpaceItem('Quién quiero conocer'),
-        _SpaceItem('Privacidad y visibilidad'),
+        _SpaceItem('Quién quiero conocer', icon: Icons.tune_rounded),
+        _SpaceItem('Privacidad y visibilidad', icon: Icons.visibility_outlined),
       ],
     ),
     _SpaceSection(
-      title: 'CUENTA',
+      title: 'Cuenta',
       items: [
-        _SpaceItem('Datos de acceso'),
-        _SpaceItem('Seguridad'),
-        _SpaceItem('Ajustes'),
+        _SpaceItem('Datos de acceso', icon: Icons.key_outlined),
+        _SpaceItem('Seguridad', icon: Icons.shield_outlined),
+        _SpaceItem('Ajustes', icon: Icons.settings_outlined),
       ],
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          10,
-          AppSpacing.lg,
-          AppSpacing.xl,
-        ),
-        children: [
-          _buildHeader(context),
-          const SizedBox(height: 26),
-          _buildIdentity(context),
-          const SizedBox(height: 18),
-          OutlinedButton(
-            key: const Key('profile_preview'),
-            onPressed: () => _handleAction(context, 'Vista previa del perfil'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colors.onSurface,
-              side: BorderSide(color: colors.onSurface.withValues(alpha: 0.55)),
-              minimumSize: const Size.fromHeight(46),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(2),
-              ),
-              textStyle: theme.textTheme.labelLarge,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('Ver cómo me ven'),
-                const SizedBox(width: 8),
-                Icon(Icons.arrow_forward, size: 15, color: colors.onSurface),
-              ],
-            ),
+    return Scaffold(
+      backgroundColor: AppColors.warmPaper,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.xl,
           ),
-          for (final section in _sections) _buildSection(context, section),
-        ],
+          children: [
+            _buildHeader(context),
+            const SizedBox(height: AppSpacing.md),
+            _buildIdentityCard(context),
+            for (final section in _sections) _buildSection(context, section),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildHeader(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '04 — CUENTA',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 2,
-                  fontWeight: FontWeight.w500,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                'Mi espacio',
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontSize: 44,
-                  height: 0.95,
-                  letterSpacing: -0.8,
-                  color: colors.onSurface,
-                ),
-              ),
-            ],
+          child: Text(
+            'Mi espacio',
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: AppColors.ink,
+            ),
           ),
         ),
-        IconButton.outlined(
+        EditorialPressable(
           key: const Key('profile_settings'),
+          semanticLabel: 'Ajustes',
+          haptic: EditorialHaptic.selection,
+          borderRadius: BorderRadius.circular(999),
+          minSize: const Size(48, 48),
           onPressed: () => _handleAction(context, 'Ajustes'),
-          tooltip: 'Ajustes',
-          icon: const Icon(Icons.settings_outlined, size: 19),
-          style: IconButton.styleFrom(
-            foregroundColor: colors.onSurface,
-            side: BorderSide(color: colors.outlineVariant),
-            minimumSize: const Size(44, 44),
-            shape: const CircleBorder(),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.ink.withValues(alpha: 0.08)),
+            ),
+            child: const Icon(
+              Icons.settings_outlined,
+              size: 20,
+              color: AppColors.ink,
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildIdentity(BuildContext context) {
+  Widget _buildIdentityCard(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          image: true,
-          label: 'Retrato de perfil de Valentina',
-          child: SizedBox(
-            width: 104,
-            height: 128,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 7,
-                  top: 7,
-                  child: Container(
-                    width: 104,
-                    height: 128,
-                    color: colors.secondary.withValues(alpha: 0.5),
-                  ),
-                ),
-                Container(
-                  width: 104,
-                  height: 128,
-                  foregroundDecoration: BoxDecoration(
-                    border: Border.all(
-                      color: colors.onSurface.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: CustomPaint(
-                    painter: _PortraitPainter(
-                      start: colors.tertiary,
-                      end: colors.secondary,
-                      figure: colors.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.ink.withValues(alpha: 0.06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                'Valentina, 29',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontSize: 27,
-                  height: 1.05,
-                  color: colors.onSurface,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                'Palermo, CABA',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Container(width: 6, height: 6, color: colors.tertiary),
-                  const SizedBox(width: 7),
-                  Text(
-                    'Perfil completo',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSurface,
+              Semantics(
+                container: true,
+                image: true,
+                label: 'Retrato de perfil de Valentina',
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    width: 84,
+                    height: 102,
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: AppColors.ink.withValues(alpha: 0.08),
+                      ),
+                    ),
+                    child: const CustomPaint(
+                      painter: _PortraitPainter(
+                        start: AppColors.terracotta,
+                        end: AppColors.lavender,
+                        figure: AppColors.deepViolet,
+                      ),
                     ),
                   ),
-                ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Valentina, 29',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Palermo, CABA',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppColors.ink.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.warmPaper,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AppColors.ink.withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: AppColors.deepViolet,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Perfil completo',
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.md),
+          EditorialPressable(
+            key: const Key('profile_preview'),
+            haptic: EditorialHaptic.medium,
+            borderRadius: BorderRadius.circular(999),
+            minSize: const Size(double.infinity, 48),
+            onPressed: () => _handleAction(context, 'Vista previa del perfil'),
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.deepViolet,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Ver cómo me ven',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 16,
+                    color: AppColors.white,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildSection(BuildContext context, _SpaceSection section) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 26, bottom: 2),
-          child: Row(
+          padding: const EdgeInsets.only(
+            top: AppSpacing.lg,
+            bottom: AppSpacing.sm,
+            left: 4,
+          ),
+          child: Text(
+            section.title,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: AppColors.ink.withValues(alpha: 0.68),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.ink.withValues(alpha: 0.06)),
+          ),
+          child: Column(
             children: [
-              Text(
-                section.title,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 1.6,
-                  fontWeight: FontWeight.w500,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Divider(height: 1, color: colors.outlineVariant)),
+              for (var i = 0; i < section.items.length; i++) ...[
+                _buildRow(context, section.items[i]),
+                if (i < section.items.length - 1)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColors.ink.withValues(alpha: 0.07),
+                    ),
+                  ),
+              ],
             ],
           ),
         ),
-        for (final item in section.items) _buildRow(context, item),
       ],
     );
   }
 
   Widget _buildRow(BuildContext context, _SpaceItem item) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
-    return InkWell(
+    return EditorialPressable(
       key: Key('profile_row_${item.label}'),
-      onTap: () => _handleAction(context, item.label),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 52),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+      haptic: EditorialHaptic.selection,
+      borderRadius: BorderRadius.circular(16),
+      minSize: const Size(double.infinity, 54),
+      onPressed: () => _handleAction(context, item.label),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 12,
         ),
         child: Row(
           children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.warmPaper,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(item.icon, size: 19, color: AppColors.deepViolet),
+            ),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 item.label,
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: colors.onSurface,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
                 ),
               ),
             ),
             if (item.meta != null) ...[
-              Text(
-                item.meta!,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.lavender.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  item.meta!,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.deepViolet,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
             ],
-            Icon(Icons.chevron_right, size: 18, color: colors.onSurfaceVariant),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.ink.withValues(alpha: 0.45),
+            ),
           ],
         ),
       ),
@@ -317,9 +386,10 @@ class _SpaceSection {
 }
 
 class _SpaceItem {
-  const _SpaceItem(this.label, {this.meta});
+  const _SpaceItem(this.label, {required this.icon, this.meta});
 
   final String label;
+  final IconData icon;
   final String? meta;
 }
 
@@ -349,7 +419,7 @@ class _PortraitPainter extends CustomPainter {
 
     final figurePaint = Paint()..color = figure.withValues(alpha: 0.86);
     canvas.drawCircle(
-      Offset(size.width * 0.56, size.height * 0.36),
+      Offset(size.width * 0.54, size.height * 0.36),
       size.width * 0.2,
       figurePaint,
     );
@@ -361,11 +431,11 @@ class _PortraitPainter extends CustomPainter {
         size.height * 0.7,
         size.width * 0.32,
         size.height * 0.58,
-        size.width * 0.56,
+        size.width * 0.54,
         size.height * 0.58,
       )
       ..cubicTo(
-        size.width * 0.8,
+        size.width * 0.78,
         size.height * 0.58,
         size.width * 0.88,
         size.height * 0.7,

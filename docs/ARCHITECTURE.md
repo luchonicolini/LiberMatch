@@ -145,9 +145,9 @@ La navegación conceptual aprobada contempla cuatro áreas principales:
 
 Las rutas concretas, rutas protegidas, redirecciones de autenticación, deep links y estados de onboarding se definirán junto con el mapa de navegación. La interfaz no debe asumir que ocultar una pantalla equivale a proteger un recurso: el backend también debe autorizar cada operación.
 
-### Estado en la foundation
+### Estado implementado en el cliente
 
-`go_router` 18.1.5 está integrado con `StatefulShellRoute.indexedStack` y cuatro rutas nombradas: `/discovery`, `/connections`, `/messaging` y `/profile`. El shell usa un `NavigationBar` provisional para demostrar los destinos. Rutas protegidas, redirecciones de autenticación, deep links y el diseño final de navegación siguen pendientes.
+`go_router` 18.1.5 está integrado con rutas de acceso (`/login`, `/age-gate`) y un `StatefulShellRoute.indexedStack` con cuatro destinos nombrados: `/discovery`, `/connections`, `/messaging` y `/profile`. El router inicia en `/login` y redirige cualquier intento de acceso a las rutas de comunidad si no hay sesión local y confirmación de mayoría de edad (+18) en `accessControllerProvider`. Esta guarda de navegación es únicamente de UX y no reemplaza la autorización ni el control de edad en servidor (`docs/SECURITY.md`). Deep links externos y flujo completo de onboarding siguen pendientes.
 
 ## 6. Backend y acceso a datos
 

@@ -43,14 +43,12 @@ Reglas aplicadas:
 | Ubicación obligatoria | `README.md` §Avances recientes | Declarada explícitamente como **decisión revisable**. |
 | Mostrar bandas de distancia en lugar de distancias exactas | `README.md` §Avances recientes | Formulada como propuesta, no como decisión cerrada. |
 
-### 0.2 Inconsistencias detectadas (no se corrigen en este documento)
+### 0.2 Inconsistencias detectadas y estado
 
-1. `README.md` describe avances de producto versión 0.3 (afinidad/orientación, edad, ubicación, migraciones 001–003) que **no aparecen** en `docs/PRODUCT.md`.
-2. `docs/PRODUCT.md` mantiene "campos del perfil" y "edad mínima" como preguntas abiertas, mientras el README afirma criterios definidos.
-3. `README.md` menciona migraciones SQL que no están en el repositorio entregado. No se asume que existan ni que hayan sido probadas.
-4. La carpeta de feature se llama `profile`, la ruta es `/profile` y la etiqueta de producto es "Mi espacio". Es una diferencia de nomenclatura a resolver, no un cambio a realizar ahora.
-
-**Recomendación [P]:** consolidar en `docs/PRODUCT.md` las decisiones de la versión 0.3 antes de implementar onboarding, para que exista una única fuente de verdad.
+1. **[Consolidado en `docs/PRODUCT.md`]** Las definiciones de producto sobre afinidad/orientación, mayoría de edad (18+), criterios de descubrimiento, bandas de distancia y ubicación que antes figuraban solo en `README.md` quedaron consolidadas en `docs/PRODUCT.md` como fuente única de verdad.
+2. **[Consolidado en `docs/PRODUCT.md`]** `docs/PRODUCT.md` pasó la edad mínima a decisión cerrada (18+), manteniendo abiertas únicamente las definiciones operativas (proveedor/método de verificación, obligatoriedad final de ubicación y campos definitivos del perfil).
+3. **[Aclarado en `README.md`]** No existen migraciones SQL en este repositorio todavía; las referencias previas fueron corregidas para evitar asumir artefactos inexistentes.
+4. **[Pendiente de definición]** La carpeta de feature se llama `profile`, la ruta es `/profile` y la etiqueta de producto es "Mi espacio". Es una diferencia de nomenclatura a resolver cuando UX cierre el mapa de navegación.
 
 ---
 
