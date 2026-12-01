@@ -11,5 +11,7 @@ abstract final class AppColors {
   static const warmPaper = Color(0xFFF6F2EA);
   static const ink = Color(0xFF201D24);
   static const terracotta = Color(0xFFE6A17E);
+  static const passCoral = Color(0xFFE5484D);
+  static const verifiedBlue = Color(0xFF1D9BF0);
   static const white = Color(0xFFFFFFFF);
 }

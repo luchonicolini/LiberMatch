@@ -32,7 +32,6 @@ void main() {
       await tester.pumpWidget(buildTestApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('LiberMatch'), findsOneWidget);
       expect(find.text('Valentina 28'), findsOneWidget);
     });
 
@@ -42,11 +41,11 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.workspaces_outline));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Consultar matches'), findsOneWidget);
+      expect(find.text('Todas tus conexiones'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.chat_bubble_outline));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Acceder a conversaciones'), findsOneWidget);
+      expect(find.text('Conversaciones'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.person_outline));
       await tester.pumpAndSettle();

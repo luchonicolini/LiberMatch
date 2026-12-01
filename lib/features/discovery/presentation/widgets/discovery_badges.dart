@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
 import '../../domain/entities/discovery_profile.dart';
 
@@ -73,87 +72,47 @@ class VerifiedAccountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = onDarkBackground
-        ? AppColors.lavender
-        : AppColors.deepViolet;
+    final badge = Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: showLabel ? 10 : 12,
+          height: showLabel ? 10 : 12,
+          decoration: const BoxDecoration(
+            color: AppColors.white,
+            shape: BoxShape.circle,
+          ),
+        ),
+        Icon(
+          Icons.verified,
+          size: showLabel ? 19 : 22,
+          color: AppColors.verifiedBlue,
+        ),
+      ],
+    );
 
     if (!showLabel) {
       return Semantics(
+        container: true,
         label: 'Cuenta verificada',
-        child: Icon(Icons.check_circle_outline, size: 22, color: iconColor),
+        child: badge,
       );
     }
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.check_circle_outline, size: 18, color: iconColor),
+        badge,
         const SizedBox(width: 6),
         Text(
           'Cuenta verificada',
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             fontSize: 13,
-            color: AppColors.deepViolet,
+            color: onDarkBackground ? AppColors.white : AppColors.ink,
             fontWeight: FontWeight.w600,
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Discrete daily counter pill (e.g. `01 / 03 hoy`) rendered with monospaced
-/// tabular numerals and subtle frosted glass over photography.
-class DailyCounterPill extends StatelessWidget {
-  const DailyCounterPill({
-    required this.label,
-    this.lightSurface = false,
-    super.key,
-  });
-
-  final String label;
-  final bool lightSurface;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Text(
-      label,
-      style: AppTypography.mono(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w600,
-        color: lightSurface ? AppColors.ink : AppColors.white,
-      ),
-    );
-
-    if (lightSurface) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.ink.withValues(alpha: 0.08)),
-        ),
-        child: text,
-      );
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.ink.withValues(alpha: 0.34),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: AppColors.white.withValues(alpha: 0.22),
-              width: 0.8,
-            ),
-          ),
-          child: text,
-        ),
-      ),
     );
   }
 }
@@ -267,22 +226,38 @@ class EditorialPortraitBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fallback = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(photo.toneHexTop), Color(photo.toneHexBottom)],
+        ),
+      ),
+      child: CustomPaint(
+        painter: _EditorialSilhouettePainter(
+          accentColor: AppColors.warmPaper.withValues(alpha: 0.14),
+        ),
+      ),
+    );
+
+    final assetPath = photo.assetPath;
+    if (assetPath == null) {
+      return Semantics(
+        image: true,
+        label: photo.semanticLabel,
+        child: fallback,
+      );
+    }
+
     return Semantics(
       image: true,
       label: photo.semanticLabel,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(photo.toneHexTop), Color(photo.toneHexBottom)],
-          ),
-        ),
-        child: CustomPaint(
-          painter: _EditorialSilhouettePainter(
-            accentColor: AppColors.warmPaper.withValues(alpha: 0.14),
-          ),
-        ),
+      child: Image.asset(
+        assetPath,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (context, error, stackTrace) => fallback,
       ),
     );
   }

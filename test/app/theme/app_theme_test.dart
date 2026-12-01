@@ -16,10 +16,10 @@ void main() {
     expect(AppTheme.dark.colorScheme.onSurface, AppColors.warmPaper);
   });
 
-  test('editorial typography maps display, interface, and mono families', () {
+  test('typography maps display, interface, and mono families', () {
     expect(
       AppTheme.light.textTheme.displaySmall?.fontFamily,
-      AppTypography.editorialFamily,
+      AppTypography.displayFamily,
     );
     expect(
       AppTheme.light.textTheme.bodyLarge?.fontFamily,

@@ -25,26 +25,38 @@ class MockDiscoveryRepository {
       promptQuestion: 'Un plan simple que siempre mejora la semana',
       promptAnswer:
           'Caminar por librerías usadas el sábado a la tarde y terminar compartiendo un café sin mirar el reloj.',
+      occupation: 'Ilustradora independiente',
+      education: 'Diseño Gráfico (UBA)',
+      heightCm: 165,
+      lifestyle: [
+        (label: 'Mascotas', value: 'No tengo, pero me encantan'),
+        (label: 'Actividad física', value: 'Caminatas y yoga'),
+        (label: 'Estilo de charla', value: 'Prefiero vernos en persona'),
+      ],
       isFounderGold: true,
       isVerified: true,
+      isDemoMatch: true,
       photos: [
         DiscoveryPhoto(
           id: 'val-1',
           semanticLabel: 'Retrato principal de Valentina',
           toneHexTop: 0xFFE8CCB3,
           toneHexBottom: 0xFF3E3548,
+          assetPath: 'assets/images/demo/demo_1.jpg',
         ),
         DiscoveryPhoto(
           id: 'val-2',
-          semanticLabel: 'Valentina en su estudio de ilustración',
+          semanticLabel: 'Segunda foto de prueba de Valentina',
           toneHexTop: 0xFFD9C3B0,
           toneHexBottom: 0xFF4A3856,
+          assetPath: 'assets/images/demo/demo_2.jpg',
         ),
         DiscoveryPhoto(
           id: 'val-3',
-          semanticLabel: 'Tarde de café y cuadernos de dibujo',
+          semanticLabel: 'Tercera foto de prueba de Valentina',
           toneHexTop: 0xFFE5C0A3,
           toneHexBottom: 0xFF332B3A,
+          assetPath: 'assets/images/demo/demo_3.jpg',
         ),
       ],
     ),
@@ -66,6 +78,13 @@ class MockDiscoveryRepository {
       promptQuestion: 'Algo que valoro mucho en otra persona',
       promptAnswer:
           'La honestidad directa, el sentido del humor y las ganas de construir proyectos en serio.',
+      occupation: 'Arquitecto',
+      education: 'FADU · UBA',
+      heightCm: 181,
+      lifestyle: [
+        (label: 'Actividad física', value: 'Entreno 3 veces por semana'),
+        (label: 'Fines de semana', value: 'Asado, lectura o escapada'),
+      ],
       isFounderGold: false,
       isVerified: true,
       photos: [
@@ -101,6 +120,11 @@ class MockDiscoveryRepository {
       promptQuestion: 'Mi lugar favorito para desconectar',
       promptAnswer:
           'El paseo costero al atardecer con música tranquila y algo rico recién horneado.',
+      occupation: 'Emprendedora gastronómica',
+      heightCm: 168,
+      lifestyle: [
+        (label: 'Actividad física', value: 'Salgo a correr por el río'),
+      ],
       isFounderGold: true,
       isVerified: false,
       photos: [
@@ -121,18 +145,68 @@ class MockDiscoveryRepository {
   ];
 
   List<DiscoveryProfile> fetchProfiles(DiscoveryPreferences preferences) {
+    if (!preferences.discoveryEnabled) {
+      return const [];
+    }
+
+    final strict = _filterProfiles(
+      preferences: preferences,
+      minAge: preferences.minAge,
+      maxAge: preferences.maxAge,
+      maxKm: preferences.distanceBand.maxKm,
+    );
+    if (strict.isNotEmpty) {
+      return strict;
+    }
+
+    if (preferences.expandAgeIfEmpty || preferences.expandDistanceIfEmpty) {
+      final widenedMinAge = preferences.expandAgeIfEmpty
+          ? (preferences.minAge - 3).clamp(
+              DiscoveryPreferences.absoluteMinAge,
+              DiscoveryPreferences.absoluteMaxAge,
+            )
+          : preferences.minAge;
+      final widenedMaxAge = preferences.expandAgeIfEmpty
+          ? (preferences.maxAge + 3).clamp(
+              DiscoveryPreferences.absoluteMinAge,
+              DiscoveryPreferences.absoluteMaxAge,
+            )
+          : preferences.maxAge;
+      final widenedMaxKm = preferences.expandDistanceIfEmpty
+          ? DistanceBand.tenTo25Km.maxKm
+          : preferences.distanceBand.maxKm;
+
+      return _filterProfiles(
+        preferences: preferences,
+        minAge: widenedMinAge,
+        maxAge: widenedMaxAge,
+        maxKm: widenedMaxKm,
+      );
+    }
+
+    return strict;
+  }
+
+  List<DiscoveryProfile> _filterProfiles({
+    required DiscoveryPreferences preferences,
+    required int minAge,
+    required int maxAge,
+    required int maxKm,
+  }) {
     return _seedProfiles
         .where((profile) {
-          final matchesAge =
-              profile.age >= preferences.minAge &&
-              profile.age <= preferences.maxAge;
-          final matchesDistance =
-              profile.distanceBand.maxKm <= preferences.distanceBand.maxKm;
+          final matchesAge = profile.age >= minAge && profile.age <= maxAge;
+          final matchesDistance = profile.distanceBand.maxKm <= maxKm;
           final matchesIntention =
               preferences.selectedIntentions.isEmpty ||
               profile.intentions.any(preferences.selectedIntentions.contains);
+          final matchesVerified =
+              !preferences.verifiedOnly || profile.isVerified;
 
-          return matchesAge && matchesDistance && matchesIntention;
+          return matchesAge &&
+              matchesDistance &&
+              matchesIntention &&
+              matchesVerified;
         })
         .toList(growable: false);
   }

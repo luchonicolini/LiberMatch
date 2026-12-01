@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_motion.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_typography.dart';
-import '../../../shared/widgets/editorial_pressable.dart';
-import '../../../shared/widgets/libermatch_logo.dart';
+import '../../connections/domain/entities/connection_match.dart';
+import '../../messaging/presentation/pages/chat_page.dart';
 import '../domain/entities/discovery_profile.dart';
 import 'pages/discovery_profile_detail_page.dart';
 import 'state/discovery_controller.dart';
@@ -15,6 +14,7 @@ import 'widgets/discovery_action_bar.dart';
 import 'widgets/discovery_badges.dart';
 import 'widgets/discovery_empty_view.dart';
 import 'widgets/discovery_preferences_sheet.dart';
+import 'widgets/match_celebration_dialog.dart';
 
 /// Main Discovery destination: editorial portrait card, choreographed card and
 /// photo transitions, profile detail access, empty state, and preferences.
@@ -23,6 +23,17 @@ class DiscoveryPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<DiscoveryState>(discoveryControllerProvider, (previous, next) {
+      final match = next.pendingMatch;
+      if (match != null && previous?.pendingMatch?.id != match.id) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          ref.read(discoveryControllerProvider.notifier).clearPendingMatch();
+          _showMatchDialog(context, match);
+        });
+      }
+    });
+
     final state = ref.watch(discoveryControllerProvider);
     final controller = ref.read(discoveryControllerProvider.notifier);
     final profile = state.currentProfile;
@@ -30,94 +41,58 @@ class DiscoveryPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.warmPaper,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _DiscoveryHeader(
-              hasProfile: profile != null,
-              counterLabel: state.counterLabel,
-              onOpenPreferences: () =>
-                  _openPreferences(context, state, controller),
-            ),
-            Expanded(
+      body: profile == null
+          ? SafeArea(
+              bottom: false,
               child: AnimatedSwitcher(
                 duration: cardDuration,
                 switchInCurve: AppMotion.editorialCurve,
                 switchOutCurve: AppMotion.standardCurve,
-                transitionBuilder: (child, animation) =>
-                    _buildDeckTransition(child, animation, state.lastDecision),
-                child: profile == null
-                    ? DiscoveryEmptyView(
-                        key: const ValueKey<String>('discovery-empty'),
-                        onOpenPreferences: () =>
-                            _openPreferences(context, state, controller),
-                        onResetDeck: controller.resetPreferences,
-                      )
-                    : Padding(
-                        key: ValueKey<String>('discovery-card-${profile.id}'),
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.sm,
-                          0,
-                          AppSpacing.sm,
-                          AppSpacing.sm,
-                        ),
-                        child: _DiscoveryProfileCard(
-                          profile: profile,
-                          photoIndex: state.currentPhotoIndex,
-                          counterLabel: state.counterLabel,
-                          onPreviousPhoto: controller.previousPhoto,
-                          onNextPhoto: controller.nextPhoto,
-                          onOpenDetail: () => _openDetail(
-                            context,
-                            profile: profile,
-                            photoIndex: state.currentPhotoIndex,
-                            counterLabel: state.counterLabel,
-                            onPass: controller.passCurrent,
-                            onConnect: controller.connectCurrent,
-                          ),
-                          onPass: controller.passCurrent,
-                          onConnect: controller.connectCurrent,
-                        ),
-                      ),
+                child: DiscoveryEmptyView(
+                  key: const ValueKey<String>('discovery-empty'),
+                  onOpenPreferences: () =>
+                      _openPreferences(context, state, controller),
+                  onResetDeck: controller.resetPreferences,
+                ),
               ),
+            )
+          : _DiscoverySwipeDeck(
+              profile: profile,
+              nextProfile: state.nextProfile,
+              photoIndex: state.currentPhotoIndex,
+              hapticsEnabled: state.preferences.hapticsEnabled,
+              onPreviousPhoto: controller.previousPhoto,
+              onNextPhoto: controller.nextPhoto,
+              onOpenPreferences: () =>
+                  _openPreferences(context, state, controller),
+              onOpenDetail: () => _openDetail(
+                context,
+                profile: profile,
+                photoIndex: state.currentPhotoIndex,
+                onPass: controller.passCurrent,
+                onConnect: controller.connectCurrent,
+              ),
+              onPass: controller.passCurrent,
+              onConnect: controller.connectCurrent,
+              onRewind: state.canRewind ? controller.rewindLast : null,
             ),
-          ],
-        ),
-      ),
     );
   }
 
-  Widget _buildDeckTransition(
-    Widget child,
-    Animation<double> animation,
-    DiscoveryDecisionType? lastDecision,
-  ) {
-    final isOutgoing = animation.status == AnimationStatus.reverse;
-    if (isOutgoing) {
-      final dx = lastDecision == DiscoveryDecisionType.connect ? 0.08 : -0.08;
-      final dy = lastDecision == DiscoveryDecisionType.connect ? -0.02 : 0.01;
-      final slideOut = Tween<Offset>(
-        begin: Offset(dx, dy),
-        end: Offset.zero,
-      ).animate(animation);
-      return FadeTransition(
-        opacity: animation,
-        child: SlideTransition(position: slideOut, child: child),
-      );
-    }
-
-    final slideIn = Tween<Offset>(
-      begin: const Offset(0, 0.025),
-      end: Offset.zero,
-    ).animate(animation);
-    final scaleIn = Tween<double>(begin: 0.972, end: 1.0).animate(animation);
-
-    return FadeTransition(
-      opacity: animation,
-      child: SlideTransition(
-        position: slideIn,
-        child: ScaleTransition(scale: scaleIn, child: child),
+  void _showMatchDialog(BuildContext context, ConnectionMatch match) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => MatchCelebrationDialog(
+        match: match,
+        onSendMessage: () {
+          Navigator.of(dialogContext).pop();
+          Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => ChatPage(matchId: match.id),
+            ),
+          );
+        },
+        onKeepDiscovering: () => Navigator.of(dialogContext).pop(),
       ),
     );
   }
@@ -143,7 +118,6 @@ class DiscoveryPage extends ConsumerWidget {
     BuildContext context, {
     required DiscoveryProfile profile,
     required int photoIndex,
-    required String counterLabel,
     required VoidCallback onPass,
     required VoidCallback onConnect,
   }) {
@@ -160,7 +134,6 @@ class DiscoveryPage extends ConsumerWidget {
             DiscoveryProfileDetailPage(
               profile: profile,
               initialPhotoIndex: photoIndex,
-              counterLabel: counterLabel,
               onPass: onPass,
               onConnect: onConnect,
             ),
@@ -185,112 +158,289 @@ class DiscoveryPage extends ConsumerWidget {
   }
 }
 
-class _DiscoveryHeader extends StatelessWidget {
-  const _DiscoveryHeader({
-    required this.hasProfile,
-    required this.counterLabel,
+class _DiscoverySwipeDeck extends StatefulWidget {
+  const _DiscoverySwipeDeck({
+    required this.profile,
+    required this.nextProfile,
+    required this.photoIndex,
+    required this.hapticsEnabled,
+    required this.onPreviousPhoto,
+    required this.onNextPhoto,
     required this.onOpenPreferences,
+    required this.onOpenDetail,
+    required this.onPass,
+    required this.onConnect,
+    this.onRewind,
   });
 
-  final bool hasProfile;
-  final String counterLabel;
+  final DiscoveryProfile profile;
+  final DiscoveryProfile? nextProfile;
+  final int photoIndex;
+  final bool hapticsEnabled;
+  final VoidCallback onPreviousPhoto;
+  final VoidCallback onNextPhoto;
   final VoidCallback onOpenPreferences;
+  final VoidCallback onOpenDetail;
+  final VoidCallback onPass;
+  final VoidCallback onConnect;
+  final VoidCallback? onRewind;
+
+  @override
+  State<_DiscoverySwipeDeck> createState() => _DiscoverySwipeDeckState();
+}
+
+class _DiscoverySwipeDeckState extends State<_DiscoverySwipeDeck> {
+  double _dragProgress = 0;
+
+  @override
+  void didUpdateWidget(covariant _DiscoverySwipeDeck oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile.id != widget.profile.id) {
+      _dragProgress = 0;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final next = widget.nextProfile;
+    final backScale = 0.955 + (0.045 * _dragProgress);
+    final backOffsetY = 10.0 * (1.0 - _dragProgress);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.xs,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const LiberMatchLogo(size: 30),
-              const SizedBox(width: AppSpacing.sm),
-              const Text(
-                'LiberMatch',
-                style: TextStyle(
-                  fontFamily: AppTypography.editorialFamily,
-                  fontSize: 28,
-                  height: 1.0,
-                  color: AppColors.deepViolet,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ],
-          ),
-          if (hasProfile)
-            EditorialPressable(
-              semanticLabel: 'Preferencias de descubrimiento',
-              haptic: EditorialHaptic.selection,
-              borderRadius: BorderRadius.circular(999),
-              minSize: const Size(48, 48),
-              onPressed: onOpenPreferences,
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.white,
-                  border: Border.all(
-                    color: AppColors.ink.withValues(alpha: 0.1),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.ink.withValues(alpha: 0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+          if (next != null)
+            IgnorePointer(
+              child: ExcludeSemantics(
+                child: Transform.translate(
+                  offset: Offset(0, backOffsetY),
+                  child: Transform.scale(
+                    scale: backScale,
+                    child: _DiscoveryBackgroundCard(
+                      key: ValueKey<String>('discovery-next-${next.id}'),
+                      profile: next,
                     ),
-                  ],
+                  ),
                 ),
-                child: const Icon(Icons.tune, size: 20, color: AppColors.ink),
               ),
-            )
-          else
-            DailyCounterPill(label: counterLabel, lightSurface: true),
+            ),
+          _DiscoveryProfileCard(
+            key: ValueKey<String>('discovery-card-${widget.profile.id}'),
+            profile: widget.profile,
+            photoIndex: widget.photoIndex,
+            hapticsEnabled: widget.hapticsEnabled,
+            onPreviousPhoto: widget.onPreviousPhoto,
+            onNextPhoto: widget.onNextPhoto,
+            onOpenPreferences: widget.onOpenPreferences,
+            onOpenDetail: widget.onOpenDetail,
+            onPass: widget.onPass,
+            onConnect: widget.onConnect,
+            onRewind: widget.onRewind,
+            onDragProgressChanged: (progress) {
+              if ((_dragProgress - progress).abs() > 0.01) {
+                setState(() => _dragProgress = progress);
+              }
+            },
+          ),
         ],
       ),
     );
   }
 }
 
-class _DiscoveryProfileCard extends StatelessWidget {
+class _DiscoveryBackgroundCard extends StatelessWidget {
+  const _DiscoveryBackgroundCard({required this.profile, super.key});
+
+  final DiscoveryProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = profile.photos.first;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        child: EditorialPortraitBackdrop(photo: photo),
+      ),
+    );
+  }
+}
+
+class _DiscoveryProfileCard extends StatefulWidget {
   const _DiscoveryProfileCard({
     required this.profile,
     required this.photoIndex,
-    required this.counterLabel,
+    required this.hapticsEnabled,
     required this.onPreviousPhoto,
     required this.onNextPhoto,
+    required this.onOpenPreferences,
     required this.onOpenDetail,
     required this.onPass,
     required this.onConnect,
+    this.onRewind,
+    this.onDragProgressChanged,
+    super.key,
   });
 
   final DiscoveryProfile profile;
   final int photoIndex;
-  final String counterLabel;
+  final bool hapticsEnabled;
   final VoidCallback onPreviousPhoto;
   final VoidCallback onNextPhoto;
+  final VoidCallback onOpenPreferences;
   final VoidCallback onOpenDetail;
   final VoidCallback onPass;
   final VoidCallback onConnect;
+  final VoidCallback? onRewind;
+  final ValueChanged<double>? onDragProgressChanged;
+
+  @override
+  State<_DiscoveryProfileCard> createState() => _DiscoveryProfileCardState();
+}
+
+class _DiscoveryProfileCardState extends State<_DiscoveryProfileCard>
+    with SingleTickerProviderStateMixin {
+  static const double _swipeDistanceThreshold = 105;
+  static const double _swipeVelocityThreshold = 620;
+
+  late final AnimationController _controller;
+  Animation<Offset>? _offsetAnimation;
+  Offset _dragOffset = Offset.zero;
+  bool _isCommitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    )..addListener(_handleAnimationTick);
+  }
+
+  @override
+  void dispose() {
+    _controller
+      ..removeListener(_handleAnimationTick)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _handleAnimationTick() {
+    final animation = _offsetAnimation;
+    if (animation == null) return;
+    setState(() {
+      _dragOffset = animation.value;
+    });
+    _notifyProgress();
+  }
+
+  void _notifyProgress() {
+    final progress = (_dragOffset.dx.abs() / 140).clamp(0.0, 1.0);
+    widget.onDragProgressChanged?.call(progress);
+  }
+
+  void _handleDragStart(DragStartDetails details) {
+    if (_isCommitting) return;
+    _controller.stop();
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    if (_isCommitting) return;
+    setState(() {
+      _dragOffset += Offset(details.delta.dx, details.delta.dy * 0.35);
+    });
+    _notifyProgress();
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    if (_isCommitting) return;
+    final velocity = details.primaryVelocity ?? 0;
+    final shouldSwipeRight =
+        _dragOffset.dx > _swipeDistanceThreshold ||
+        velocity > _swipeVelocityThreshold;
+    final shouldSwipeLeft =
+        _dragOffset.dx < -_swipeDistanceThreshold ||
+        velocity < -_swipeVelocityThreshold;
+
+    if (shouldSwipeRight) {
+      _commitSwipe(isConnect: true);
+    } else if (shouldSwipeLeft) {
+      _commitSwipe(isConnect: false);
+    } else {
+      _animateBack();
+    }
+  }
+
+  void _animateBack() {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      setState(() => _dragOffset = Offset.zero);
+      widget.onDragProgressChanged?.call(0);
+      return;
+    }
+
+    _offsetAnimation = Tween<Offset>(
+      begin: _dragOffset,
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
+    _controller.forward(from: 0);
+  }
+
+  Future<void> _commitSwipe({required bool isConnect}) async {
+    if (_isCommitting) return;
+    _isCommitting = true;
+    if (widget.hapticsEnabled) {
+      HapticFeedback.mediumImpact();
+    }
+
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (!reduceMotion && mounted) {
+      final width = MediaQuery.sizeOf(context).width;
+      final targetX = isConnect ? width * 1.25 : -width * 1.25;
+      final targetY = _dragOffset.dy + 28;
+      _offsetAnimation =
+          Tween<Offset>(
+            begin: _dragOffset,
+            end: Offset(targetX, targetY),
+          ).animate(
+            CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+          );
+      await _controller.forward(from: 0);
+    }
+
+    if (!mounted) return;
+    if (isConnect) {
+      widget.onConnect();
+    } else {
+      widget.onPass();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fastDuration = AppMotion.resolve(context, AppMotion.fast);
-    final safeIndex = photoIndex.clamp(0, profile.photos.length - 1);
+    final profile = widget.profile;
+    final safeIndex = widget.photoIndex.clamp(0, profile.photos.length - 1);
     final activePhoto = profile.photos[safeIndex];
+    final angle = (_dragOffset.dx / 320).clamp(-0.35, 0.35) * 0.22;
+    final stampOpacity = ((_dragOffset.dx.abs() - 20) / 80).clamp(0.0, 1.0);
+    final isSwipingRight = _dragOffset.dx > 0;
 
-    return Container(
+    final cardContent = Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
             color: AppColors.ink.withValues(alpha: 0.12),
@@ -300,7 +450,7 @@ class _DiscoveryProfileCard extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -329,8 +479,10 @@ class _DiscoveryProfileCard extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onTap: () {
-                      HapticFeedback.selectionClick();
-                      onPreviousPhoto();
+                      if (widget.hapticsEnabled) {
+                        HapticFeedback.selectionClick();
+                      }
+                      widget.onPreviousPhoto();
                     },
                   ),
                 ),
@@ -338,8 +490,10 @@ class _DiscoveryProfileCard extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onTap: () {
-                      HapticFeedback.selectionClick();
-                      onNextPhoto();
+                      if (widget.hapticsEnabled) {
+                        HapticFeedback.selectionClick();
+                      }
+                      widget.onNextPhoto();
                     },
                   ),
                 ),
@@ -352,19 +506,19 @@ class _DiscoveryProfileCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: const [0.38, 0.7, 1.0],
+                    stops: const [0.55, 0.80, 1.0],
                     colors: [
                       Colors.transparent,
                       AppColors.ink.withValues(alpha: 0.62),
-                      AppColors.ink.withValues(alpha: 0.93),
+                      AppColors.ink.withValues(alpha: 0.92),
                     ],
                   ),
                 ),
               ),
             ),
-            // Top photo progress + Founder Gold + daily counter
+            // Top photo progress + daily counter
             Positioned(
-              top: AppSpacing.sm,
+              top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
               left: AppSpacing.md,
               right: AppSpacing.md,
               child: Column(
@@ -392,19 +546,20 @@ class _DiscoveryProfileCard extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      if (profile.isFounderGold)
-                        const FounderGoldBadge()
-                      else
-                        const SizedBox.shrink(),
-                      DailyCounterPill(label: counterLabel),
+                      EditorialGlassIconButton(
+                        icon: Icons.tune,
+                        semanticLabel: 'Preferencias de descubrimiento',
+                        iconSize: 20,
+                        onPressed: widget.onOpenPreferences,
+                      ),
                     ],
                   ),
                 ],
               ),
             ),
-            // Bottom profile metadata + actions
+            // Bottom profile metadata (name, age, verification, distance) + actions
             Positioned(
               left: AppSpacing.md,
               right: AppSpacing.md,
@@ -421,8 +576,7 @@ class _DiscoveryProfileCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Flexible(
                                   child: Text(
@@ -454,7 +608,7 @@ class _DiscoveryProfileCard extends StatelessWidget {
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
-                                    profile.locationLabel,
+                                    profile.distanceBand.fullLabel,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -473,96 +627,78 @@ class _DiscoveryProfileCard extends StatelessWidget {
                       const SizedBox(width: AppSpacing.sm),
                       EditorialGlassIconButton(
                         icon: Icons.keyboard_arrow_up,
-                        semanticLabel: 'Abrir historia completa',
-                        onPressed: onOpenDetail,
+                        semanticLabel: 'Abrir detalle del perfil',
+                        onPressed: widget.onOpenDetail,
                       ),
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    children: profile.intentions.asMap().entries.map((entry) {
-                      final isPrimary = entry.key == 0;
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isPrimary
-                              ? AppColors.lavender
-                              : AppColors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
-                          border: isPrimary
-                              ? null
-                              : Border.all(
-                                  color: AppColors.white.withValues(
-                                    alpha: 0.42,
-                                  ),
-                                ),
-                        ),
-                        child: Text(
-                          entry.value.label,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontSize: 12,
-                            color: isPrimary ? AppColors.ink : AppColors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    profile.shortBio,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: AppColors.white.withValues(alpha: 0.94),
-                      height: 1.44,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  EditorialPressable(
-                    haptic: EditorialHaptic.selection,
-                    onPressed: onOpenDetail,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Ver historia completa',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: AppColors.white,
-                              decoration: TextDecoration.underline,
-                              decorationColor: AppColors.white.withValues(
-                                alpha: 0.85,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_outward_rounded,
-                            size: 14,
-                            color: AppColors.white.withValues(alpha: 0.9),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   DiscoveryActionBar(
                     variant: DiscoveryActionBarVariant.onCard,
-                    onPass: onPass,
-                    onConnect: onConnect,
+                    onPass: () => _commitSwipe(isConnect: false),
+                    onConnect: () => _commitSwipe(isConnect: true),
+                    onRewind: widget.onRewind,
                   ),
                 ],
               ),
             ),
+            if (stampOpacity > 0)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 72,
+                left: isSwipingRight ? AppSpacing.lg : null,
+                right: isSwipingRight ? null : AppSpacing.lg,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: stampOpacity,
+                    child: Transform.rotate(
+                      angle: isSwipingRight ? -0.14 : 0.14,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.ink.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSwipingRight
+                                ? AppColors.lavender
+                                : AppColors.terracotta,
+                            width: 2,
+                          ),
+                        ),
+                        child: Text(
+                          isSwipingRight ? 'CONECTAR' : 'PASAR',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: isSwipingRight
+                                ? AppColors.lavender
+                                : AppColors.terracotta,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
+      ),
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: _handleDragStart,
+      onHorizontalDragUpdate: _handleDragUpdate,
+      onHorizontalDragEnd: _handleDragEnd,
+      onHorizontalDragCancel: _animateBack,
+      child: Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.identity()
+          ..translateByDouble(_dragOffset.dx, _dragOffset.dy, 0, 1)
+          ..rotateZ(angle),
+        child: cardContent,
       ),
     );
   }

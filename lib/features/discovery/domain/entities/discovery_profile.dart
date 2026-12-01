@@ -38,12 +38,14 @@ class DiscoveryPhoto {
     required this.semanticLabel,
     required this.toneHexTop,
     required this.toneHexBottom,
+    this.assetPath,
   });
 
   final String id;
   final String semanticLabel;
   final int toneHexTop;
   final int toneHexBottom;
+  final String? assetPath;
 }
 
 /// Public profile shown in the Discovery experience.
@@ -65,8 +67,13 @@ class DiscoveryProfile {
     required this.photos,
     this.promptQuestion,
     this.promptAnswer,
+    this.occupation,
+    this.education,
+    this.heightCm,
+    this.lifestyle = const [],
     this.isFounderGold = false,
     this.isVerified = false,
+    this.isDemoMatch = false,
   });
 
   final String id;
@@ -81,8 +88,13 @@ class DiscoveryProfile {
   final List<DiscoveryPhoto> photos;
   final String? promptQuestion;
   final String? promptAnswer;
+  final String? occupation;
+  final String? education;
+  final int? heightCm;
+  final List<({String label, String value})> lifestyle;
   final bool isFounderGold;
   final bool isVerified;
+  final bool isDemoMatch;
 
   String get locationLabel => '${distanceBand.fullLabel} · $city';
 }

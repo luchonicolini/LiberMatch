@@ -1,32 +1,31 @@
 import 'package:flutter/material.dart';
 
-/// Editorial typography system based on `docs/DESIGN_SYSTEM.md`.
+/// Typography system based on `docs/DESIGN_SYSTEM.md`.
 ///
-/// - [editorialFamily] (`InstrumentSerif`): expressive titles, profile names,
-///   and editorial pull quotes (rendered in its true 400/italic cuts to avoid
-///   synthetic faux-bolding).
-/// - [sansFamily] (`Manrope`): clean interface controls, navigation, and bios.
+/// - [displayFamily] (`Figtree`): bold, approachable geometric-humanist sans
+///   for profile names, screen headings, and primary brand titles.
+/// - [sansFamily] (`Figtree`): clean interface controls, navigation, and bios.
 /// - [monoFamily] (`IBMPlexMono`): discrete counters, indices, and metadata
 ///   with tabular figures.
 abstract final class AppTypography {
-  static const editorialFamily = 'InstrumentSerif';
-  static const sansFamily = 'Manrope';
+  static const displayFamily = 'Figtree';
+  static const sansFamily = 'Figtree';
   static const monoFamily = 'IBMPlexMono';
 
   static const TextTheme textTheme = TextTheme(
     displaySmall: TextStyle(
-      fontFamily: editorialFamily,
-      fontSize: 40,
-      height: 1.05,
-      fontWeight: FontWeight.w400,
-      letterSpacing: -0.3,
+      fontFamily: displayFamily,
+      fontSize: 36,
+      height: 1.08,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.6,
     ),
     headlineMedium: TextStyle(
-      fontFamily: editorialFamily,
-      fontSize: 32,
-      height: 1.1,
-      fontWeight: FontWeight.w400,
-      letterSpacing: -0.2,
+      fontFamily: displayFamily,
+      fontSize: 28,
+      height: 1.12,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.4,
     ),
     titleLarge: TextStyle(
       fontFamily: sansFamily,
@@ -80,18 +79,18 @@ abstract final class AppTypography {
     );
   }
 
-  /// Italic editorial display style for prompts or subtle brand accents.
+  /// Italic display style for prompts or subtle brand accents.
   static TextStyle editorialItalic({
-    double fontSize = 22,
+    double fontSize = 20,
     Color? color,
-    double height = 1.22,
+    double height = 1.28,
   }) {
     return TextStyle(
-      fontFamily: editorialFamily,
+      fontFamily: displayFamily,
       fontStyle: FontStyle.italic,
       fontSize: fontSize,
       height: height,
-      fontWeight: FontWeight.w400,
+      fontWeight: FontWeight.w500,
       color: color,
     );
   }

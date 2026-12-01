@@ -36,11 +36,10 @@ Esta paleta es una propuesta inicial, no una especificación final. Debe validar
 
 ## Tipografía exploratoria
 
-- **Instrument Serif:** titulares editoriales y expresiones de marca.
-- **Manrope:** interfaz, navegación, formularios y lectura.
+- **Figtree:** familia principal para titulares, nombres de perfil, interfaz, navegación, formularios y lectura (sans-serif geométrica/humanista limpia y cercana para uso móvil).
 - **IBM Plex Mono:** etiquetas, numeración y metadatos puntuales.
 
-Las tres familias (bajo licencia abierta SIL OFL 1.1) ya están empaquetadas localmente en `assets/fonts/` e integradas en `AppTypography` (incluyendo cifras tabulares en `IBMPlexMono`). Su escala final seguirá validándose en dispositivos reales.
+Las familias (bajo licencia abierta SIL OFL 1.1) están empaquetadas localmente en `assets/fonts/` e integradas en `AppTypography` (incluyendo cifras tabulares en `IBMPlexMono`). Se reemplazó `Instrument Serif` en titulares para priorizar una sensación de app móvil de citas moderna sobre una estética editorial de revista web; su escala final seguirá validándose en dispositivos reales.
 
 ## Lenguaje gráfico
 
@@ -61,7 +60,7 @@ Evitar:
 ## Aplicación por contexto
 
 - **Onboarding:** presentación editorial cálida, mensajes concisos y orientación clara.
-- **Descubrimiento:** retratos protagonistas, información personal bien jerarquizada y acciones inequívocas.
+- **Descubrimiento:** retratos protagonistas, información esencial sobre la tarjeta (nombre, edad, tilde azul de verificación si aplica, banda de distancia y acceso a *Ver más*), gesto de swipe horizontal y barra circular de acciones (*Retroceder*, *Pasar* con X y *Conectar* con corazón, aprobada por el Project Lead para esta iteración).
 - **Conexiones:** celebración discreta del match sin gamificación excesiva.
 - **Chat:** interfaz más silenciosa; la legibilidad y la conversación prevalecen.
 - **Perfil y ajustes:** estructura clara, control del usuario y lenguaje visual consistente.
