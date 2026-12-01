@@ -32,15 +32,15 @@ void main() {
       await tester.pumpWidget(buildTestApp());
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Explorar perfiles'), findsOneWidget);
-      expect(find.text('Implementación pendiente'), findsOneWidget);
+      expect(find.text('LiberMatch'), findsOneWidget);
+      expect(find.text('Valentina 28'), findsOneWidget);
     });
 
     testWidgets('switches between all four destinations', (tester) async {
       await tester.pumpWidget(buildTestApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.group_outlined));
+      await tester.tap(find.byIcon(Icons.workspaces_outline));
       await tester.pumpAndSettle();
       expect(find.textContaining('Consultar matches'), findsOneWidget);
 
@@ -57,7 +57,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.explore_outlined));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Explorar perfiles'), findsOneWidget);
+      expect(find.text('Valentina 28'), findsOneWidget);
     });
   });
 }
