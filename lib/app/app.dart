@@ -5,8 +5,14 @@ import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
 /// Root widget of the LiberMatch application.
+///
+/// Locks to [ThemeMode.light] while the MVP screens use the warm-paper
+/// editorial palette (`docs/DESIGN_SYSTEM.md`), preventing mixed light/dark
+/// surfaces when the OS is in dark mode.
 class LiberMatchApp extends ConsumerWidget {
-  const LiberMatchApp({super.key});
+  const LiberMatchApp({this.themeMode = ThemeMode.light, super.key});
+
+  final ThemeMode themeMode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -17,7 +23,7 @@ class LiberMatchApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       routerConfig: router,
     );
   }

@@ -40,7 +40,7 @@ Esta paleta es una propuesta inicial, no una especificación final. Debe validar
 - **Manrope:** interfaz, navegación, formularios y lectura.
 - **IBM Plex Mono:** etiquetas, numeración y metadatos puntuales.
 
-La selección final requiere validar licencias, disponibilidad en Flutter, legibilidad en tamaños pequeños y consistencia entre plataformas.
+Las tres familias (bajo licencia abierta SIL OFL 1.1) ya están empaquetadas localmente en `assets/fonts/` e integradas en `AppTypography` (incluyendo cifras tabulares en `IBMPlexMono`). Su escala final seguirá validándose en dispositivos reales.
 
 ## Lenguaje gráfico
 

@@ -2,16 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libermatch/app/theme/app_colors.dart';
 import 'package:libermatch/app/theme/app_theme.dart';
+import 'package:libermatch/app/theme/app_typography.dart';
 
 void main() {
   test('light and dark themes use the provisional palette', () {
     expect(AppTheme.light.brightness, Brightness.light);
     expect(AppTheme.light.colorScheme.surface, AppColors.warmPaper);
     expect(AppTheme.light.colorScheme.onSurface, AppColors.ink);
+    expect(AppTheme.light.splashFactory, NoSplash.splashFactory);
 
     expect(AppTheme.dark.brightness, Brightness.dark);
     expect(AppTheme.dark.colorScheme.surface, AppColors.ink);
     expect(AppTheme.dark.colorScheme.onSurface, AppColors.warmPaper);
+  });
+
+  test('editorial typography maps display, interface, and mono families', () {
+    expect(
+      AppTheme.light.textTheme.displaySmall?.fontFamily,
+      AppTypography.editorialFamily,
+    );
+    expect(
+      AppTheme.light.textTheme.bodyLarge?.fontFamily,
+      AppTypography.sansFamily,
+    );
+    expect(AppTypography.mono().fontFamily, AppTypography.monoFamily);
   });
 
   test('key text pairs meet WCAG AA contrast', () {

@@ -52,7 +52,12 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
+      fontFamily: AppTypography.sansFamily,
       scaffoldBackgroundColor: colorScheme.surface,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
+      hoverColor: Colors.transparent,
       textTheme: AppTypography.textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,
