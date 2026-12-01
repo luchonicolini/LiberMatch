@@ -6,6 +6,24 @@ La seguridad y la privacidad son requisitos de producto. LiberMatch puede tratar
 
 Este documento es una base de ingeniería, no asesoramiento legal. Antes de operar se deberá revisar el marco normativo aplicable en Argentina y los requisitos de las tiendas.
 
+## Elegibilidad por edad y acceso a la comunidad
+
+LiberMatch está destinada exclusivamente a personas mayores de 18 años. Este requisito debe aplicarse en el backend y en todos los puntos de entrada a funciones de la comunidad; no alcanza con ocultar pantallas o bloquear botones en Flutter.
+
+Requisitos de seguridad:
+
+- Solicitar la fecha de nacimiento durante el registro y determinar la elegibilidad con una validación fiable, teniendo en cuenta la fecha actual y la zona horaria de forma consistente.
+- No permitir que una cuenta cuya edad declarada sea inferior a 18 años complete el alta ni acceda a perfiles reales, descubrimiento, likes, matches, mensajería o cualquier otra función de la comunidad.
+- No tratar la fecha de nacimiento declarada como una verificación de edad. Antes del lanzamiento debe definirse si se requiere un método adicional, qué nivel de garantía aporta, cómo se gestionan errores y apelaciones y qué datos conserva el proveedor.
+- Aplicar controles del lado del servidor y denegar por defecto si el estado de elegibilidad falta, es inválido o no está resuelto. Las políticas RLS y las funciones del backend deben impedir el acceso aunque se manipule el cliente o se invoquen endpoints directamente.
+- No confiar en un indicador editable enviado por el cliente como prueba de mayoría de edad. El estado de elegibilidad debe derivarse o validarse en un entorno confiable.
+- Minimizar el tratamiento de la fecha de nacimiento: definir finalidad, acceso, retención y eliminación; evitar exponerla en perfiles públicos o respuestas innecesarias de API.
+- Definir un proceso de bloqueo, revisión y apelación para casos de edad no confirmada o disputada, sin revelar información sensible a otros usuarios.
+
+La bienvenida pública y la demostración previa al registro pueden ser accesibles sin conocer la edad del visitante únicamente si no exponen contenido ni funciones de miembros reales. La demostración debe usar perfiles, fotografías y datos ficticios o recursos licenciados, claramente identificados como contenido de ejemplo. No debe consultar ni revelar ubicación de miembros.
+
+No se debe mostrar contenido real de miembros ni habilitar interacciones de comunidad antes de completar el registro y superar los controles de elegibilidad. La demostración puede tener interacciones locales, sin persistencia en backend ni efectos sobre usuarios reales.
+
 ## Minimización y consentimiento
 
 - Recopilar solamente datos necesarios para una finalidad definida.
