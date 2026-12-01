@@ -33,6 +33,31 @@ Se contempla permitir más de una intención. La taxonomía y sus reglas definit
 
 La interacción debe ser familiar y clara, pero la estructura visual y los detalles de experiencia deben ser propios de LiberMatch. No se busca copiar pantallas, composición, iconografía ni flujos propietarios de otras aplicaciones.
 
+## Bienvenida pública y demostración previa al registro
+
+**Decisión de producto:** LiberMatch será una plataforma exclusiva para personas mayores de 18 años. La experiencia pública previa al registro no dará acceso a perfiles ni contenido personal de miembros reales.
+
+El recorrido inicial previsto es:
+
+1. **Bienvenida pública:** explicar qué es LiberMatch, su propósito y cómo funciona.
+2. **Demostración controlada:** permitir explorar una muestra de la experiencia Descubrir con perfiles, nombres, fotografías y datos completamente ficticios o recursos visuales debidamente licenciados. La interfaz debe identificar claramente que se trata de contenido de demostración.
+3. **Registro e inicio de sesión:** ofrecer crear una cuenta o acceder a una cuenta existente cuando la persona quiera incorporarse.
+4. **Control de edad:** solicitar fecha de nacimiento y comprobar la elegibilidad antes de habilitar la creación del perfil y cualquier función de la comunidad.
+5. **Creación del perfil:** completar los datos necesarios y revisar permisos y preferencias.
+6. **Acceso a Descubrir:** habilitar la experiencia real una vez cumplidos los requisitos de acceso.
+
+La demostración pública no permitirá:
+- Ver fotografías, perfiles ni otra información de miembros reales.
+- Expresar interés sobre perfiles reales, generar matches ni enviar mensajes.
+- Consultar la ubicación de miembros o buscar personas.
+- Eludir el control de edad mediante rutas alternativas o enlaces profundos.
+
+La demostración podrá incluir interacciones locales y reversibles —por ejemplo, avanzar entre perfiles ficticios o explorar intenciones de conexión— sin crear acciones, cuentas ni datos de comunidad en el backend.
+
+La ubicación no es requisito para visitar la bienvenida, ver la demostración ni crear una cuenta. Para la experiencia de descubrimiento se podrá ofrecer permiso de ubicación del dispositivo o selección manual de ciudad/localidad. Se debe explicar la finalidad antes de solicitar permisos y preferir una ubicación aproximada cuando sea suficiente.
+
+El flujo y sus pantallas deben validarse durante UX/UI. Los mecanismos definitivos de verificación de edad, proveedores, umbrales de confianza, tratamiento de excepciones y apelaciones siguen sujetos a especificación y revisión legal.
+
 ## Confianza y autenticidad
 
 Se considera importante reducir perfiles falsos, bots, suplantación y troleo. Se explorarán mecanismos como verificación telefónica y verificación de identidad mediante selfie o proveedor especializado.
@@ -46,6 +71,7 @@ La verificación telefónica no equivale a verificar identidad. Los métodos, ni
 - No mostrar porcentajes o puntuaciones de compatibilidad ideológica.
 - No habilitar chat privado antes de un match mutuo.
 - No lanzar una versión web como parte del primer alcance móvil.
+- No exponer perfiles ni fotografías de miembros reales a visitantes no autenticados.
 
 ## Plataformas
 
@@ -53,10 +79,10 @@ Aplicación móvil para iOS y Android. Flutter es la tecnología elegida para el
 
 ## Preguntas abiertas
 
-- Edad mínima, elegibilidad y proceso de moderación.
+- Proveedor, método y nivel de garantía de la verificación de edad; manejo de falsos positivos, apelaciones y excepciones.
 - Alcance geográfico del lanzamiento inicial.
 - Campos del perfil y datos estrictamente necesarios.
 - Reglas de descubrimiento, filtros, likes y límites.
-- Verificación, reportes, bloqueos y apelaciones.
+- Verificación de identidad, reportes, bloqueos y apelaciones.
 - Modelo de negocio y límites de uso.
 - Métricas de éxito y criterios para el MVP.
