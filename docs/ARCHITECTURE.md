@@ -13,7 +13,7 @@ Este documento define la dirección arquitectónica inicial de LiberMatch. Las d
 | Navegación | GoRouter | Implementado en la foundation con `go_router` 18.1.5; flujos y deep links pendientes |
 | Configuración | `APP_ENV` tipado mediante `--dart-define` | Implementado como base; flavors y staging pendientes |
 | Tema | Tokens provisionales centralizados para claro/oscuro | Implementado como base; identidad final pendiente |
-| Backend | Supabase | Implementado para MVP (`supabase_flutter`, PostgreSQL + RLS, Realtime y Edge Function `profile-photos`) |
+| Backend | Supabase | Base implementada (`supabase_flutter`, PostgreSQL + RLS, Realtime, migraciones `0001..0006` y Edge Functions `profile-photos`/`delete-account`); pendiente de validación y auditoría en entorno real |
 | Serialización | json_serializable; Freezed si los modelos/estados lo justifican | Pendiente de implementación |
 | Testing | flutter_test; mocktail cuando se necesiten mocks | Base implementada con `flutter_test`; `mocktail` no se incorporó porque la foundation no lo necesita |
 | CI | GitHub Actions | Implementado en `.github/workflows/flutter-ci.yml` para Pull Requests y pushes a `feature/flutter-foundation` |
@@ -147,13 +147,13 @@ Las rutas concretas, rutas protegidas, redirecciones de autenticación, deep lin
 
 ### Estado implementado en el cliente
 
-`go_router` 18.1.5 está integrado con rutas de acceso (`/login`, `/age-gate`) y un `StatefulShellRoute.indexedStack` con cuatro destinos nombrados: `/discovery`, `/connections`, `/messaging` y `/profile`. El router inicia en `/login` y redirige cualquier intento de acceso a las rutas de comunidad si no hay sesión local y confirmación de mayoría de edad (+18) en `accessControllerProvider`. Esta guarda de navegación es únicamente de UX y no reemplaza la autorización ni el control de edad en servidor (`docs/SECURITY.md`). Deep links externos y flujo completo de onboarding siguen pendientes.
+`go_router` 18.1.5 está integrado con las rutas públicas `/welcome`, `/login` y `/register`, la compuerta de edad `/age-gate`, el onboarding `/onboarding` y un `StatefulShellRoute.indexedStack` con cuatro destinos nombrados: `/discovery`, `/likes`, `/messaging` y `/profile`. El router inicia en `/welcome` y, cuando el auth gate está activo, redirige según autenticación, mayoría de edad (+18) y onboarding completo en `accessControllerProvider`. El gate se activa con configuración Supabase o `APP_ENV=production`. Esta guarda de navegación es únicamente de UX y no reemplaza la autorización ni el control de edad en servidor (`docs/SECURITY.md`). Deep links externos y validación end-to-end del onboarding contra backend siguen pendientes.
 
 ## 6. Backend y acceso a datos
 
-Supabase es el backend candidato preferido para el MVP. La selección definitiva depende de validar el modelo de datos, los requisitos de privacidad, las políticas de acceso y las operaciones sensibles.
+Supabase es el backend elegido para el MVP. El repositorio contiene una base implementada para el cliente y el esquema SQL, pero la selección definitiva para datos reales depende de validar el modelo de datos, los requisitos de privacidad, las políticas de acceso, las operaciones sensibles y las pruebas de RLS en un entorno real.
 
-Capacidades previstas para evaluar:
+Capacidades utilizadas:
 
 - **Auth:** autenticación y gestión de sesiones.
 - **PostgreSQL:** persistencia relacional.
@@ -192,7 +192,7 @@ La estrategia final de flavors, archivos de configuración y gestión de secreto
 
 ### Estado en la foundation
 
-`AppConfig` valida `APP_ENV` al iniciar (`development` por defecto y `production` como alternativa). La configuración se inyecta con `--dart-define` y `bootstrap` la pasa a Riverpod. No hay archivos `.env`, secretos ni configuración de staging todavía; las credenciales de backend no están definidas.
+`AppConfig` valida `APP_ENV` al iniciar (`development` por defecto y `production` como alternativa). La configuración se inyecta con `--dart-define` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOOGLE_WEB_CLIENT_ID`) y `bootstrap` la pasa a Riverpod. No hay archivos `.env` ni secretos en el repositorio, y todavía no existen flavors ni configuración de staging. En producción, `bootstrap` exige Supabase configurado y falla si faltan las variables obligatorias.
 
 ## 8. Diseño visual
 
@@ -241,7 +241,7 @@ No hay workflows de despliegue ni publicación. Los comandos deben mantenerse al
 | Estado e inyección | Riverpod | Implementado: `flutter_riverpod` 3.5.0 |
 | Navegación | GoRouter | Implementado: `go_router` 18.1.5 |
 | Configuración | `--dart-define` + `AppConfig` tipado | Implementado (`APP_ENV`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOOGLE_WEB_CLIENT_ID`); flavors pendientes |
-| Backend | Supabase Flutter SDK | Implementado: `supabase_flutter` 2.18.3 + migraciones SQL (`0001..0005`) + Edge Function `profile-photos` |
+| Backend | Supabase Flutter SDK | Implementado: `supabase_flutter` 2.18.3 + migraciones SQL (`0001..0006`) + Edge Functions `profile-photos` y `delete-account` |
 | Inicio de sesión federado | Google Sign-In | Implementado: `google_sign_in` 7.2.0 para MVP Android |
 | Selección de fotos | Image Picker | Implementado: `image_picker` 1.2.4 con subida privada y limpieza EXIF en servidor |
 | Serialización | json_serializable | Pendiente |
@@ -272,8 +272,8 @@ La foundation se considerará lista cuando:
 
 ### Estado actual (foundation)
 
-Cumplidos en esta etapa: estructura Flutter, integración de Riverpod y GoRouter, bootstrap con configuración validada, tema provisional centralizado, análisis estático, pruebas y CI.
+Cumplidos en esta etapa: estructura Flutter, integración de Riverpod y GoRouter, bootstrap con configuración validada, tema provisional centralizado, análisis estático, pruebas, CI y una base de backend Supabase versionada.
 
-Pendientes para cerrar la foundation: validar la arquitectura con ADR y contratos definitivos, definir entornos staging/producción y flavors si hacen falta, definir límites de backend/RLS antes de conectar datos reales y verificar la ejecución en dispositivos o simuladores iOS y Android.
+Pendientes para cerrar la foundation: validar la arquitectura con ADR y contratos definitivos, definir entornos staging/producción y flavors si hacen falta, aplicar y probar las migraciones y políticas RLS en un entorno real, revisar las Edge Functions y verificar la ejecución en dispositivos o simuladores iOS y Android.
 
 Este documento describe la dirección arquitectónica y el estado real de lo implementado. No afirma que las integraciones pendientes ya existan.
