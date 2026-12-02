@@ -41,6 +41,8 @@ class SupabaseConnectionsRepository {
         .from('profiles')
         .select(
           'id, display_name, birth_date, city, distance_band, bio, '
+          'occupation, exercise_habit, pets_habit, drink_habit, smoke_habit, '
+          'prompt_question, prompt_answer, '
           'intentions, interests, is_verified, is_founder_gold, founder_gold_visible',
         )
         .inFilter('id', partnerIds.toList());

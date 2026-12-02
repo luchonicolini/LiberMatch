@@ -42,6 +42,8 @@ class SupabaseDiscoveryRepository {
         .from('profiles')
         .select(
           'id, display_name, birth_date, city, distance_band, bio, '
+          'occupation, exercise_habit, pets_habit, drink_habit, smoke_habit, '
+          'prompt_question, prompt_answer, '
           'intentions, interests, is_verified, is_founder_gold, founder_gold_visible',
         )
         .neq('id', uid)
@@ -142,6 +144,23 @@ class SupabaseDiscoveryRepository {
         .toList();
 
     final bio = (row['bio'] as String?) ?? '';
+    final occupation = (row['occupation'] as String?)?.trim();
+    final promptQuestion = (row['prompt_question'] as String?)?.trim();
+    final promptAnswer = (row['prompt_answer'] as String?)?.trim();
+    final lifestyle = <({String label, String value})>[
+      if (row['exercise_habit'] is String &&
+          (row['exercise_habit'] as String).isNotEmpty)
+        (label: 'Entreno', value: row['exercise_habit'] as String),
+      if (row['pets_habit'] is String &&
+          (row['pets_habit'] as String).isNotEmpty)
+        (label: 'Mascotas', value: row['pets_habit'] as String),
+      if (row['drink_habit'] is String &&
+          (row['drink_habit'] as String).isNotEmpty)
+        (label: 'Bebida', value: row['drink_habit'] as String),
+      if (row['smoke_habit'] is String &&
+          (row['smoke_habit'] as String).isNotEmpty)
+        (label: 'Tabaco', value: row['smoke_habit'] as String),
+    ];
     final isFounderGold = (row['is_founder_gold'] as bool?) ?? false;
     final founderVisible = (row['founder_gold_visible'] as bool?) ?? false;
 
@@ -183,6 +202,14 @@ class SupabaseDiscoveryRepository {
       shortBio: bio,
       fullBio: bio,
       interests: interests,
+      occupation: occupation == null || occupation.isEmpty ? null : occupation,
+      promptQuestion: promptQuestion == null || promptQuestion.isEmpty
+          ? null
+          : promptQuestion,
+      promptAnswer: promptAnswer == null || promptAnswer.isEmpty
+          ? null
+          : promptAnswer,
+      lifestyle: lifestyle,
       isVerified: (row['is_verified'] as bool?) ?? false,
       isFounderGold: isFounderGold && founderVisible,
       photos: resolvedPhotos,

@@ -30,6 +30,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final TextEditingController _studyController = TextEditingController();
   final TextEditingController _bioController = TextEditingController();
   final TextEditingController _promptController = TextEditingController();
+  final TextEditingController _cityController = TextEditingController();
 
   bool _isMovingForward = true;
 
@@ -101,6 +102,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     _studyController.text = initial.educationOrOccupation;
     _bioController.text = initial.bio;
     _promptController.text = initial.promptAnswer;
+    _cityController.text = initial.locationDetected ? initial.city : '';
   }
 
   @override
@@ -109,6 +111,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     _studyController.dispose();
     _bioController.dispose();
     _promptController.dispose();
+    _cityController.dispose();
     super.dispose();
   }
 
@@ -227,12 +230,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     controller.previousStep();
   }
 
-  void _finish({bool skipAffinity = false}) {
+  Future<void> _finish({bool skipAffinity = false}) async {
     HapticFeedback.mediumImpact();
-    ref
+    final saved = await ref
         .read(onboardingControllerProvider.notifier)
         .completeOnboarding(skipAffinity: skipAffinity);
-    if (mounted) {
+    if (saved && mounted) {
       context.goNamed(AppRoutes.discoveryName);
     }
   }
@@ -441,11 +444,44 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (state.saveError != null) ...[
+                    Container(
+                      key: const ValueKey<String>('onboarding-save-error'),
+                      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: AppColors.passCoral.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.passCoral.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            size: 18,
+                            color: AppColors.passCoral,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              state.saveError!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   EditorialPressable(
                     key: const ValueKey<String>('onboarding-continue-button'),
                     haptic: EditorialHaptic.medium,
                     borderRadius: BorderRadius.circular(999),
-                    onPressed: state.canProceed
+                    onPressed: state.canProceed && !state.isSaving
                         ? () => _handlePrimaryAction(state, controller)
                         : null,
                     child: AnimatedContainer(
@@ -455,11 +491,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       height: 54,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: state.canProceed
+                        color: state.canProceed && !state.isSaving
                             ? AppColors.deepViolet
                             : AppColors.ink.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(999),
-                        boxShadow: state.canProceed
+                        boxShadow: state.canProceed && !state.isSaving
                             ? [
                                 BoxShadow(
                                   color: AppColors.deepViolet.withValues(
@@ -471,15 +507,24 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                               ]
                             : null,
                       ),
-                      child: Text(
-                        primaryLabel,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: state.canProceed
-                              ? AppColors.white
-                              : AppColors.ink.withValues(alpha: 0.45),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: state.isSaving
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                                color: AppColors.white,
+                              ),
+                            )
+                          : Text(
+                              primaryLabel,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: state.canProceed
+                                    ? AppColors.white
+                                    : AppColors.ink.withValues(alpha: 0.45),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
                   ),
                   if (state.isLastStep) ...[
@@ -489,14 +534,18 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       haptic: EditorialHaptic.selection,
                       borderRadius: BorderRadius.circular(999),
                       minSize: const Size(double.infinity, 48),
-                      onPressed: () => _finish(skipAffinity: true),
+                      onPressed: state.canProceed && !state.isSaving
+                          ? () => _finish(skipAffinity: true)
+                          : null,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
                           'Omitir afinidad y finalizar',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.labelLarge?.copyWith(
-                            color: AppColors.deepViolet,
+                            color: state.canProceed && !state.isSaving
+                                ? AppColors.deepViolet
+                                : AppColors.ink.withValues(alpha: 0.35),
                           ),
                         ),
                       ),
@@ -968,77 +1017,50 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         );
       case 10:
       default:
+        const suggestedCities = [
+          'Buenos Aires, CABA',
+          'Córdoba, CBA',
+          'Rosario, SF',
+          'Mendoza, MZA',
+          'La Plata, PBA',
+        ];
+
         return _StepLayout(
-          title: 'Ubicación y afinidad',
+          title: 'Ciudad y afinidad',
           subtitle:
-              'Detectamos tu zona aproximada desde el celular (nunca exacta) y podés decidir si querés mostrar tu afinidad.',
+              'Elegí tu ciudad o zona general (nunca compartimos ubicación exacta) y decidí si querés mostrar tu afinidad.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              EditorialPressable(
-                key: const ValueKey<String>('onboarding-detect-location'),
-                haptic: EditorialHaptic.medium,
-                borderRadius: BorderRadius.circular(18),
-                onPressed: controller.detectDeviceLocation,
-                child: AnimatedContainer(
-                  duration: AppMotion.resolve(context, AppMotion.fast),
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: profile.locationDetected
-                        ? AppColors.deepViolet
-                        : AppColors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: profile.locationDetected
-                          ? AppColors.deepViolet
-                          : AppColors.ink.withValues(alpha: 0.14),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        profile.locationDetected
-                            ? Icons.my_location_rounded
-                            : Icons.location_searching_rounded,
-                        color: profile.locationDetected
-                            ? AppColors.white
-                            : AppColors.deepViolet,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              profile.locationDetected
-                                  ? 'Ubicación detectada'
-                                  : 'Permitir ubicación del celular',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: profile.locationDetected
-                                    ? AppColors.white
-                                    : AppColors.ink,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              profile.locationDetected
-                                  ? '${profile.city} (bandas de distancia)'
-                                  : 'Requerido para mostrarte personas cercanas.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontSize: 12.5,
-                                color: profile.locationDetected
-                                    ? AppColors.white.withValues(alpha: 0.85)
-                                    : AppColors.ink.withValues(alpha: 0.65),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+              TextFormField(
+                key: const ValueKey<String>('onboarding-city-input'),
+                controller: _cityController,
+                textCapitalization: TextCapitalization.words,
+                decoration: _inputDecoration(
+                  'Ej: Palermo, CABA o Córdoba Capital',
                 ),
+                onChanged: controller.updateCity,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final city in suggestedCities)
+                    _ChipOption(
+                      key: city == 'Buenos Aires, CABA'
+                          ? const ValueKey<String>('onboarding-detect-location')
+                          : null,
+                      label: city,
+                      selected:
+                          profile.locationDetected &&
+                          profile.city.trim() == city,
+                      onTap: () {
+                        _cityController.text = city;
+                        controller.updateCity(city);
+                      },
+                    ),
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
               Row(
@@ -1678,6 +1700,7 @@ class _SelectableOptionCard extends StatelessWidget {
 
 class _ChipOption extends StatelessWidget {
   const _ChipOption({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,

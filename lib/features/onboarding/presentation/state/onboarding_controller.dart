@@ -14,12 +14,19 @@ import '../../domain/entities/onboarding_profile.dart';
 
 @immutable
 class OnboardingState {
-  const OnboardingState({required this.currentStep, required this.profile});
+  const OnboardingState({
+    required this.currentStep,
+    required this.profile,
+    this.isSaving = false,
+    this.saveError,
+  });
 
   static const int totalSteps = 11;
 
   final int currentStep;
   final OnboardingProfile profile;
+  final bool isSaving;
+  final String? saveError;
 
   bool get isFirstStep => currentStep == 0;
   bool get isLastStep => currentStep == totalSteps - 1;
@@ -50,17 +57,25 @@ class OnboardingState {
         return profile.photoLabels.isNotEmpty;
       case 9: // Bio, prompt & interests (optional or min bio)
         return true;
-      case 10: // Device location + optional affinity
-        return profile.locationDetected;
+      case 10: // City/zone + optional affinity
+        return profile.locationDetected && profile.city.trim().length >= 2;
       default:
         return false;
     }
   }
 
-  OnboardingState copyWith({int? currentStep, OnboardingProfile? profile}) {
+  OnboardingState copyWith({
+    int? currentStep,
+    OnboardingProfile? profile,
+    bool? isSaving,
+    String? saveError,
+    bool clearSaveError = false,
+  }) {
     return OnboardingState(
       currentStep: currentStep ?? this.currentStep,
       profile: profile ?? this.profile,
+      isSaving: isSaving ?? this.isSaving,
+      saveError: clearSaveError ? null : (saveError ?? this.saveError),
     );
   }
 }
@@ -327,13 +342,18 @@ class OnboardingController extends Notifier<OnboardingState> {
     state = state.copyWith(profile: state.profile.copyWith(interests: next));
   }
 
-  void detectDeviceLocation() {
+  void updateCity(String value) {
     state = state.copyWith(
+      clearSaveError: true,
       profile: state.profile.copyWith(
-        locationDetected: true,
-        city: 'Buenos Aires, CABA',
+        city: value,
+        locationDetected: value.trim().length >= 2,
       ),
     );
+  }
+
+  void detectDeviceLocation() {
+    updateCity('Buenos Aires, CABA');
   }
 
   void updateDistanceBand(DistanceBand band) {
@@ -374,7 +394,9 @@ class OnboardingController extends Notifier<OnboardingState> {
     state = state.copyWith(currentStep: state.currentStep - 1);
   }
 
-  void completeOnboarding({bool skipAffinity = false}) {
+  Future<bool> completeOnboarding({bool skipAffinity = false}) async {
+    if (state.isSaving) return false;
+
     final completedProfile = state.profile.copyWith(
       politicalAffinityConsent: skipAffinity
           ? false
@@ -383,29 +405,41 @@ class OnboardingController extends Notifier<OnboardingState> {
           skipAffinity || !state.profile.politicalAffinityConsent,
       isCompleted: true,
     );
-    state = state.copyWith(profile: completedProfile);
+
+    state = state.copyWith(
+      isSaving: true,
+      clearSaveError: true,
+      profile: completedProfile,
+    );
+
+    final authRepo = ref.read(authRepositoryProvider);
+    if (authRepo != null) {
+      try {
+        await authRepo.saveOnboardingProfile(completedProfile);
+        await refreshOwnRemotePhotos();
+      } catch (error, stackTrace) {
+        AppLogger.error(
+          'Failed to persist onboarding profile to Supabase',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        state = state.copyWith(
+          isSaving: false,
+          saveError:
+              'No pudimos guardar tu perfil en el servidor. Revisá tu conexión e intentá nuevamente.',
+          profile: completedProfile.copyWith(isCompleted: false),
+        );
+        return false;
+      }
+    }
 
     final birthDate = completedProfile.birthDate;
     if (birthDate != null) {
       ref.read(accessControllerProvider.notifier).confirmBirthDate(birthDate);
     }
     ref.read(accessControllerProvider.notifier).completeOnboarding();
-
-    final authRepo = ref.read(authRepositoryProvider);
-    if (authRepo != null) {
-      unawaited(
-        authRepo
-            .saveOnboardingProfile(completedProfile)
-            .then((_) => refreshOwnRemotePhotos())
-            .catchError((Object error, StackTrace stackTrace) {
-              AppLogger.error(
-                'Failed to persist onboarding profile to Supabase',
-                error: error,
-                stackTrace: stackTrace,
-              );
-            }),
-      );
-    }
+    state = state.copyWith(isSaving: false);
+    return true;
   }
 
   void reset() {

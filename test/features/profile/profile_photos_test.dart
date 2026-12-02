@@ -131,6 +131,11 @@ void main() {
           'city': 'Recoleta, CABA',
           'distance_band': 'under_5_km',
           'bio': 'Arquitectura y libros.',
+          'occupation': 'Arquitecta',
+          'exercise_habit': 'A menudo',
+          'pets_habit': 'Perro',
+          'prompt_question': 'Mi fin de semana ideal incluye...',
+          'prompt_answer': 'Café de especialidad y caminata.',
           'intentions': ['seriousRelationship'],
           'interests': ['Café'],
           'is_verified': true,
@@ -142,6 +147,9 @@ void main() {
             SupabaseDiscoveryRepository.mapRowToDiscoveryProfile(row);
         expect(withoutSigned, isNotNull);
         expect(withoutSigned!.photos.single.networkUrl, isNull);
+        expect(withoutSigned.occupation, 'Arquitecta');
+        expect(withoutSigned.promptAnswer, 'Café de especialidad y caminata.');
+        expect(withoutSigned.lifestyle, hasLength(2));
 
         final withSigned = SupabaseDiscoveryRepository.mapRowToDiscoveryProfile(
           row,

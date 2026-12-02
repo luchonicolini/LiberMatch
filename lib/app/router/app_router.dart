@@ -17,10 +17,12 @@ import '../configuration/app_config_provider.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
 
-/// Automatically enabled when Supabase configuration is provided via
-/// `--dart-define`, and disabled in local UI preview mode without backend keys.
+/// Automatically enabled in production builds and whenever Supabase
+/// configuration is provided via `--dart-define`. Disabled only in local
+/// development preview mode without backend keys.
 final requireAuthGateProvider = Provider<bool>((ref) {
-  return ref.watch(appConfigProvider).hasSupabaseConfig;
+  final config = ref.watch(appConfigProvider);
+  return config.isProduction || config.hasSupabaseConfig;
 });
 
 /// Initial route for the application router (defaults to `/welcome`).
