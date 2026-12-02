@@ -87,7 +87,7 @@ Este documento debe revisarse periódicamente y siempre que una decisión import
 ### Fase 5 — Arquitectura y planificación técnica
 **Estado: En progreso**
 
-**Avance actual:** la propuesta de arquitectura está documentada en `docs/ARCHITECTURE.md` y la foundation Flutter implementa las decisiones iniciales de estructura, Riverpod, GoRouter, tema, pruebas y CI. Faltan ADR, contratos definitivos, modelo de datos, RLS, entornos y validación del backend.
+**Avance actual:** la propuesta de arquitectura está documentada en `docs/ARCHITECTURE.md` y la foundation Flutter implementa las decisiones iniciales de estructura, Riverpod, GoRouter, tema, pruebas y CI. El repositorio incluye un modelo de datos y políticas RLS versionados en `supabase/migrations`. Faltan ADR, contratos definitivos, validación del modelo y de las políticas RLS en un entorno real, entornos y auditoría del backend.
 
 **Objetivo:** transformar los requisitos aprobados en una arquitectura implementable y mantenible.
 
@@ -100,7 +100,7 @@ Este documento debe revisarse periódicamente y siempre que una decisión import
 ### Fase 6 — Preparación del entorno y base técnica
 **Estado: En progreso**
 
-**Avance actual:** existe un proyecto Flutter con soporte iOS/Android, bootstrap, Riverpod, GoRouter, tema provisional, pruebas y CI básico. Faltan Supabase, configuración de entornos/flavors, autenticación, verificación en dispositivos y el resto de los controles de calidad.
+**Avance actual:** existe un proyecto Flutter con soporte iOS/Android, bootstrap, Riverpod, GoRouter, tema provisional, pruebas y CI básico, además de integración Supabase en el cliente y esquema SQL/Edge Functions versionados. Faltan configuración de entornos/flavors, verificación de migraciones y RLS en un entorno real, autenticación validada en dispositivos y el resto de los controles de calidad.
 
 **Objetivo:** dejar preparado el entorno de desarrollo y colaboración.
 

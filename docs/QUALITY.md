@@ -38,16 +38,20 @@ flutter test
 Estas verificaciones se ejecutan en `.github/workflows/flutter-ci.yml` para Pull Requests y pushes a las ramas configuradas, usando Flutter 3.44.9 stable. El workflow resuelve dependencias con `flutter pub get`, verifica formato, ejecuta análisis estático y corre las pruebas.
 
 Las pruebas automatizadas actuales cubren:
-- **Arranque y configuración:** `APP_ENV`, `bootstrap`, `app_shell` y contraste de pares clave del tema (`app_theme_test.dart`).
-- **Acceso, edad y navegación (`app_router_test.dart`, `login_page_test.dart`):** inicio por defecto en `/login`, bloqueo por redirección de rutas protegidas (`/discovery`, `/connections`, `/messaging`, `/profile`) sin sesión ni confirmación de mayoría de edad (+18), validación de fecha de nacimiento en `AgeGatePage` y navegación entre los cuatro destinos cuando el acceso está habilitado.
+- **Arranque y configuración:** `APP_ENV`, `bootstrap`, `app_shell` y contraste de pares clave del tema (`bootstrap_test.dart`, `app_config_test.dart`, `app_shell_test.dart`, `app_theme_test.dart`).
+- **Acceso, edad y navegación:** bienvenida, inicio de sesión, registro, compuerta de edad, protección de rutas y redirecciones según autenticación, 18+ y onboarding (`app_router_test.dart`, `login_page_test.dart`, `register_page_test.dart`).
+- **Onboarding:** recorrido completo de los 11 pasos, guardado al finalizar y estado de error (`onboarding_page_test.dart`).
 - **Descubrir (`discovery_page_test.dart`):**
   - **Interacciones:** tarjetas iniciales, navegación de fotos, swipe horizontal (Pasar / Conectar), retroceder (`Rewind`), diálogo de match y vista de detalle de perfil.
   - **Filtros y preferencias:** apertura de `DiscoveryPreferencesSheet`, filtrado por verificación, rango de edad, intenciones y restablecimiento de preferencias.
   - **Estados vacíos:** fin de la selección diaria, desactivación de descubrimiento y recuperación mediante `Volver a ver perfiles de prueba` o `Ajustar preferencias`.
   - **Accesibilidad:** etiquetas `Semantics` en controles e insignias, áreas táctiles mínimas (`>= 48x48`) y tolerancia a escalado de texto (`TextScaler` 200%) sin desbordamientos.
-- **Conexiones y mensajería (`connections_and_messaging_test.dart`) y componentes compartidos (`editorial_pressable_test.dart`).**
+- **Conexiones y mensajería:** creación de match desde Descubrir, apertura de chat y flujo de conversación (`connections_and_messaging_test.dart`).
+- **Perfil y fotos:** apertura de vista previa, edición y ajustes; selector y gestión de fotos (`profile_page_test.dart`, `profile_photos_test.dart`).
+- **Seguridad y cumplimiento:** reportes, bloqueos, documentos legales y eliminación de cuenta (`safety_modals_test.dart`, `legal_and_account_deletion_test.dart`).
+- **Componentes compartidos** (`editorial_pressable_test.dart`).
 
-Todavía no existen pruebas de integración contra Supabase ni pruebas de políticas RLS en entorno real, ya que el backend aún no está conectado.
+Las pruebas del cliente corren sin red: los providers de Supabase devuelven `null` cuando no hay configuración, por lo que los flujos usan datos locales. Todavía no existen pruebas de integración contra una instancia real de Supabase, pruebas automatizadas de políticas RLS ni verificación de las Edge Functions. El estado de las migraciones y funciones está documentado en `supabase/README.md`.
 
 ## Revisión visual
 

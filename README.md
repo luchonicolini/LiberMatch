@@ -8,12 +8,12 @@ LiberMatch es una aplicación móvil de descubrimiento y conexión entre persona
 
 ## Estado del proyecto
 
-**Etapa:** definición y validación del producto, identidad visual y prototipo/UI cliente con datos de demostración.  
+**Etapa:** definición y validación del producto, identidad visual, prototipo/UI cliente e integración Supabase en desarrollo.  
 **Plataformas objetivo:** iOS y Android.  
-**Aplicación:** Flutter (base técnica y pantallas editoriales iniciales con datos locales de prueba).  
-**Backend candidato:** Supabase, sujeto a validación técnica y de seguridad.
+**Aplicación:** Flutter (base técnica, pantallas editoriales y flujos con datos locales de demostración).  
+**Backend:** Supabase (integrado en el cliente y con esquema SQL versionado; pendiente de validación integral y auditoría antes de usar datos reales).
 
-La aplicación móvil cuenta con la base técnica en Flutter (Riverpod, GoRouter, tema editorial y CI) y una primera implementación de interfaz con datos ficticios locales para Descubrir, Conexiones, Mensajes, Mi espacio y vista de Acceso. Todavía no hay integración con Supabase, autenticación real, almacenamiento privado de medios ni datos reales de miembros.
+La aplicación móvil cuenta con la base técnica en Flutter (Riverpod, GoRouter, tema editorial y CI) y flujos de interfaz para Bienvenida, Acceso, Registro, Onboarding, Descubrir, Likes, Conexiones, Mensajes, Mi espacio y Seguridad. El cliente integra Supabase para autenticación (email/contraseña y Google), perfiles, fotos privadas con URLs firmadas, descubrimiento, matches, chat con Realtime, bloqueos, reportes y eliminación de cuenta, con migraciones SQL y Edge Functions versionadas en `supabase/`. Esa integración todavía no cuenta con pruebas automatizadas de RLS ni con validación en producción, y no hay datos reales de miembros ni auditoría de seguridad completada.
 
 ### Progreso del roadmap
 
@@ -40,7 +40,7 @@ El indicador muestra la proporción de fases aprobadas sobre las 12 fases del ro
 
 **Cómo leer el seguimiento:** los estados se mantienen alineados con `ROADMAP.md`. Una fase solo pasa a **Aprobada** cuando cumple sus criterios de cierre y recibe aprobación; tener tareas iniciadas o documentación parcial no alcanza para cerrarla. El roadmap contiene objetivos, entregables, criterios de aceptación y reglas para modificar el plan.
 
-La foundation técnica inició las fases 5 y 6, pero no las cierra: la arquitectura todavía debe validarse y la base técnica aún no incluye backend, autenticación ni entornos de producción.
+La foundation técnica inició las fases 5 y 6, pero no las cierra: la arquitectura todavía debe validarse con ADR y contratos definitivos, y la base técnica, aunque ya incluye cliente, autenticación y esquema Supabase, aún no tiene entornos de staging/producción, migraciones verificadas en un entorno real ni pruebas de RLS.
 
 > **Actualización para el equipo:** cuando cambie el estado de una fase, actualizá su estado en `ROADMAP.md` y sincronizá esta tabla y el indicador visual del README en el mismo Pull Request. No se asignan porcentajes internos sin una medición verificable.
 
@@ -48,11 +48,11 @@ La foundation técnica inició las fases 5 y 6, pero no las cierra: la arquitect
 
 > **Fuente única de verdad:** las decisiones de producto vigentes se consolidan en [`docs/PRODUCT.md`](docs/PRODUCT.md), las de seguridad y privacidad en [`docs/SECURITY.md`](docs/SECURITY.md), las de arquitectura en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) y las de calidad en [`docs/QUALITY.md`](docs/QUALITY.md). Este README solo resume el estado general.
 
-- **Cliente Flutter (UI editorial con datos locales):** se implementaron flujos de demostración local para Descubrir (tarjetas, detalle, preferencias y estado vacío), Conexiones, Mensajes/Chat, Mi espacio y pantalla de Acceso (`LoginPage`), además de protección de rutas por estado de autenticación y mayoría de edad (18+) en el router. No hay backend conectado ni datos reales.
-- **Definición de producto consolidada (`docs/PRODUCT.md`):** se integraron las reglas de plataforma exclusiva para mayores de 18 años, bienvenida pública y demostración controlada sin exposición de miembros reales, criterios de acceso a Descubrimiento (18+, onboarding completo, zona horaria argentina), bandas de distancia aproximadas, revocación de consentimiento de afinidad política y programa Mujeres Fundadoras / Founder Gold.
-- **Seguridad y almacenamiento pendiente (`docs/SECURITY.md`):** se especificaron requisitos de elegibilidad 18+ en servidor, almacenamiento privado de fotografías, URLs firmadas, moderación de imágenes y políticas RLS. No existen migraciones SQL ni políticas RLS desplegadas todavía en este repositorio.
+- **Cliente Flutter (UI editorial con datos locales):** se implementaron flujos de demostración para Bienvenida, Acceso, Registro, Onboarding de 11 pasos, Descubrir (tarjetas, detalle, preferencias y estados vacíos), Likes, Conexiones, Mensajes/Chat, Mi espacio y Seguridad, además de protección de rutas por estado de autenticación, mayoría de edad (18+) y onboarding completo en el router.
+- **Base de backend Supabase versionada (`supabase/`):** autenticación email/contraseña y Google, perfiles, afinidad política separada con consentimiento revocable, fotos en buckets privados con URLs firmadas y limpieza de metadatos, RPCs `record_swipe`, `submit_report` y `mark_messages_read`, chat con Realtime, bloqueos, reportes y Edge Functions `profile-photos` y `delete-account`. El esquema se versiona en `supabase/migrations/0001..0006`.
+- **Seguridad pendiente de validación (`docs/SECURITY.md`):** las migraciones definen RLS deny-by-default, triggers de edad y elegibilidad en servidor y buckets privados, pero no existen pruebas automatizadas de RLS ni evidencia en el repositorio de que las migraciones y Edge Functions estén aplicadas y verificadas en un entorno real. Antes de usar datos reales se deben ejecutar las migraciones, probar las políticas, revisar las Edge Functions y completar la auditoría.
 
-Los avances visuales o de documentación no deben interpretarse como funcionalidades validadas en producción. Las integraciones de backend, autenticación y verificación siguen pendientes de implementación y auditoría.
+Los avances visuales o de documentación no deben interpretarse como funcionalidades validadas en producción. La integración de backend existe en el repositorio, pero su despliegue, sus políticas de seguridad y su comportamiento end-to-end siguen pendientes de validación.
 
 ## Programa de comunidad: Mujeres Fundadoras
 
@@ -163,6 +163,9 @@ La estimación de 35 vistas sirve para dimensionar el trabajo y organizar UX. El
 - [Flujo de trabajo](docs/WORKFLOW.md)
 - [Calidad](docs/QUALITY.md)
 - [Seguridad y privacidad](docs/SECURITY.md)
+- [UX de onboarding y perfil](docs/UX_ONBOARDING_PROFILE.md)
+- [Preparación para Play Store](docs/PLAY_STORE_CHECKLIST.md)
+- [Backend Supabase](supabase/README.md)
 - [Guía para agentes](AGENTS.md)
 
 > El README resume el estado general. Las reglas completas y vigentes deben mantenerse en los documentos específicos de producto, diseño, arquitectura y seguridad. Cuando una decisión se apruebe, se deben sincronizar los documentos correspondientes.
@@ -174,7 +177,7 @@ La estimación de 35 vistas sirve para dimensionar el trabajo y organizar UX. El
 - Flutter 3.44.9 stable (Dart 3.12.2), la versión usada para la foundation.
 - Android Studio y un emulador o dispositivo Android para ejecutar la app Android.
 - Xcode y macOS para compilar y ejecutar iOS.
-- No se requiere backend para ejecutar la foundation actual.
+- No se requiere backend para recorrer la UI de demostración con datos locales; los flujos contra Supabase necesitan un proyecto configurado y las migraciones aplicadas.
 
 ### Instalar dependencias
 
@@ -188,7 +191,7 @@ flutter pub get
 flutter run
 ```
 
-La aplicación inicia en la pantalla de acceso/control de entrada (`/login`) cuando no hay sesión autenticada ni elegibilidad 18+ confirmada; una vez habilitado el acceso (en desarrollo o pruebas), permite navegar entre los cuatro destinos conceptuales con datos locales de demostración.
+La aplicación inicia en la bienvenida pública (`/welcome`). Con Supabase configurado o `APP_ENV=production`, el router exige sesión autenticada, elegibilidad 18+ y onboarding completo antes de habilitar los cuatro destinos; en desarrollo sin claves de backend se puede recorrer la UI de demostración con datos locales.
 
 ### Configuración local
 
@@ -220,7 +223,7 @@ flutter analyze
 flutter test
 ```
 
-Estas mismas verificaciones se ejecutan en GitHub Actions para Pull Requests y para pushes a `feature/flutter-foundation`.
+Estas mismas verificaciones se ejecutan en GitHub Actions para Pull Requests y para pushes a `feature/flutter-foundation`. Los pushes directos a `main` no disparan el workflow: el flujo esperado es rama y Pull Request.
 
 ## Principios
 
