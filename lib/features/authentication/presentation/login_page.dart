@@ -216,15 +216,16 @@ class _LoginPageState extends State<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildForm(context),
-                        const SizedBox(height: AppSpacing.lg),
-                        const AuthSectionDivider(label: 'o'),
-                        const SizedBox(height: AppSpacing.lg),
                         GoogleSignInButton(
                           key: const Key('login_google_button'),
+                          label: 'Ingresar con Google',
                           loading: _googleSubmitting,
                           onPressed: _busy ? null : _handleGoogleSignIn,
                         ),
+                        const SizedBox(height: AppSpacing.lg),
+                        const AuthSectionDivider(label: 'o con correo'),
+                        const SizedBox(height: AppSpacing.lg),
+                        _buildForm(context),
                         if (widget.showPrototypeNote) ...[
                           const SizedBox(height: AppSpacing.md),
                           Text(

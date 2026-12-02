@@ -246,9 +246,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final state = ref.watch(onboardingControllerProvider);
     final controller = ref.read(onboardingControllerProvider.notifier);
     final step = state.currentStep;
-    final progress = (step + 1) / OnboardingState.totalSteps;
-    final stepLabel = (step + 1).toString().padLeft(2, '0');
-    final totalLabel = OnboardingState.totalSteps.toString().padLeft(2, '0');
+    final progress = 0.10 + 0.90 * (step / (OnboardingState.totalSteps - 1));
     final stepDuration = AppMotion.resolve(context, AppMotion.medium);
     final fastDuration = AppMotion.resolve(context, AppMotion.fast);
 
@@ -309,31 +307,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           ),
                         ),
                       ),
-                      AnimatedSwitcher(
-                        duration: fastDuration,
-                        child: Container(
-                          key: ValueKey<String>('step-pill-$stepLabel'),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: AppColors.ink.withValues(alpha: 0.08),
-                            ),
-                          ),
-                          child: Text(
-                            'Paso $stepLabel / $totalLabel',
-                            style: AppTypography.mono(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.deepViolet,
-                            ),
-                          ),
-                        ),
-                      ),
+                      const Spacer(),
                       if (state.isCurrentStepSkippable)
                         EditorialPressable(
                           key: const ValueKey<String>('onboarding-top-skip'),
@@ -570,38 +544,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
     switch (state.currentStep) {
       case 0:
-        return _StepLayout(
-          title: 'Bienvenido a LiberMatch',
-          subtitle: 'Para cuidar la comunidad, seguí estas cuatro normas.',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              _RuleCard(
-                title: 'Sé auténtico',
-                body:
-                    'Asegurate de que tus fotos, edad y presentación reflejen quién sos realmente.',
-              ),
-              SizedBox(height: AppSpacing.sm),
-              _RuleCard(
-                title: 'Cuidate',
-                body:
-                    'No compartas datos sensibles demasiado pronto y usá siempre los canales de la app.',
-              ),
-              SizedBox(height: AppSpacing.sm),
-              _RuleCard(
-                title: 'Respeto ante todo',
-                body:
-                    'La afinidad define el contexto de la comunidad; tratá a las demás personas con respeto.',
-              ),
-              SizedBox(height: AppSpacing.sm),
-              _RuleCard(
-                title: 'Reportá conductas indebidas',
-                body:
-                    'Siempre podés bloquear o reportar perfiles y mensajes que no cuiden el entorno.',
-              ),
-            ],
-          ),
-        );
+        return const _WelcomeRulesStep();
       case 1:
         return _StepLayout(
           title: '¿Cuál es tu nombre?',
@@ -1212,41 +1155,155 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 }
 
-class _RuleCard extends StatelessWidget {
-  const _RuleCard({required this.title, required this.body});
+/// Editorial welcome step: overline, display headline, short lead and a
+/// numbered list of community rules separated by hairlines (no icon tiles,
+/// no boxed card), closer to a printed masthead than a generic template.
+class _WelcomeRulesStep extends StatelessWidget {
+  const _WelcomeRulesStep();
 
+  static const _rules = <({String title, String body})>[
+    (
+      title: 'Mostrate como sos',
+      body:
+          'Fotos recientes, tu edad real y tu nombre. Los perfiles falsos no tienen lugar acá.',
+    ),
+    (
+      title: 'Cuidá tus datos',
+      body:
+          'No compartas dirección, teléfono ni datos bancarios hasta conocer bien a la otra persona.',
+    ),
+    (
+      title: 'Discrepar con respeto',
+      body:
+          'No hace falta coincidir en todo. Lo que no se tolera es el insulto, el acoso o la presión.',
+    ),
+    (
+      title: 'Si algo no está bien, avisá',
+      body:
+          'Desde cualquier perfil o chat podés bloquear o reportar en dos toques.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hairline = AppColors.ink.withValues(alpha: 0.12);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(width: 20, height: 1.5, color: AppColors.terracotta),
+            const SizedBox(width: 10),
+            Text(
+              'ANTES DE EMPEZAR',
+              style: AppTypography.mono(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.6,
+                color: AppColors.ink.withValues(alpha: 0.6),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Bienvenido a LiberMatch',
+          style: theme.textTheme.displaySmall?.copyWith(color: AppColors.ink),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Somos una comunidad chica y eso se cuida entre todos. '
+          'Estas son las cuatro reglas que nos sostienen.',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: AppColors.ink.withValues(alpha: 0.7),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Divider(height: 1, thickness: 1, color: hairline),
+        for (var i = 0; i < _rules.length; i++) ...[
+          _CommunityRule(
+            number: '${i + 1}',
+            title: _rules[i].title,
+            body: _rules[i].body,
+          ),
+          Divider(height: 1, thickness: 1, color: hairline),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Al continuar aceptás estas normas. No respetarlas puede llevar a '
+          'la suspensión de la cuenta.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.ink.withValues(alpha: 0.55),
+            height: 1.45,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CommunityRule extends StatelessWidget {
+  const _CommunityRule({
+    required this.number,
+    required this.title,
+    required this.body,
+  });
+
+  final String number;
   final String title;
   final String body;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.ink.withValues(alpha: 0.06)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: AppColors.ink,
-              fontWeight: FontWeight.w700,
+    return Semantics(
+      container: true,
+      label: 'Norma $number',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 40,
+              child: ExcludeSemantics(
+                child: Text(
+                  number,
+                  style: TextStyle(
+                    fontFamily: AppTypography.displayFamily,
+                    fontSize: 30,
+                    height: 1.0,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.deepViolet,
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            body,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppColors.ink.withValues(alpha: 0.72),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    body,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.ink.withValues(alpha: 0.68),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

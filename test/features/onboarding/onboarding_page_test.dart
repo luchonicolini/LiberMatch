@@ -168,14 +168,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 1/11: Community rules
-    expect(find.text('Paso 01 / 11'), findsOneWidget);
+    expect(find.text('Bienvenido a LiberMatch'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey<String>('onboarding-continue-button')),
     );
     await tester.pumpAndSettle();
 
     // Step 2/11: Name + confirmation dialog
-    expect(find.text('Paso 02 / 11'), findsOneWidget);
+    expect(find.text('¿Cuál es tu nombre?'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey<String>('onboarding-name-input')),
       'Valentina',
@@ -192,14 +192,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 3/11: Birthdate (pre-seeded as adult)
-    expect(find.text('Paso 03 / 11'), findsOneWidget);
+    expect(find.text('¿Tu cumple?'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey<String>('onboarding-continue-button')),
     );
     await tester.pumpAndSettle();
 
     // Step 4/11: Gender (mandatory)
-    expect(find.text('Paso 04 / 11'), findsOneWidget);
+    expect(find.text('¿Cuál es tu género?'), findsOneWidget);
     await tester.tap(find.text(GenderOption.woman.label));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -208,7 +208,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 5/11: Looking for
-    expect(find.text('Paso 05 / 11'), findsOneWidget);
+    expect(find.text('¿A quiénes te interesa ver?'), findsOneWidget);
     await tester.tap(find.text(LookingForOption.men.label));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -217,7 +217,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 6/11: Intentions
-    expect(find.text('Paso 06 / 11'), findsOneWidget);
+    expect(find.text('¿Qué estás buscando?'), findsOneWidget);
     expect(find.text('💘'), findsOneWidget);
     await tester.tap(find.text(ConnectionIntention.seriousRelationship.label));
     await tester.pumpAndSettle();
@@ -227,12 +227,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 7/11: Study / occupation (skippable)
-    expect(find.text('Paso 07 / 11'), findsOneWidget);
+    expect(find.text('Estudios o actividad'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('onboarding-top-skip')));
     await tester.pumpAndSettle();
 
     // Step 8/11: Habits (select one and continue)
-    expect(find.text('Paso 08 / 11'), findsOneWidget);
+    expect(find.text('Hablemos sobre hábitos'), findsOneWidget);
     await tester.tap(find.text('A menudo'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -241,7 +241,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 9/11: Photos 3x2 grid (mandatory, not skippable)
-    expect(find.text('Paso 09 / 11'), findsOneWidget);
+    expect(find.text('Agregá fotos recientes'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('onboarding-top-skip')),
       findsNothing,
@@ -253,7 +253,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 10/11: Bio, prompt & interests
-    expect(find.text('Paso 10 / 11'), findsOneWidget);
+    expect(find.text('Sobre vos e intereses'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey<String>('onboarding-bio-input')),
       'Ilustradora y fan del café de especialidad.',
@@ -265,7 +265,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 11/11: Device location + optional affinity
-    expect(find.text('Paso 11 / 11'), findsOneWidget);
+    expect(find.text('Ciudad y afinidad'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey<String>('onboarding-detect-location')),
     );
