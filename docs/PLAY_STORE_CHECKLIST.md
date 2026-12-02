@@ -65,10 +65,10 @@ Google Play Console bloquea paquetes con prefijo `com.example.*`. Cuando elijas 
 La app ya incluye en cliente y servidor los controles exigidos por Google Play:
 - **Restricción +18 real:** validada en UI, triggers PostgreSQL (zona horaria Argentina) y Edge Functions.
 - **Moderación y seguridad UGC:** bloqueo unilateral inmediato (`public.blocks`), reporte con motivo obligatorio (`submit_report` RPC) accesible desde cada perfil y chat, fotos privadas sin metadatos EXIF/GPS y URLs firmadas temporales (`profile-photos`).
-- **Eliminación real de cuenta y datos:** implementada in-app en *Mi espacio → Datos de acceso → Eliminar mi cuenta y datos* mediante la Edge Function `delete-account` (borra archivos en Storage y cuenta en `auth.users` con cascada en todas las tablas).
-- **Documentos legales in-app:** accesibles desde Registro y desde *Mi espacio → Seguridad y normas* (`LegalDocumentSheet`: Términos de uso, Política de privacidad Ley 25.326 y Estándares de seguridad +18 / CSAE).
+- **Eliminación real de cuenta y datos:** implementada in-app en *Mi espacio → Cuenta y sesión → Eliminar mi cuenta y datos* mediante la Edge Function `delete-account` (borra archivos en Storage y cuenta en `auth.users` con cascada en todas las tablas).
+- **Documentos legales in-app:** accesibles desde Registro y desde *Mi espacio → Privacidad y seguridad* (`LegalDocumentSheet`: Términos de uso, Política de privacidad Ley 25.326 y Estándares de seguridad +18 / CSAE).
 
 Antes de enviar a revisión en Play Console vas a necesitar publicar 3 URLs web públicas estáticas (pueden alojarse gratis en GitHub Pages o Vercel con el mismo contenido de `LegalDocumentSheet`):
 1. **URL de Política de Privacidad.**
-2. **URL de Eliminación de Cuenta** (explicando cómo borrarla desde *Mi espacio → Datos de acceso* o por correo de soporte).
+2. **URL de Eliminación de Cuenta** (explicando cómo borrarla desde *Mi espacio → Cuenta y sesión* o por correo de soporte).
 3. **URL de Estándares de Seguridad Infantil (CSAE)** (obligatorio en Google Play para toda app de citas/social +18).

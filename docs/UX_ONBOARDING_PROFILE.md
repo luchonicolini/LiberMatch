@@ -395,42 +395,36 @@ La afinidad es el dato de mayor riesgo del producto. El diseño propuesto:
 
 ### 5.2 Árbol de información
 
+> **Actualizado (2026-12-02):** el árbol vigente es el aprobado en `docs/MI_ESPACIO_IA.md` §3. Esta sección queda como referencia histórica de la propuesta anterior. `PRF-01` y `PRF-03` se retiraron como pantallas; Fotos vive dentro de `PRF-02`.
+
 ```text
 Mi espacio (MSP-01)
 ├── Cabecera
-│   ├── Foto + nombre + edad/zona
-│   ├── Estado del perfil: "Completo" / "Faltan 2 datos"   [P]
+│   ├── Foto + nombre + edad + zona
+│   ├── Estado del perfil: "Perfil completo" / "Faltan datos"
 │   └── "Ver cómo me ven" → PRF-04
 │
-├── Mi perfil
-│   ├── Ver mi perfil              → PRF-01   [P]
-│   ├── Editar perfil              → PRF-02   [P]
-│   ├── Fotos                      → PRF-03   [P]
-│   └── Vista previa pública       → PRF-04   [P]
+├── 01 · Perfil
+│   └── Editar perfil (incluye fotos)     → PRF-02
 │
-├── Preferencias
-│   ├── Quién quiero conocer       → PRF-05   [?] Q-11
-│   └── Privacidad y visibilidad   → PRV-01   [P]
-│       ├── Visibilidad por campo  → PRV-01   [?] Q-04/Q-10
-│       └── Afinidad política      → PRV-02   [P]
+├── 02 · Descubrimiento
+│   └── Preferencias de descubrimiento    → PRF-05
 │
-├── Cuenta
-│   ├── Datos de acceso            → ACC-06   [P]
-│   ├── Seguridad                  → ACC-07   [P]
-│   ├── Sesiones activas           → ACC-07   [?] Q-16
-│   └── Eliminar cuenta            → ACC-08   [?] Q-14
+├── 03 · Privacidad y seguridad
+│   ├── Consentimientos y visibilidad     → PRV-01
+│   └── Documentos legales                → LEG-01
 │
-├── Ajustes
-│   ├── Notificaciones             → SET-01   [P]
-│   ├── Términos y privacidad      → LEG-01   [A] obligación de transparencia
-│   ├── Ayuda y soporte            → SET-02   [?] canal no definido
-│   └── Cerrar sesión              → ACC-01   [P]
+├── 04 · Cuenta y sesión
+│   ├── Sesión actual                     → ACC-06
+│   ├── Edad +18                          → ACC-06
+│   ├── Cerrar sesión                     → ACC-01
+│   └── Eliminar cuenta                   → ACC-08
 │
-└── Confianza
-    ├── Verificación telefónica    → ONB-11   [?] Q-12
-    ├── Verificación de identidad  → ?        [?] Q-13
-    ├── Founder Gold               → SET-03   [A] concepto
-    └── Bloqueados y reportes      → SAF-01   [A] mencionado en PRODUCT; especificación pendiente
+└── [engranaje] Ajustes                   → SET-01
+    ├── Notificaciones                    [oculto hasta persistir, D-12]
+    ├── Vibración al deslizar
+    ├── Versión
+    └── Modo prueba                       [solo build no productiva, D-18]
 ```
 
 ### 5.3 Reglas de navegación
@@ -769,6 +763,8 @@ Convención: **P** = pantalla completa, **S** = hoja inferior, **D** = diálogo,
 **Notas:** la distancia no se muestra si las bandas no están aprobadas (Q-09). El resumen debe reflejar exactamente lo que verá otra persona.
 
 ### 7.10 MSP-01 — Mi espacio
+
+> **Wireframe histórico.** El árbol vigente es `docs/MI_ESPACIO_IA.md` §3 y su implementación Fase 2. Este bloque no debe usarse como especificación.
 
 ```text
 ┌──────────────────────────────────────────────┐

@@ -100,13 +100,15 @@ void main() {
       },
     );
 
-    testWidgets('SecurityCenterSheet opens +18 and CSAE safety standards', (
+    testWidgets('PrivacySettingsSheet opens +18 and CSAE safety standards', (
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: const Scaffold(body: SecurityCenterSheet()),
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(body: PrivacySettingsSheet()),
+          ),
         ),
       );
       await tester.pumpAndSettle();

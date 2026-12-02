@@ -84,11 +84,14 @@ void main() {
     await tester.tap(find.byIcon(Icons.tune));
     await tester.pumpAndSettle();
 
-    expect(find.text('Preferencias'), findsOneWidget);
+    expect(find.text('Preferencias de descubrimiento'), findsOneWidget);
     expect(find.text('Exploración'), findsOneWidget);
     expect(find.text('Rango de edad'), findsOneWidget);
     expect(find.text('Intenciones de conexión'), findsOneWidget);
-    expect(find.text('Nunca exacta'), findsOneWidget);
+    expect(
+      find.textContaining('todavía no se guardan en tu cuenta'),
+      findsOneWidget,
+    );
     expect(find.text('Visibilidad y confianza'), findsOneWidget);
     expect(find.text('Solo perfiles verificados'), findsOneWidget);
     expect(find.text('Aplicar preferencias'), findsOneWidget);
@@ -197,7 +200,7 @@ void main() {
 
       await tester.tap(find.text('Ajustar preferencias'));
       await tester.pumpAndSettle();
-      expect(find.text('Preferencias'), findsOneWidget);
+      expect(find.text('Preferencias de descubrimiento'), findsOneWidget);
     },
   );
 

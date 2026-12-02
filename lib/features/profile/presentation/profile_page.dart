@@ -12,53 +12,22 @@ import '../../onboarding/presentation/state/onboarding_controller.dart';
 import 'widgets/profile_edit_sheets.dart';
 import 'widgets/profile_preview_sheet.dart';
 
-/// My Space destination (MSP-01) from `docs/UX_ONBOARDING_PROFILE.md`.
+/// My Space destination (MSP-01).
 ///
-/// This screen is the body of the existing `/profile` branch. It does not own
-/// the bottom navigation: [AppShell] provides it.
+/// Information architecture approved in `docs/MI_ESPACIO_IA.md`:
+/// one identity header, one preview CTA, four numbered sections, and Settings
+/// reachable only through the gear icon. This screen does not own the bottom
+/// navigation: [AppShell] provides it.
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key, this.onSectionSelected});
 
   /// Called with the selected section label when provided (e.g. in tests).
   final ValueChanged<String>? onSectionSelected;
 
-  static List<_SpaceSection> _buildSections(int photoCount) => <_SpaceSection>[
-    _SpaceSection(
-      title: 'Tu perfil',
-      items: [
-        const _SpaceItem('Ver mi perfil', icon: Icons.person_outline_rounded),
-        const _SpaceItem('Editar perfil', icon: Icons.edit_outlined),
-        _SpaceItem(
-          'Fotos',
-          icon: Icons.photo_library_outlined,
-          meta: '$photoCount',
-        ),
-      ],
-    ),
-    const _SpaceSection(
-      title: 'Preferencias',
-      items: [
-        _SpaceItem('Quién quiero conocer', icon: Icons.tune_rounded),
-        _SpaceItem('Privacidad y visibilidad', icon: Icons.visibility_outlined),
-      ],
-    ),
-    const _SpaceSection(
-      title: 'Cuenta',
-      items: [
-        _SpaceItem('Datos de acceso', icon: Icons.key_outlined),
-        _SpaceItem('Seguridad', icon: Icons.shield_outlined),
-        _SpaceItem('Ajustes', icon: Icons.settings_outlined),
-      ],
-    ),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(onboardingControllerProvider).profile;
-    final discoveryEnabled = ref.watch(
-      discoveryControllerProvider.select((s) => s.preferences.discoveryEnabled),
-    );
-    final sections = _buildSections(profile.photoLabels.length);
+    final isComplete = _isProfileComplete(profile);
 
     return Scaffold(
       backgroundColor: AppColors.warmPaper,
@@ -72,38 +41,31 @@ class ProfilePage extends ConsumerWidget {
             AppSpacing.xl,
           ),
           children: [
-            _buildHeader(context, ref),
-            const SizedBox(height: AppSpacing.md),
-            _buildIdentityCard(context, ref, profile, discoveryEnabled),
-            for (final section in sections)
-              _buildSection(context, ref, section),
+            _buildTopBar(context, ref),
             const SizedBox(height: AppSpacing.lg),
-            Center(
-              child: Text(
-                'LiberMatch · v0.1.0 (1)',
-                style: AppTypography.mono(
-                  fontSize: 12,
-                  color: AppColors.ink.withValues(alpha: 0.48),
-                ),
-              ),
-            ),
+            _buildIdentity(context, profile, isComplete: isComplete),
+            const SizedBox(height: AppSpacing.lg),
+            _buildPreviewAction(context, ref),
+            const SizedBox(height: AppSpacing.xl),
+            _buildSections(context, ref),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-
+  Widget _buildTopBar(BuildContext context, WidgetRef ref) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Text(
-            'Mi espacio',
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: AppColors.ink,
+            'MI ESPACIO',
+            style: AppTypography.mono(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.6,
+              color: AppColors.ink.withValues(alpha: 0.55),
             ),
           ),
         ),
@@ -133,156 +95,219 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  Widget _buildIdentityCard(
+  Widget _buildIdentity(
     BuildContext context,
-    WidgetRef ref,
-    OnboardingProfile profile,
-    bool discoveryEnabled,
-  ) {
+    OnboardingProfile profile, {
+    required bool isComplete,
+  }) {
     final theme = Theme.of(context);
-    final hasCustomName = profile.name.trim().isNotEmpty;
-    final displayName = hasCustomName ? profile.name.trim() : 'Valentina';
-    final displayAge = _calculateAge(profile.birthDate) ?? 29;
-    final displayCity = hasCustomName && profile.city.trim().isNotEmpty
-        ? profile.city
-        : 'Palermo, CABA';
-    final statusLabel = !discoveryEnabled
-        ? 'Perfil pausado'
-        : 'Perfil completo';
-    final statusColor = !discoveryEnabled
-        ? AppColors.passCoral
-        : AppColors.deepViolet;
+    final hasName = profile.name.trim().length >= 2;
+    final age = _calculateAge(profile.birthDate);
+    final name = hasName ? profile.name.trim() : 'Tu perfil';
+    final subtitle = hasName
+        ? profile.city.trim()
+        : 'Sumá tu nombre y una foto para empezar';
+    final statusLabel = isComplete ? 'Perfil completo' : 'Faltan datos';
+    final statusColor = isComplete
+        ? AppColors.deepViolet
+        : AppColors.ink.withValues(alpha: 0.42);
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.ink.withValues(alpha: 0.06)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          container: true,
+          image: true,
+          label: hasName ? 'Retrato de perfil de $name' : 'Retrato de perfil',
+          child: Container(
+            width: 92,
+            height: 116,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.ink.withValues(alpha: 0.08)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: _buildPrimaryPortrait(profile),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                container: true,
-                image: true,
-                label: 'Retrato de perfil de $displayName',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    width: 84,
-                    height: 102,
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: AppColors.ink.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    child: _buildPrimaryPortrait(profile),
-                  ),
+              Text(
+                age != null ? '$name, $age' : name,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  color: AppColors.ink,
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$displayName, $displayAge',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      displayCity,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.65),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.warmPaper,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: AppColors.ink.withValues(alpha: 0.08),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: statusColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              statusLabel,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: AppColors.ink,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.ink.withValues(alpha: 0.66),
                 ),
               ),
+              const SizedBox(height: AppSpacing.sm),
+              _StatusPill(label: statusLabel, color: statusColor),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          EditorialPressable(
-            key: const Key('profile_preview'),
-            haptic: EditorialHaptic.medium,
-            borderRadius: BorderRadius.circular(999),
-            minSize: const Size(double.infinity, 48),
-            onPressed: () =>
-                _handleAction(context, ref, 'Vista previa del perfil'),
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.deepViolet,
-                borderRadius: BorderRadius.circular(999),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPreviewAction(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+
+    return EditorialPressable(
+      key: const Key('profile_preview'),
+      semanticLabel: 'Ver cómo me ven',
+      haptic: EditorialHaptic.medium,
+      borderRadius: BorderRadius.circular(999),
+      minSize: const Size(double.infinity, 48),
+      onPressed: () => _handleAction(context, ref, 'Vista previa del perfil'),
+      child: Container(
+        height: 48,
+        decoration: BoxDecoration(
+          color: AppColors.deepViolet,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Ver cómo me ven',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: AppColors.white,
+                fontWeight: FontWeight.w700,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.arrow_forward_rounded,
+              size: 16,
+              color: AppColors.white,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSections(BuildContext context, WidgetRef ref) {
+    final sections = <_SpaceEntry>[
+      _SpaceEntry(
+        number: '01',
+        title: 'Perfil',
+        subtitle: 'Editar información y fotografías',
+        keyName: 'perfil',
+        onTap: () => _handleAction(context, ref, 'Perfil'),
+      ),
+      _SpaceEntry(
+        number: '02',
+        title: 'Descubrimiento',
+        subtitle: 'Preferencias y disponibilidad',
+        keyName: 'descubrimiento',
+        onTap: () => _handleAction(context, ref, 'Descubrimiento'),
+      ),
+      _SpaceEntry(
+        number: '03',
+        title: 'Privacidad y seguridad',
+        subtitle: 'Consentimientos y protección',
+        keyName: 'privacidad',
+        onTap: () => _handleAction(context, ref, 'Privacidad y seguridad'),
+      ),
+      _SpaceEntry(
+        number: '04',
+        title: 'Cuenta y sesión',
+        subtitle: 'Acceso y administración de cuenta',
+        keyName: 'cuenta',
+        onTap: () => _handleAction(context, ref, 'Cuenta y sesión'),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < sections.length; i++) ...[
+          _buildRow(context, sections[i]),
+          if (i < sections.length - 1)
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: AppColors.ink.withValues(alpha: 0.08),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildRow(BuildContext context, _SpaceEntry entry) {
+    final theme = Theme.of(context);
+
+    return EditorialPressable(
+      key: Key('profile_row_${entry.keyName}'),
+      semanticLabel: '${entry.title}. ${entry.subtitle}',
+      haptic: EditorialHaptic.selection,
+      borderRadius: BorderRadius.circular(12),
+      minSize: const Size(double.infinity, 64),
+      onPressed: entry.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 34,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  entry.number,
+                  style: AppTypography.mono(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink.withValues(alpha: 0.42),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Ver cómo me ven',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: AppColors.white,
+                    entry.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 17,
                       fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 16,
-                    color: AppColors.white,
+                  const SizedBox(height: 3),
+                  Text(
+                    entry.subtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 13.5,
+                      color: AppColors.ink.withValues(alpha: 0.62),
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 13,
+                color: AppColors.ink.withValues(alpha: 0.35),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -317,122 +342,6 @@ class ProfilePage extends ConsumerWidget {
     return fallback;
   }
 
-  Widget _buildSection(
-    BuildContext context,
-    WidgetRef ref,
-    _SpaceSection section,
-  ) {
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(
-            top: AppSpacing.lg,
-            bottom: AppSpacing.sm,
-            left: 4,
-          ),
-          child: Text(
-            section.title,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: AppColors.ink.withValues(alpha: 0.68),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.ink.withValues(alpha: 0.06)),
-          ),
-          child: Column(
-            children: [
-              for (var i = 0; i < section.items.length; i++) ...[
-                _buildRow(context, ref, section.items[i]),
-                if (i < section.items.length - 1)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    child: Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: AppColors.ink.withValues(alpha: 0.07),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRow(BuildContext context, WidgetRef ref, _SpaceItem item) {
-    final theme = Theme.of(context);
-
-    return EditorialPressable(
-      key: Key('profile_row_${item.label}'),
-      haptic: EditorialHaptic.selection,
-      borderRadius: BorderRadius.circular(16),
-      minSize: const Size(double.infinity, 54),
-      onPressed: () => _handleAction(context, ref, item.label),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: 12,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.warmPaper,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(item.icon, size: 19, color: AppColors.deepViolet),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                item.label,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.ink,
-                ),
-              ),
-            ),
-            if (item.meta != null) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.lavender.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  item.meta!,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: AppColors.deepViolet,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: AppColors.ink.withValues(alpha: 0.45),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _handleAction(BuildContext context, WidgetRef ref, String label) {
     final onSectionSelected = this.onSectionSelected;
     if (onSectionSelected != null) {
@@ -441,15 +350,12 @@ class ProfilePage extends ConsumerWidget {
     }
 
     switch (label) {
-      case 'Ver mi perfil':
       case 'Vista previa del perfil':
         final profile = ref.read(onboardingControllerProvider).profile;
         _openSheet(context, ProfilePreviewSheet(profile: profile));
-      case 'Editar perfil':
+      case 'Perfil':
         _openSheet(context, const EditProfileSheet());
-      case 'Fotos':
-        _openSheet(context, const EditPhotosSheet());
-      case 'Quién quiero conocer':
+      case 'Descubrimiento':
         final discoveryState = ref.read(discoveryControllerProvider);
         final discoveryController = ref.read(
           discoveryControllerProvider.notifier,
@@ -462,12 +368,10 @@ class ProfilePage extends ConsumerWidget {
             onReset: discoveryController.resetPreferences,
           ),
         );
-      case 'Privacidad y visibilidad':
+      case 'Privacidad y seguridad':
         _openSheet(context, const PrivacySettingsSheet());
-      case 'Datos de acceso':
+      case 'Cuenta y sesión':
         _openSheet(context, const AccountAccessSheet());
-      case 'Seguridad':
-        _openSheet(context, const SecurityCenterSheet());
       case 'Ajustes':
         _openSheet(context, const SettingsSheet());
     }
@@ -482,6 +386,22 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
+  /// Completeness mirrors the mandatory onboarding steps.
+  ///
+  /// Final criteria and defaults are still pending D-17 in
+  /// `docs/MI_ESPACIO_IA.md`; this only reflects data the app already requires.
+  /// Availability in Discovery is a separate server state and is not merged
+  /// into this label.
+  bool _isProfileComplete(OnboardingProfile profile) {
+    return profile.name.trim().length >= 2 &&
+        profile.birthDate != null &&
+        profile.gender != null &&
+        profile.lookingFor.isNotEmpty &&
+        profile.intentions.isNotEmpty &&
+        profile.photoSlots.isNotEmpty &&
+        profile.city.trim().length >= 2;
+  }
+
   int? _calculateAge(DateTime? birthDate) {
     if (birthDate == null) return null;
     final now = DateTime.now();
@@ -494,22 +414,63 @@ class ProfilePage extends ConsumerWidget {
   }
 }
 
-class _SpaceSection {
-  const _SpaceSection({required this.title, required this.items});
+class _SpaceEntry {
+  const _SpaceEntry({
+    required this.number,
+    required this.title,
+    required this.subtitle,
+    required this.keyName,
+    required this.onTap,
+  });
 
+  final String number;
   final String title;
-  final List<_SpaceItem> items;
+  final String subtitle;
+  final String keyName;
+  final VoidCallback onTap;
 }
 
-class _SpaceItem {
-  const _SpaceItem(this.label, {required this.icon, this.meta});
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, required this.color});
 
   final String label;
-  final IconData icon;
-  final String? meta;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.ink.withValues(alpha: 0.08)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// Abstract editorial portrait used until profile photos are implemented.
+/// Abstract editorial portrait used until profile photos are available.
 class _PortraitPainter extends CustomPainter {
   const _PortraitPainter({
     required this.start,

@@ -58,7 +58,7 @@ class LegalDocumentSheet extends StatelessWidget {
       (
         heading: '4. Baja voluntaria de cuenta',
         body:
-            'Podés cerrar sesión o eliminar tu cuenta y tus datos asociados en cualquier momento desde Mi espacio → Datos de acceso.',
+            'Podés cerrar sesión o eliminar tu cuenta y tus datos asociados en cualquier momento desde Mi espacio → Cuenta y sesión.',
       ),
     ],
     LegalDocumentType.privacyPolicy => const [
@@ -70,7 +70,7 @@ class LegalDocumentSheet extends StatelessWidget {
       (
         heading: '2. Afinidad política opcional y revocable',
         body:
-            'La afinidad política se considera dato sensible: nunca viene premarcada, requiere tu consentimiento explícito e informado, no se utiliza para calcular puntajes ideológicos y podés ocultarla o revocarla de inmediato desde Mi espacio → Privacidad y visibilidad (lo que elimina la etiqueta almacenada).',
+            'La afinidad política se considera dato sensible: nunca viene premarcada, requiere tu consentimiento explícito e informado y no se utiliza para calcular puntajes ideológicos. Cuando el control esté habilitado, podés ocultarla o revocarla desde Mi espacio → Privacidad y seguridad, lo que elimina la etiqueta almacenada.',
       ),
       (
         heading: '3. Fotos privadas y limpieza EXIF/GPS',
@@ -80,12 +80,12 @@ class LegalDocumentSheet extends StatelessWidget {
       (
         heading: '4. Ubicación por bandas aproximadas',
         body:
-            'Nunca mostramos tu dirección ni tus coordenadas exactas a otros usuarios; únicamente se exhibe tu ciudad o zona general y una banda amplia de distancia.',
+            'Nunca mostramos tu dirección ni tus coordenadas exactas a otros usuarios; únicamente se exhibe tu ciudad o zona general.',
       ),
       (
         heading: '5. Eliminación definitiva de cuenta y datos',
         body:
-            'Desde Mi espacio → Datos de acceso → Eliminar mi cuenta y datos podés borrar de forma permanente tu usuario de autenticación, perfil, afinidad política, fotos privadas, matches y mensajes.',
+            'Desde Mi espacio → Cuenta y sesión → Eliminar mi cuenta y datos podés borrar de forma permanente tu usuario de autenticación, perfil, afinidad política, fotos privadas, matches y mensajes.',
       ),
     ],
     LegalDocumentType.childSafetyStandards => const [

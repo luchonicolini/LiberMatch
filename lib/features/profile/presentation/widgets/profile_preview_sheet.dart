@@ -6,6 +6,9 @@ import '../../../../shared/widgets/editorial_pressable.dart';
 import '../../../onboarding/domain/entities/onboarding_profile.dart';
 
 /// Editorial preview of how other community members see the user's profile.
+///
+/// Read-only. Shows only fields the public profile can display, never birth
+/// date, distance preferences, `looking_for`, consents, or account data.
 class ProfilePreviewSheet extends StatelessWidget {
   const ProfilePreviewSheet({super.key, required this.profile});
 
@@ -14,19 +17,18 @@ class ProfilePreviewSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final displayName = profile.name.trim().isNotEmpty
-        ? profile.name.trim()
-        : 'Valentina';
-    final displayAge = _computeAge(profile.birthDate) ?? 29;
-    final displayCity = profile.city.trim().isNotEmpty
-        ? profile.city
-        : 'Palermo, CABA';
-    final bioText = profile.bio.trim().isNotEmpty
-        ? profile.bio.trim()
-        : 'Diseño, café de especialidad y charlas largas sin apuro.';
+    final hasProfile = profile.name.trim().length >= 2;
+    final displayName = hasProfile ? profile.name.trim() : 'Tu perfil';
+    final age = _computeAge(profile.birthDate);
+    final city = profile.city.trim();
+    final primarySlot = profile.photoSlots.isNotEmpty
+        ? profile.photoSlots.first
+        : null;
+    final pendingPhoto = primarySlot?.isPendingReview ?? false;
+    final bio = profile.bio.trim();
     final intentionLabel = profile.intentions.isNotEmpty
         ? profile.intentions.first.label
-        : 'Relación seria';
+        : null;
 
     final habits = <String>[
       if (profile.exerciseHabit != null) 'Entreno: ${profile.exerciseHabit}',
@@ -34,6 +36,13 @@ class ProfilePreviewSheet extends StatelessWidget {
       if (profile.drinkHabit != null) 'Bebida: ${profile.drinkHabit}',
       if (profile.smokeHabit != null) 'Tabaco: ${profile.smokeHabit}',
     ];
+
+    final hasAnyContent =
+        bio.isNotEmpty ||
+        profile.promptAnswer.trim().isNotEmpty ||
+        habits.isNotEmpty ||
+        profile.interests.isNotEmpty ||
+        intentionLabel != null;
 
     return SafeArea(
       top: false,
@@ -115,11 +124,10 @@ class ProfilePreviewSheet extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          if (profile.photoSlots.isNotEmpty &&
-                              profile.photoSlots.first.hasVisualMedia) ...[
-                            _PreviewHeroBackground(
-                              slot: profile.photoSlots.first,
-                            ),
+                          if (primarySlot != null &&
+                              primarySlot.hasVisualMedia &&
+                              !pendingPhoto) ...[
+                            _PreviewHeroBackground(slot: primarySlot),
                             DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
@@ -139,47 +147,46 @@ class ProfilePreviewSheet extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.white.withValues(
-                                      alpha: 0.9,
-                                    ),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    '${profile.photoLabels.length} foto${profile.photoLabels.length == 1 ? '' : 's'}',
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                          color: AppColors.ink,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                  ),
+                                Wrap(
+                                  spacing: AppSpacing.xs,
+                                  runSpacing: AppSpacing.xs,
+                                  children: [
+                                    if (profile.photoSlots.isNotEmpty)
+                                      _PreviewHeroBadge(
+                                        label:
+                                            '${profile.photoSlots.length} foto${profile.photoSlots.length == 1 ? '' : 's'}',
+                                      ),
+                                    if (pendingPhoto)
+                                      const _PreviewHeroBadge(
+                                        label: 'Foto en revisión',
+                                      ),
+                                  ],
                                 ),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '$displayName, $displayAge',
+                                      age != null
+                                          ? '$displayName, $age'
+                                          : displayName,
                                       style: theme.textTheme.headlineMedium
                                           ?.copyWith(
                                             color: AppColors.white,
                                             fontWeight: FontWeight.w800,
                                           ),
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '$displayCity · ${profile.distanceBand.shortLabel}',
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            color: AppColors.white.withValues(
-                                              alpha: 0.92,
+                                    if (city.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        city,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: AppColors.white.withValues(
+                                                alpha: 0.92,
+                                              ),
                                             ),
-                                          ),
-                                    ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],
@@ -189,35 +196,52 @@ class ProfilePreviewSheet extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        _PreviewPill(label: intentionLabel, highlighted: true),
-                        if (profile.showGenderOnProfile &&
-                            profile.gender != null)
-                          _PreviewPill(label: profile.gender!.label),
-                        if (profile.politicalAffinityConsent &&
-                            profile.politicalAffinityLabel != null)
-                          _PreviewPill(label: profile.politicalAffinityLabel!),
-                        if (profile.educationOrOccupation.trim().isNotEmpty)
-                          _PreviewPill(
-                            label: profile.educationOrOccupation.trim(),
+                    if (!hasAnyContent)
+                      _PreviewSectionCard(
+                        title: 'Tu perfil todavía no está listo',
+                        child: Text(
+                          hasProfile
+                              ? 'Sumá una presentación, tus intereses y una foto '
+                                    'para que la comunidad pueda conocerte.'
+                              : 'Completá tu nombre, tu presentación y al menos '
+                                    'una foto para que la comunidad pueda conocerte.',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: AppColors.ink,
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _PreviewSectionCard(
-                      title: 'Sobre mí',
-                      child: Text(
-                        bioText,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: AppColors.ink,
                         ),
                       ),
-                    ),
-                    if (profile.promptAnswer.trim().isNotEmpty) ...[
+                    if (intentionLabel != null ||
+                        profile.educationOrOccupation.trim().isNotEmpty) ...[
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          if (intentionLabel != null)
+                            _PreviewPill(
+                              label: intentionLabel,
+                              highlighted: true,
+                            ),
+                          if (profile.educationOrOccupation.trim().isNotEmpty)
+                            _PreviewPill(
+                              label: profile.educationOrOccupation.trim(),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    if (bio.isNotEmpty) ...[
+                      _PreviewSectionCard(
+                        title: 'Sobre mí',
+                        child: Text(
+                          bio,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: AppSpacing.sm),
+                    ],
+                    if (profile.promptAnswer.trim().isNotEmpty) ...[
                       _PreviewSectionCard(
                         title: profile.promptQuestion,
                         child: Text(
@@ -228,9 +252,9 @@ class ProfilePreviewSheet extends StatelessWidget {
                           ),
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.sm),
                     ],
                     if (habits.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.sm),
                       _PreviewSectionCard(
                         title: 'Hábitos',
                         child: Wrap(
@@ -241,9 +265,9 @@ class ProfilePreviewSheet extends StatelessWidget {
                               .toList(),
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.sm),
                     ],
                     if (profile.interests.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.sm),
                       _PreviewSectionCard(
                         title: 'Intereses',
                         child: Wrap(
@@ -254,6 +278,7 @@ class ProfilePreviewSheet extends StatelessWidget {
                               .toList(),
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.sm),
                     ],
                   ],
                 ),
@@ -307,6 +332,30 @@ class _PreviewSectionCard extends StatelessWidget {
           const SizedBox(height: 6),
           child,
         ],
+      ),
+    );
+  }
+}
+
+class _PreviewHeroBadge extends StatelessWidget {
+  const _PreviewHeroBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.white.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: AppColors.ink,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

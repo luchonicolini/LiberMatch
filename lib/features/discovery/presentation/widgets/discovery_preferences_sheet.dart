@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_motion.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
-import '../../../onboarding/presentation/state/onboarding_controller.dart';
 import '../../domain/entities/discovery_preferences.dart';
 import '../../domain/entities/discovery_profile.dart';
 
@@ -133,10 +130,12 @@ class _DiscoveryPreferencesSheetState
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Preferencias',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: AppColors.ink,
+                        Expanded(
+                          child: Text(
+                            'Preferencias de descubrimiento',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: AppColors.ink,
+                            ),
                           ),
                         ),
                         EditorialPressable(
@@ -177,6 +176,23 @@ class _DiscoveryPreferencesSheetState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.sm + 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.lavender.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'Estas preferencias todavía no se guardan en tu cuenta: '
+                          'se reinician al cerrar la app.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 12.5,
+                            color: AppColors.ink.withValues(alpha: 0.78),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       const _SectionLabel('Exploración'),
                       const SizedBox(height: AppSpacing.sm),
                       _PreferencesCard(
@@ -210,93 +226,10 @@ class _DiscoveryPreferencesSheetState
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Se usa solo para calcular bandas aproximadas de distancia.',
+                              'Se muestra solo como zona general en tu perfil.',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontSize: 12.5,
                                 color: AppColors.ink.withValues(alpha: 0.62),
-                              ),
-                            ),
-                            const _CardDivider(),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'Banda de distancia',
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(color: AppColors.ink),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Text(
-                                  'Nunca exacta',
-                                  style: AppTypography.mono(
-                                    fontSize: 11.5,
-                                    color: AppColors.ink.withValues(
-                                      alpha: 0.65,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: AppColors.warmPaper,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: AppColors.ink.withValues(alpha: 0.08),
-                                ),
-                              ),
-                              child: Row(
-                                children: DistanceBand.values.map((band) {
-                                  final selected = _distanceBand == band;
-                                  return Expanded(
-                                    child: EditorialPressable(
-                                      haptic: EditorialHaptic.selection,
-                                      selected: selected,
-                                      borderRadius: BorderRadius.circular(999),
-                                      onPressed: () =>
-                                          setState(() => _distanceBand = band),
-                                      child: AnimatedContainer(
-                                        duration: fastDuration,
-                                        curve: AppMotion.standardCurve,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 10,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: selected
-                                              ? AppColors.deepViolet
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          band.shortLabel,
-                                          textAlign: TextAlign.center,
-                                          style: AppTypography.mono(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: selected
-                                                ? AppColors.white
-                                                : AppColors.ink,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            _PreferenceSwitchRow(
-                              label:
-                                  'Mostrar personas más lejos si no hay más perfiles',
-                              value: _expandDistanceIfEmpty,
-                              onChanged: (value) => setState(
-                                () => _expandDistanceIfEmpty = value,
                               ),
                             ),
                             const _CardDivider(),
@@ -448,85 +381,6 @@ class _DiscoveryPreferencesSheetState
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      const _SectionLabel('Experiencia'),
-                      const SizedBox(height: AppSpacing.sm),
-                      _PreferencesCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _PreferenceSwitchRow(
-                              label: 'Vibración al deslizar',
-                              value: _hapticsEnabled,
-                              onChanged: (value) =>
-                                  setState(() => _hapticsEnabled = value),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Respuesta táctil suave al pasar, conectar o cambiar de foto.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontSize: 12.5,
-                                color: AppColors.ink.withValues(alpha: 0.62),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      const _SectionLabel('Modo prueba'),
-                      const SizedBox(height: AppSpacing.sm),
-                      _PreferencesCard(
-                        child: EditorialPressable(
-                          key: const ValueKey<String>(
-                            'preferences-test-onboarding',
-                          ),
-                          haptic: EditorialHaptic.selection,
-                          minSize: const Size(double.infinity, 48),
-                          onPressed: () {
-                            ref
-                                .read(onboardingControllerProvider.notifier)
-                                .reset();
-                            Navigator.of(context).pop();
-                            context.goNamed(AppRoutes.onboardingName);
-                          },
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Probar Onboarding completo',
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            color: AppColors.deepViolet,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Abrí el flujo de registro de 9 pasos desde el inicio.',
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            fontSize: 12.5,
-                                            color: AppColors.ink.withValues(
-                                              alpha: 0.62,
-                                            ),
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 20,
-                                color: AppColors.deepViolet,
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     ],

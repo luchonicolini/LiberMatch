@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,13 +51,8 @@ const List<String> _profileInterestOptions = [
   'Filosofía',
 ];
 
-const List<String> _profileAffinityOptions = [
-  'Liberal clásico',
-  'Libertario',
-  'Minarquista',
-  'Capitalista de libre mercado',
-  'Afín al ideario de la libertad',
-];
+/// Single source for the visible app version until `package_info` is wired.
+const String _appVersionLabel = 'LiberMatch · Versión 0.1.0 (build 1)';
 
 class _SheetScaffold extends StatelessWidget {
   const _SheetScaffold({
@@ -206,6 +202,21 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const _SessionNotice(
+            'Los cambios se aplican en esta sesión. La sincronización con tu '
+            'cuenta llega en la próxima actualización.',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _SectionLabel('Fotos (${profile.photoSlots.length}/6)'),
+          const SizedBox(height: AppSpacing.xs),
+          const ProfilePhotoGrid(uploadImmediately: true),
+          const SizedBox(height: AppSpacing.md),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: AppColors.ink.withValues(alpha: 0.08),
+          ),
+          const SizedBox(height: AppSpacing.md),
           _SectionLabel('Sobre mí'),
           TextField(
             controller: _bioController,
@@ -330,14 +341,23 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             width: double.infinity,
             height: 50,
             child: FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
+              key: const Key('profile_save_button'),
+              onPressed: () {
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                Navigator.of(context).pop();
+                messenger?.showSnackBar(
+                  const SnackBar(
+                    content: Text('Cambios aplicados en esta sesión.'),
+                  ),
+                );
+              },
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.deepViolet,
                 foregroundColor: AppColors.white,
                 shape: const StadiumBorder(),
               ),
               child: Text(
-                'Guardar cambios',
+                'Aplicar cambios',
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: AppColors.white,
                   fontWeight: FontWeight.w700,
@@ -351,145 +371,84 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
   }
 }
 
-/// Modal 3x2 photo grid editor (keeps minimum 1 photo).
-class EditPhotosSheet extends ConsumerWidget {
-  const EditPhotosSheet({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final hasSupabase = ref.watch(appConfigProvider).hasSupabaseConfig;
-
-    return _SheetScaffold(
-      title: 'Tus fotos',
-      subtitle: hasSupabase
-          ? 'Necesitás al menos 1 foto activa (máx. 6). Limpiamos metadatos EXIF/GPS automáticamente antes de guardar.'
-          : 'Necesitás al menos 1 foto activa. Podés sumar hasta 6 slots (modo local).',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ProfilePhotoGrid(uploadImmediately: true),
-          const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.deepViolet,
-                foregroundColor: AppColors.white,
-                shape: const StadiumBorder(),
-              ),
-              child: Text(
-                'Listo',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: AppColors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Privacy & visibility controls: pause profile, affinity consent, and distance.
+/// Privacy and security: data handling, safety guidance, and legal documents.
 class PrivacySettingsSheet extends ConsumerWidget {
   const PrivacySettingsSheet({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final profile = ref.watch(onboardingControllerProvider).profile;
-    final onboardingController = ref.read(
-      onboardingControllerProvider.notifier,
-    );
-    final discoveryState = ref.watch(discoveryControllerProvider);
-    final discoveryController = ref.read(discoveryControllerProvider.notifier);
-
     return _SheetScaffold(
-      title: 'Privacidad y visibilidad',
-      subtitle:
-          'Controlás qué datos mostrás y cuándo aparecer en Descubrimiento.',
+      title: 'Privacidad y seguridad',
+      subtitle: 'Qué compartimos, qué cuidamos y cómo actuar si algo pasa.',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SwitchCard(
-            title: 'Mostrar mi perfil en Descubrimiento',
-            subtitle:
-                'Si lo desactivás, pausás tu visibilidad sin perder tus matches.',
-            value: discoveryState.preferences.discoveryEnabled,
-            onChanged: (enabled) {
-              discoveryController.applyPreferences(
-                discoveryState.preferences.copyWith(discoveryEnabled: enabled),
-              );
-            },
+          const _InfoCard(
+            title: 'Qué muestra tu perfil',
+            body:
+                'Tu nombre, edad, zona amplia, presentación, intereses y fotos '
+                'aprobadas. Nunca mostramos tu fecha de nacimiento, tu ubicación '
+                'exacta ni tus preferencias de búsqueda.',
           ),
           const SizedBox(height: AppSpacing.sm),
-          _SwitchCard(
-            title: 'Mostrar mi género en el perfil',
-            subtitle: 'Podés ocultarlo cuando quieras.',
-            value: profile.showGenderOnProfile,
-            onChanged: onboardingController.toggleShowGenderOnProfile,
+          const _InfoCard(
+            title: 'Datos sensibles',
+            body:
+                'La afinidad política es opcional y requiere consentimiento '
+                'explícito. Los controles de visibilidad de género y afinidad se '
+                'habilitan cuando la verificación de privacidad esté activa en el '
+                'servidor.',
           ),
           const SizedBox(height: AppSpacing.sm),
-          _SwitchCard(
-            title: 'Mostrar afinidad política (opcional)',
-            subtitle:
-                'Dato sensible: si lo desactivás, se borra de tu perfil visible.',
-            value: profile.politicalAffinityConsent,
-            onChanged: onboardingController.setPoliticalAffinityConsent,
+          const _InfoCard(
+            title: 'Bloqueos y reportes',
+            body:
+                'Podés bloquear o reportar desde cualquier perfil o conversación '
+                'activa en todo momento.',
           ),
-          if (profile.politicalAffinityConsent) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: _profileAffinityOptions
-                  .map(
-                    (label) => _SelectChip(
-                      label: label,
-                      selected: profile.politicalAffinityLabel == label,
-                      onTap: () =>
-                          onboardingController.selectPoliticalAffinity(label),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ],
+          const SizedBox(height: AppSpacing.sm),
+          const _InfoCard(
+            title: 'Consejos de cuidado',
+            body:
+                'No compartas teléfono, dirección exacta ni datos financieros '
+                'antes de sentir confianza.',
+          ),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Distancia máxima',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: AppColors.ink,
-                ),
-              ),
-              Text(
-                profile.distanceBand.shortLabel,
-                style: AppTypography.mono(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.deepViolet,
-                ),
-              ),
-            ],
+          OutlinedButton(
+            key: const Key('security_open_csae_standards'),
+            onPressed: () => LegalDocumentSheet.show(
+              context,
+              LegalDocumentType.childSafetyStandards,
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              shape: const StadiumBorder(),
+            ),
+            child: const Text('Estándares de seguridad (+18 y CSAE)'),
           ),
-          Slider(
-            value: profile.distanceBand.index.toDouble(),
-            min: 0,
-            max: (DistanceBand.values.length - 1).toDouble(),
-            divisions: DistanceBand.values.length - 1,
-            activeColor: AppColors.deepViolet,
-            onChanged: (value) {
-              onboardingController.updateDistanceBand(
-                DistanceBand.values[value.round()],
-              );
-            },
+          const SizedBox(height: AppSpacing.xs),
+          OutlinedButton(
+            key: const Key('security_open_privacy_policy'),
+            onPressed: () => LegalDocumentSheet.show(
+              context,
+              LegalDocumentType.privacyPolicy,
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              shape: const StadiumBorder(),
+            ),
+            child: const Text('Política de privacidad (Ley 25.326)'),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          OutlinedButton(
+            key: const Key('security_open_terms'),
+            onPressed: () =>
+                LegalDocumentSheet.show(context, LegalDocumentType.termsOfUse),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              shape: const StadiumBorder(),
+            ),
+            child: const Text('Términos de uso'),
           ),
         ],
       ),
@@ -515,9 +474,9 @@ class _AccountAccessSheetState extends ConsumerState<AccountAccessSheet> {
     final hasSupabase = ref.watch(appConfigProvider).hasSupabaseConfig;
 
     return _SheetScaffold(
-      title: 'Datos de acceso',
+      title: 'Cuenta y sesión',
       subtitle: hasSupabase
-          ? 'Administrá tu sesión, estado +18 y eliminación definitiva de cuenta.'
+          ? 'Administrá tu sesión, tu mayoría de edad y la eliminación de tu cuenta.'
           : 'Estado local de tu cuenta (modo vista previa sin servidor).',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -655,79 +614,9 @@ class _AccountAccessSheetState extends ConsumerState<AccountAccessSheet> {
   }
 }
 
-/// Community safety guidelines, legal documents, and report/block guidance.
-class SecurityCenterSheet extends StatelessWidget {
-  const SecurityCenterSheet({super.key});
+/// App settings: haptics, version, and (only in non-release non-production
+/// builds) the Onboarding test shortcut.
 
-  @override
-  Widget build(BuildContext context) {
-    return _SheetScaffold(
-      title: 'Seguridad y normas',
-      subtitle: 'Cuidamos el respeto y el consentimiento en toda la comunidad.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _InfoCard(
-            title: 'Bloqueos y reportes',
-            body:
-                'Podés bloquear o reportar desde cualquier perfil o conversación activa en todo momento.',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          const _InfoCard(
-            title: 'Consejos de cuidado',
-            body:
-                'No compartas teléfono, dirección exacta ni datos financieros antes de sentir confianza.',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          const _InfoCard(
-            title: 'Ubicación aproximada y fotos sin EXIF',
-            body:
-                'Mostramos zonas generales y bandas de distancia; nunca tu ubicación exacta, y eliminamos metadatos GPS de tus fotos.',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          OutlinedButton(
-            key: const Key('security_open_csae_standards'),
-            onPressed: () => LegalDocumentSheet.show(
-              context,
-              LegalDocumentType.childSafetyStandards,
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-              shape: const StadiumBorder(),
-            ),
-            child: const Text('Estándares de seguridad (+18 y CSAE)'),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          OutlinedButton(
-            key: const Key('security_open_privacy_policy'),
-            onPressed: () => LegalDocumentSheet.show(
-              context,
-              LegalDocumentType.privacyPolicy,
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-              shape: const StadiumBorder(),
-            ),
-            child: const Text('Política de privacidad (Ley 25.326)'),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          OutlinedButton(
-            key: const Key('security_open_terms'),
-            onPressed: () =>
-                LegalDocumentSheet.show(context, LegalDocumentType.termsOfUse),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-              shape: const StadiumBorder(),
-            ),
-            child: const Text('Términos de uso'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// App settings including notification toggles and (in non-production) Onboarding test mode.
 class SettingsSheet extends ConsumerStatefulWidget {
   const SettingsSheet({super.key});
 
@@ -736,36 +625,41 @@ class SettingsSheet extends ConsumerStatefulWidget {
 }
 
 class _SettingsSheetState extends ConsumerState<SettingsSheet> {
-  bool _matchNotifications = true;
-  bool _messageNotifications = true;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isProduction = ref.watch(appConfigProvider).isProduction;
+    final showDevTools = !kReleaseMode && !isProduction;
+    final hapticsEnabled = ref.watch(
+      discoveryControllerProvider.select(
+        (state) => state.preferences.hapticsEnabled,
+      ),
+    );
 
     return _SheetScaffold(
       title: 'Ajustes',
       subtitle: isProduction
-          ? 'Preferencias generales de notificaciones y cuenta.'
+          ? 'Preferencias generales de la app.'
           : 'Preferencias generales y herramientas de prueba.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SwitchCard(
-            title: 'Avisos de nuevos matches',
-            subtitle: 'Notificaciones cuando hay interés mutuo.',
-            value: _matchNotifications,
-            onChanged: (v) => setState(() => _matchNotifications = v),
+            title: 'Vibración al deslizar',
+            subtitle:
+                'Respuesta táctil al deslizar perfiles. Se reinicia al cerrar la app.',
+            value: hapticsEnabled,
+            onChanged: (enabled) {
+              final controller = ref.read(discoveryControllerProvider.notifier);
+              final preferences = ref
+                  .read(discoveryControllerProvider)
+                  .preferences;
+              controller.applyPreferences(
+                preferences.copyWith(hapticsEnabled: enabled),
+              );
+            },
           ),
-          const SizedBox(height: AppSpacing.sm),
-          _SwitchCard(
-            title: 'Avisos de mensajes',
-            subtitle: 'Alertas cuando te escriben en un chat activo.',
-            value: _messageNotifications,
-            onChanged: (v) => setState(() => _messageNotifications = v),
-          ),
-          if (!isProduction) ...[
+          if (showDevTools) ...[
             const SizedBox(height: AppSpacing.lg),
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -820,7 +714,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
           const SizedBox(height: AppSpacing.lg),
           Center(
             child: Text(
-              'LiberMatch · Versión 0.1.0 (build 1)',
+              _appVersionLabel,
               style: AppTypography.mono(
                 fontSize: 12,
                 color: AppColors.ink.withValues(alpha: 0.48),
@@ -847,6 +741,32 @@ class _SectionLabel extends StatelessWidget {
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
           color: AppColors.ink,
           fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// Honest, non-blocking disclosure for edits that only live in this session.
+class _SessionNotice extends StatelessWidget {
+  const _SessionNotice(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.sm + 2),
+      decoration: BoxDecoration(
+        color: AppColors.lavender.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          fontSize: 12.5,
+          color: AppColors.ink.withValues(alpha: 0.78),
         ),
       ),
     );
