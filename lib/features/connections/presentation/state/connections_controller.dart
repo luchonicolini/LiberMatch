@@ -1,6 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/logging/app_logger.dart';
 import '../../../discovery/domain/entities/discovery_profile.dart';
+import '../../data/supabase_connections_repository.dart';
 import '../../domain/entities/connection_match.dart';
 
 final connectionsControllerProvider =
@@ -8,11 +13,28 @@ final connectionsControllerProvider =
       ConnectionsController.new,
     );
 
-/// In-memory demo store for mutual matches and conversations until backend
-/// persistence and RLS are connected.
+/// Manages mutual matches and conversations, backed by Supabase + Realtime
+/// when configured or an in-memory demo store for local UI preview/tests.
 class ConnectionsController extends Notifier<List<ConnectionMatch>> {
+  RealtimeChannel? _messagesChannel;
+
   @override
   List<ConnectionMatch> build() {
+    final supabaseRepo = ref.watch(supabaseConnectionsRepositoryProvider);
+    _messagesChannel?.unsubscribe();
+    _messagesChannel = null;
+
+    if (supabaseRepo != null) {
+      _messagesChannel = supabaseRepo.subscribeToMessages(() {
+        unawaited(refresh());
+      });
+      ref.onDispose(() {
+        _messagesChannel?.unsubscribe();
+      });
+      unawaited(refresh());
+      return const [];
+    }
+
     return const [
       ConnectionMatch(
         id: 'match-sofia',
@@ -61,6 +83,21 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
     ];
   }
 
+  Future<void> refresh() async {
+    final supabaseRepo = ref.read(supabaseConnectionsRepositoryProvider);
+    if (supabaseRepo == null) return;
+
+    try {
+      state = await supabaseRepo.fetchMatches();
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to load matches from Supabase',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   /// Registers a mutual match from Discovery if not already present.
   ConnectionMatch addMatchFromProfile(DiscoveryProfile profile) {
     final existingIndex = state.indexWhere((m) => m.profile.id == profile.id);
@@ -104,6 +141,22 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
         else
           match,
     ];
+
+    final supabaseRepo = ref.read(supabaseConnectionsRepositoryProvider);
+    if (supabaseRepo != null) {
+      unawaited(
+        supabaseRepo.sendMessage(matchId: matchId, text: text).catchError((
+          Object error,
+          StackTrace stackTrace,
+        ) {
+          AppLogger.error(
+            'Failed to send message to Supabase',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }),
+      );
+    }
   }
 
   void markAsRead(String matchId) {
@@ -114,9 +167,41 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
         else
           match,
     ];
+
+    final supabaseRepo = ref.read(supabaseConnectionsRepositoryProvider);
+    if (supabaseRepo != null) {
+      unawaited(
+        supabaseRepo.markAsRead(matchId).catchError((
+          Object error,
+          StackTrace stackTrace,
+        ) {
+          AppLogger.error(
+            'Failed to mark messages read on Supabase',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }),
+      );
+    }
   }
 
   void removeConnection(String matchId) {
     state = state.where((m) => m.id != matchId).toList(growable: false);
+
+    final supabaseRepo = ref.read(supabaseConnectionsRepositoryProvider);
+    if (supabaseRepo != null) {
+      unawaited(
+        supabaseRepo.removeConnection(matchId).catchError((
+          Object error,
+          StackTrace stackTrace,
+        ) {
+          AppLogger.error(
+            'Failed to remove connection on Supabase',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }),
+      );
+    }
   }
 }

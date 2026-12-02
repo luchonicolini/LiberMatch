@@ -217,8 +217,8 @@ class _ConnectMarkPainter extends CustomPainter {
   }
 }
 
-/// Warm editorial portrait backdrop rendered locally until real Storage media
-/// is connected.
+/// Warm editorial portrait backdrop supporting local memory bytes, short-lived
+/// Supabase Storage signed URLs, local assets, and a vector fallback.
 class EditorialPortraitBackdrop extends StatelessWidget {
   const EditorialPortraitBackdrop({required this.photo, super.key});
 
@@ -240,6 +240,38 @@ class EditorialPortraitBackdrop extends StatelessWidget {
         ),
       ),
     );
+
+    final memoryBytes = photo.memoryBytes;
+    if (memoryBytes != null && memoryBytes.isNotEmpty) {
+      return Semantics(
+        image: true,
+        label: photo.semanticLabel,
+        child: Image.memory(
+          memoryBytes,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          errorBuilder: (context, error, stackTrace) => fallback,
+        ),
+      );
+    }
+
+    final networkUrl = photo.networkUrl;
+    if (networkUrl != null && networkUrl.isNotEmpty) {
+      return Semantics(
+        image: true,
+        label: photo.semanticLabel,
+        child: Image.network(
+          networkUrl,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          loadingBuilder: (context, child, loadingProgress) {
+            if (loadingProgress == null) return child;
+            return fallback;
+          },
+          errorBuilder: (context, error, stackTrace) => fallback,
+        ),
+      );
+    }
 
     final assetPath = photo.assetPath;
     if (assetPath == null) {

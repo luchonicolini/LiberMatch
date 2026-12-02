@@ -124,6 +124,7 @@ void main() {
       find.byKey(const Key('login_password')),
       'secreto123',
     );
+    await tester.ensureVisible(find.byKey(const Key('login_submit')));
     await tester.tap(find.byKey(const Key('login_submit')));
     await tester.pump();
 
@@ -134,6 +135,40 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('Ingresar'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('login_submit')),
+        matching: find.text('Ingresar'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('invokes onGoogleSignIn and supports 200% text scaling', (
+    tester,
+  ) async {
+    var googleTapped = false;
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: LoginPage(
+            onGoogleSignIn: () async {
+              googleTapped = true;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const Key('login_google_button')));
+    await tester.tap(find.byKey(const Key('login_google_button')));
+    await tester.pumpAndSettle();
+
+    expect(googleTapped, isTrue);
   });
 }

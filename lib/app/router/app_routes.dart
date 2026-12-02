@@ -3,7 +3,9 @@
 /// The four destinations are conceptually approved. Their final UX, nesting and
 /// deep links are still pending.
 abstract final class AppRoutes {
+  static const welcome = '/welcome';
   static const login = '/login';
+  static const register = '/register';
   static const ageGate = '/age-gate';
   static const onboarding = '/onboarding';
   static const discovery = '/discovery';
@@ -11,7 +13,9 @@ abstract final class AppRoutes {
   static const messaging = '/messaging';
   static const profile = '/profile';
 
+  static const welcomeName = 'welcome';
   static const loginName = 'login';
+  static const registerName = 'register';
   static const ageGateName = 'ageGate';
   static const onboardingName = 'onboarding';
   static const discoveryName = 'discovery';

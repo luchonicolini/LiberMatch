@@ -30,7 +30,9 @@ enum DistanceBand {
   final int maxKm;
 }
 
-/// Visual representation of a profile photo in the local foundation/UI phase.
+/// Visual representation of a profile photo across Discovery, Connections,
+/// and profile previews. Supports in-memory previews, short-lived signed URLs,
+/// bundled editorial assets, and the fallback silhouette backdrop.
 @immutable
 class DiscoveryPhoto {
   const DiscoveryPhoto({
@@ -39,6 +41,8 @@ class DiscoveryPhoto {
     required this.toneHexTop,
     required this.toneHexBottom,
     this.assetPath,
+    this.networkUrl,
+    this.memoryBytes,
   });
 
   final String id;
@@ -46,6 +50,8 @@ class DiscoveryPhoto {
   final int toneHexTop;
   final int toneHexBottom;
   final String? assetPath;
+  final String? networkUrl;
+  final Uint8List? memoryBytes;
 }
 
 /// Public profile shown in the Discovery experience.

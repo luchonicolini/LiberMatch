@@ -1,43 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
+import '../../discovery/presentation/state/discovery_controller.dart';
+import '../../discovery/presentation/widgets/discovery_preferences_sheet.dart';
+import '../../onboarding/domain/entities/onboarding_profile.dart';
+import '../../onboarding/presentation/state/onboarding_controller.dart';
+import 'widgets/profile_edit_sheets.dart';
+import 'widgets/profile_preview_sheet.dart';
 
 /// My Space destination (MSP-01) from `docs/UX_ONBOARDING_PROFILE.md`.
 ///
 /// This screen is the body of the existing `/profile` branch. It does not own
 /// the bottom navigation: [AppShell] provides it.
-///
-/// Profile data is placeholder until the profile domain model and backend are
-/// defined. Destinations that are not specified yet are reported through
-/// [onSectionSelected] or a "pending" message instead of navigating to
-/// invented screens.
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key, this.onSectionSelected});
 
-  /// Called with the selected section label.
-  ///
-  /// When null, the screen reports that the destination is pending.
+  /// Called with the selected section label when provided (e.g. in tests).
   final ValueChanged<String>? onSectionSelected;
 
-  static const _sections = <_SpaceSection>[
+  static List<_SpaceSection> _buildSections(int photoCount) => <_SpaceSection>[
     _SpaceSection(
       title: 'Tu perfil',
       items: [
-        _SpaceItem('Ver mi perfil', icon: Icons.person_outline_rounded),
-        _SpaceItem('Editar perfil', icon: Icons.edit_outlined),
-        _SpaceItem('Fotos', icon: Icons.photo_library_outlined, meta: '4'),
+        const _SpaceItem('Ver mi perfil', icon: Icons.person_outline_rounded),
+        const _SpaceItem('Editar perfil', icon: Icons.edit_outlined),
+        _SpaceItem(
+          'Fotos',
+          icon: Icons.photo_library_outlined,
+          meta: '$photoCount',
+        ),
       ],
     ),
-    _SpaceSection(
+    const _SpaceSection(
       title: 'Preferencias',
       items: [
         _SpaceItem('Quién quiero conocer', icon: Icons.tune_rounded),
         _SpaceItem('Privacidad y visibilidad', icon: Icons.visibility_outlined),
       ],
     ),
-    _SpaceSection(
+    const _SpaceSection(
       title: 'Cuenta',
       items: [
         _SpaceItem('Datos de acceso', icon: Icons.key_outlined),
@@ -48,7 +53,13 @@ class ProfilePage extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(onboardingControllerProvider).profile;
+    final discoveryEnabled = ref.watch(
+      discoveryControllerProvider.select((s) => s.preferences.discoveryEnabled),
+    );
+    final sections = _buildSections(profile.photoLabels.length);
+
     return Scaffold(
       backgroundColor: AppColors.warmPaper,
       body: SafeArea(
@@ -61,17 +72,28 @@ class ProfilePage extends StatelessWidget {
             AppSpacing.xl,
           ),
           children: [
-            _buildHeader(context),
+            _buildHeader(context, ref),
             const SizedBox(height: AppSpacing.md),
-            _buildIdentityCard(context),
-            for (final section in _sections) _buildSection(context, section),
+            _buildIdentityCard(context, ref, profile, discoveryEnabled),
+            for (final section in sections)
+              _buildSection(context, ref, section),
+            const SizedBox(height: AppSpacing.lg),
+            Center(
+              child: Text(
+                'LiberMatch · v0.1.0 (1)',
+                style: AppTypography.mono(
+                  fontSize: 12,
+                  color: AppColors.ink.withValues(alpha: 0.48),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
     return Row(
@@ -91,7 +113,7 @@ class ProfilePage extends StatelessWidget {
           haptic: EditorialHaptic.selection,
           borderRadius: BorderRadius.circular(999),
           minSize: const Size(48, 48),
-          onPressed: () => _handleAction(context, 'Ajustes'),
+          onPressed: () => _handleAction(context, ref, 'Ajustes'),
           child: Container(
             width: 44,
             height: 44,
@@ -111,8 +133,25 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildIdentityCard(BuildContext context) {
+  Widget _buildIdentityCard(
+    BuildContext context,
+    WidgetRef ref,
+    OnboardingProfile profile,
+    bool discoveryEnabled,
+  ) {
     final theme = Theme.of(context);
+    final hasCustomName = profile.name.trim().isNotEmpty;
+    final displayName = hasCustomName ? profile.name.trim() : 'Valentina';
+    final displayAge = _calculateAge(profile.birthDate) ?? 29;
+    final displayCity = hasCustomName && profile.city.trim().isNotEmpty
+        ? profile.city
+        : 'Palermo, CABA';
+    final statusLabel = !discoveryEnabled
+        ? 'Perfil pausado'
+        : 'Perfil completo';
+    final statusColor = !discoveryEnabled
+        ? AppColors.passCoral
+        : AppColors.deepViolet;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -130,7 +169,7 @@ class ProfilePage extends StatelessWidget {
               Semantics(
                 container: true,
                 image: true,
-                label: 'Retrato de perfil de Valentina',
+                label: 'Retrato de perfil de $displayName',
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: Container(
@@ -141,13 +180,7 @@ class ProfilePage extends StatelessWidget {
                         color: AppColors.ink.withValues(alpha: 0.08),
                       ),
                     ),
-                    child: const CustomPaint(
-                      painter: _PortraitPainter(
-                        start: AppColors.terracotta,
-                        end: AppColors.lavender,
-                        figure: AppColors.deepViolet,
-                      ),
-                    ),
+                    child: _buildPrimaryPortrait(profile),
                   ),
                 ),
               ),
@@ -157,7 +190,7 @@ class ProfilePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Valentina, 29',
+                      '$displayName, $displayAge',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(
@@ -167,7 +200,7 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Palermo, CABA',
+                      displayCity,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: AppColors.ink.withValues(alpha: 0.65),
                       ),
@@ -191,15 +224,15 @@ class ProfilePage extends StatelessWidget {
                           Container(
                             width: 7,
                             height: 7,
-                            decoration: const BoxDecoration(
-                              color: AppColors.deepViolet,
+                            decoration: BoxDecoration(
+                              color: statusColor,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Perfil completo',
+                              statusLabel,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: AppColors.ink,
@@ -221,7 +254,8 @@ class ProfilePage extends StatelessWidget {
             haptic: EditorialHaptic.medium,
             borderRadius: BorderRadius.circular(999),
             minSize: const Size(double.infinity, 48),
-            onPressed: () => _handleAction(context, 'Vista previa del perfil'),
+            onPressed: () =>
+                _handleAction(context, ref, 'Vista previa del perfil'),
             child: Container(
               height: 48,
               decoration: BoxDecoration(
@@ -253,7 +287,41 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildSection(BuildContext context, _SpaceSection section) {
+  Widget _buildPrimaryPortrait(OnboardingProfile profile) {
+    const fallback = CustomPaint(
+      painter: _PortraitPainter(
+        start: AppColors.terracotta,
+        end: AppColors.lavender,
+        figure: AppColors.deepViolet,
+      ),
+    );
+
+    if (profile.photoSlots.isEmpty) return fallback;
+    final primary = profile.photoSlots.first;
+    if (primary.bytes != null && primary.bytes!.isNotEmpty) {
+      return Image.memory(
+        primary.bytes!,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (_, _, _) => fallback,
+      );
+    }
+    if (primary.signedUrl != null && primary.signedUrl!.isNotEmpty) {
+      return Image.network(
+        primary.signedUrl!,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (_, _, _) => fallback,
+      );
+    }
+    return fallback;
+  }
+
+  Widget _buildSection(
+    BuildContext context,
+    WidgetRef ref,
+    _SpaceSection section,
+  ) {
     final theme = Theme.of(context);
 
     return Column(
@@ -282,7 +350,7 @@ class ProfilePage extends StatelessWidget {
           child: Column(
             children: [
               for (var i = 0; i < section.items.length; i++) ...[
-                _buildRow(context, section.items[i]),
+                _buildRow(context, ref, section.items[i]),
                 if (i < section.items.length - 1)
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -302,7 +370,7 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(BuildContext context, _SpaceItem item) {
+  Widget _buildRow(BuildContext context, WidgetRef ref, _SpaceItem item) {
     final theme = Theme.of(context);
 
     return EditorialPressable(
@@ -310,7 +378,7 @@ class ProfilePage extends StatelessWidget {
       haptic: EditorialHaptic.selection,
       borderRadius: BorderRadius.circular(16),
       minSize: const Size(double.infinity, 54),
-      onPressed: () => _handleAction(context, item.label),
+      onPressed: () => _handleAction(context, ref, item.label),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
@@ -365,16 +433,64 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  void _handleAction(BuildContext context, String label) {
+  void _handleAction(BuildContext context, WidgetRef ref, String label) {
     final onSectionSelected = this.onSectionSelected;
     if (onSectionSelected != null) {
       onSectionSelected(label);
       return;
     }
 
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text('$label: pantalla pendiente de definición.')),
+    switch (label) {
+      case 'Ver mi perfil':
+      case 'Vista previa del perfil':
+        final profile = ref.read(onboardingControllerProvider).profile;
+        _openSheet(context, ProfilePreviewSheet(profile: profile));
+      case 'Editar perfil':
+        _openSheet(context, const EditProfileSheet());
+      case 'Fotos':
+        _openSheet(context, const EditPhotosSheet());
+      case 'Quién quiero conocer':
+        final discoveryState = ref.read(discoveryControllerProvider);
+        final discoveryController = ref.read(
+          discoveryControllerProvider.notifier,
+        );
+        _openSheet(
+          context,
+          DiscoveryPreferencesSheet(
+            initialPreferences: discoveryState.preferences,
+            onApply: discoveryController.applyPreferences,
+            onReset: discoveryController.resetPreferences,
+          ),
+        );
+      case 'Privacidad y visibilidad':
+        _openSheet(context, const PrivacySettingsSheet());
+      case 'Datos de acceso':
+        _openSheet(context, const AccountAccessSheet());
+      case 'Seguridad':
+        _openSheet(context, const SecurityCenterSheet());
+      case 'Ajustes':
+        _openSheet(context, const SettingsSheet());
+    }
+  }
+
+  void _openSheet(BuildContext context, Widget child) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => child,
     );
+  }
+
+  int? _calculateAge(DateTime? birthDate) {
+    if (birthDate == null) return null;
+    final now = DateTime.now();
+    var age = now.year - birthDate.year;
+    final hadBirthday =
+        now.month > birthDate.month ||
+        (now.month == birthDate.month && now.day >= birthDate.day);
+    if (!hadBirthday) age--;
+    return age;
   }
 }
 

@@ -1,32 +1,36 @@
 import 'package:flutter/material.dart';
 
-/// Login screen (ACC-04) defined in `docs/UX_ONBOARDING_PROFILE.md`.
-///
-/// Presentation only: authentication, recovery and navigation are injected as
-/// callbacks so the UI does not depend on a backend or session model that is
-/// still an open product decision (Q-01).
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../shared/widgets/editorial_pressable.dart';
+import 'widgets/auth_editorial_widgets.dart';
+
+/// Editorial login screen (ACC-04) with deep-violet split header and rounded
+/// warm-paper form sheet, supporting email/password and Google Sign-In.
 class LoginPage extends StatefulWidget {
   const LoginPage({
     super.key,
     this.onSubmit,
+    this.onGoogleSignIn,
     this.onForgotPassword,
     this.onCreateAccount,
     this.onBack,
     this.showPrototypeNote = false,
   });
 
-  /// Called with the trimmed email and the raw password after local validation.
-  ///
-  /// When null, the screen reports that authentication is not connected yet.
+  /// Called with the trimmed email and raw password after local validation.
   final Future<void> Function(String email, String password)? onSubmit;
 
-  /// Opens the account recovery flow (ACC-05).
+  /// Called when the user chooses Google Sign-In.
+  final Future<void> Function()? onGoogleSignIn;
+
+  /// Opens account recovery (ACC-05).
   final VoidCallback? onForgotPassword;
 
   /// Opens account creation (ACC-02).
   final VoidCallback? onCreateAccount;
 
-  /// Returns to the previous screen. Defaults to [Navigator.maybePop].
+  /// Returns to the previous screen when available.
   final VoidCallback? onBack;
 
   /// Development-only note. Hidden in product builds.
@@ -47,6 +51,9 @@ class _LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
   bool _autovalidate = false;
   bool _submitting = false;
+  bool _googleSubmitting = false;
+
+  bool get _busy => _submitting || _googleSubmitting;
 
   @override
   void dispose() {
@@ -76,18 +83,9 @@ class _LoginPageState extends State<LoginPage> {
 
   void _togglePasswordVisibility() {
     setState(() => _obscurePassword = !_obscurePassword);
-    if (!_submitting) {
+    if (!_busy) {
       _passwordFocus.requestFocus();
     }
-  }
-
-  void _handleBack() {
-    final onBack = widget.onBack;
-    if (onBack != null) {
-      onBack();
-      return;
-    }
-    Navigator.of(context).maybePop();
   }
 
   void _handleForgotPassword() {
@@ -96,7 +94,7 @@ class _LoginPageState extends State<LoginPage> {
       onForgotPassword();
       return;
     }
-    _showMessage('Recuperación de acceso: pantalla ACC-05 pendiente.');
+    _showMessage('Recuperación de acceso: disponible al conectar el backend.');
   }
 
   void _handleCreateAccount() {
@@ -105,19 +103,37 @@ class _LoginPageState extends State<LoginPage> {
       onCreateAccount();
       return;
     }
-    _showMessage('Creación de cuenta: pantalla ACC-02 pendiente.');
+    _showMessage('Creación de cuenta disponible al conectar el flujo.');
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    if (_busy) return;
+    setState(() => _googleSubmitting = true);
+
+    try {
+      final onGoogleSignIn = widget.onGoogleSignIn;
+      if (onGoogleSignIn == null) {
+        if (!mounted) return;
+        _showMessage('Google Auth: listo para conectar con Supabase.');
+        return;
+      }
+      await onGoogleSignIn();
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('No pudimos continuar con Google. Intentá de nuevo.');
+    } finally {
+      if (mounted) {
+        setState(() => _googleSubmitting = false);
+      }
+    }
   }
 
   Future<void> _submit() async {
-    if (_submitting) {
-      return;
-    }
+    if (_busy) return;
 
     setState(() => _autovalidate = true);
     final form = _formKey.currentState;
-    if (form == null || !form.validate()) {
-      return;
-    }
+    if (form == null || !form.validate()) return;
 
     FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
@@ -125,18 +141,14 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final onSubmit = widget.onSubmit;
       if (onSubmit == null) {
-        if (!mounted) {
-          return;
-        }
+        if (!mounted) return;
         _showMessage('Prototipo: la autenticación todavía no está conectada.');
         return;
       }
 
       await onSubmit(_emailController.text.trim(), _passwordController.text);
     } catch (_) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       _showMessage(
         'No pudimos ingresar. Revisá tu conexión e intentá de nuevo.',
       );
@@ -155,113 +167,89 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: colors.surface,
-      body: SafeArea(
+      backgroundColor: AppColors.warmPaper,
+      body: SingleChildScrollView(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
+            ColoredBox(
+              color: AppColors.deepViolet,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AuthSplitHeader(
+                    title: 'Ingresar',
+                    subtitle:
+                        'Volvé a conectar con tu comunidad y retomá tus conversaciones.',
+                    onBack: widget.onBack,
+                    trailingActionLabel: 'Crear cuenta',
+                    trailingActionKey: const Key('login_create_account'),
+                    onTrailingAction: _busy ? null : _handleCreateAccount,
+                  ),
+                  Container(
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      color: AppColors.warmPaper,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(32),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.xs,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildTopBar(context),
-                        const SizedBox(height: 26),
-                        _buildHeadline(context),
-                        const SizedBox(height: 30),
                         _buildForm(context),
+                        const SizedBox(height: AppSpacing.lg),
+                        const AuthSectionDivider(label: 'o'),
+                        const SizedBox(height: AppSpacing.lg),
+                        GoogleSignInButton(
+                          key: const Key('login_google_button'),
+                          loading: _googleSubmitting,
+                          onPressed: _busy ? null : _handleGoogleSignIn,
+                        ),
+                        if (widget.showPrototypeNote) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            'PROTOTIPO · SIN AUTENTICACIÓN REAL',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              letterSpacing: 1.4,
+                              color: AppColors.ink.withValues(alpha: 0.55),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 ),
               ),
             ),
-            _buildFooter(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildTopBar(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Row(
-      children: [
-        IconButton.outlined(
-          onPressed: _handleBack,
-          tooltip: 'Volver',
-          icon: const Icon(Icons.arrow_back, size: 18),
-          style: IconButton.styleFrom(
-            foregroundColor: colors.onSurface,
-            side: BorderSide(color: colors.outlineVariant),
-            minimumSize: const Size(44, 44),
-            shape: const CircleBorder(),
-          ),
-        ),
-        const Spacer(),
-        Text(
-          '02 — ACCESO',
-          style: theme.textTheme.labelSmall?.copyWith(
-            letterSpacing: 2,
-            fontWeight: FontWeight.w500,
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeadline(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              const TextSpan(text: 'Volvé a '),
-              TextSpan(
-                text: 'conectar',
-                style: const TextStyle(fontStyle: FontStyle.italic),
-              ),
-              const TextSpan(text: '.'),
-            ],
-          ),
-          style: theme.textTheme.displaySmall?.copyWith(
-            fontSize: 42,
-            height: 0.98,
-            letterSpacing: -0.8,
-            color: colors.onSurface,
-          ),
-        ),
-        const SizedBox(height: 16),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 300),
-          child: Text(
-            'Ingresá con tu correo para retomar tus conexiones y conversaciones.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.55,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildForm(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     return Form(
       key: _formKey,
@@ -272,41 +260,37 @@ class _LoginPageState extends State<LoginPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildFieldLabel(context, 'CORREO ELECTRÓNICO'),
-            const SizedBox(height: 8),
             TextFormField(
               key: const Key('login_email'),
               controller: _emailController,
-              enabled: !_submitting,
+              enabled: !_busy,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
               autocorrect: false,
               enableSuggestions: false,
               style: theme.textTheme.bodyLarge,
-              decoration: _inputDecoration(
+              decoration: authInputDecoration(
                 context,
-                hintText: 'nombre@correo.com',
+                hintText: 'Correo electrónico',
               ),
               validator: _validateEmail,
               onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
             ),
-            const SizedBox(height: 18),
-            _buildFieldLabel(context, 'CONTRASEÑA'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.md),
             TextFormField(
               key: const Key('login_password'),
               controller: _passwordController,
               focusNode: _passwordFocus,
-              enabled: !_submitting,
+              enabled: !_busy,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
               style: theme.textTheme.bodyLarge,
-              decoration: _inputDecoration(context, hintText: 'Tu contraseña')
+              decoration: authInputDecoration(context, hintText: 'Contraseña')
                   .copyWith(
                     suffixIcon: IconButton(
-                      onPressed: _submitting ? null : _togglePasswordVisibility,
+                      onPressed: _busy ? null : _togglePasswordVisibility,
                       tooltip: _obscurePassword
                           ? 'Mostrar contraseña'
                           : 'Ocultar contraseña',
@@ -316,7 +300,7 @@ class _LoginPageState extends State<LoginPage> {
                             : Icons.visibility_off_outlined,
                         size: 20,
                       ),
-                      color: colors.onSurfaceVariant,
+                      color: AppColors.ink.withValues(alpha: 0.6),
                     ),
                   ),
               validator: _validatePassword,
@@ -325,43 +309,39 @@ class _LoginPageState extends State<LoginPage> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: _submitting ? null : _handleForgotPassword,
+                onPressed: _busy ? null : _handleForgotPassword,
                 style: TextButton.styleFrom(
-                  foregroundColor: colors.primary,
+                  foregroundColor: AppColors.deepViolet,
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 4,
-                    vertical: 10,
-                  ),
-                  minimumSize: const Size(0, 44),
-                  textStyle: theme.textTheme.labelLarge?.copyWith(
-                    fontSize: 12.5,
+                    vertical: 8,
                   ),
                 ),
                 child: const Text('¿Olvidaste tu contraseña?'),
               ),
             ),
-            const SizedBox(height: 22),
-            SizedBox(
-              height: 54,
-              child: FilledButton(
-                key: const Key('login_submit'),
-                onPressed: _submitting ? null : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                  disabledBackgroundColor: colors.primary.withValues(
-                    alpha: 0.9,
-                  ),
-                  disabledForegroundColor: colors.onPrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  textStyle: theme.textTheme.labelLarge?.copyWith(
-                    fontSize: 14.5,
-                  ),
+            const SizedBox(height: AppSpacing.sm),
+            EditorialPressable(
+              key: const Key('login_submit'),
+              haptic: EditorialHaptic.medium,
+              borderRadius: BorderRadius.circular(999),
+              minSize: const Size(double.infinity, 54),
+              onPressed: _busy ? null : _submit,
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 54),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 12,
+                ),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.deepViolet,
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: _submitting
-                    ? Row(
+                    ? const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           SizedBox(
@@ -369,116 +349,31 @@ class _LoginPageState extends State<LoginPage> {
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: colors.onPrimary,
+                              color: AppColors.white,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          const Text('Ingresando…'),
+                          SizedBox(width: 10),
+                          Text(
+                            'Ingresando…',
+                            style: TextStyle(
+                              color: AppColors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ],
                       )
-                    : const Text('Ingresar'),
+                    : Text(
+                        'Ingresar',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: AppColors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildFooter(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                '¿No tenés cuenta?',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              TextButton(
-                onPressed: _submitting ? null : _handleCreateAccount,
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.onSurface,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
-                  ),
-                  minimumSize: const Size(0, 44),
-                  textStyle: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: const Text('Crear cuenta'),
-              ),
-            ],
-          ),
-          if (widget.showPrototypeNote)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'PROTOTIPO · SIN AUTENTICACIÓN REAL',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 1.4,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFieldLabel(BuildContext context, String text) {
-    final theme = Theme.of(context);
-
-    return Text(
-      text,
-      style: theme.textTheme.labelSmall?.copyWith(
-        letterSpacing: 1.6,
-        fontWeight: FontWeight.w500,
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration(
-    BuildContext context, {
-    required String hintText,
-  }) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: theme.textTheme.bodyLarge?.copyWith(
-        color: colors.onSurfaceVariant,
-      ),
-      filled: true,
-      fillColor: colors.surfaceContainerLowest,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      border: _inputBorder(colors.outline),
-      enabledBorder: _inputBorder(colors.outline),
-      focusedBorder: _inputBorder(colors.primary, width: 1.5),
-      errorBorder: _inputBorder(colors.error),
-      focusedErrorBorder: _inputBorder(colors.error, width: 1.5),
-      errorMaxLines: 2,
-      errorStyle: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-    );
-  }
-
-  OutlineInputBorder _inputBorder(Color color, {double width = 1}) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(2),
-      borderSide: BorderSide(color: color, width: width),
     );
   }
 }

@@ -28,5 +28,23 @@ void main() {
         throwsA(isA<ConfigurationException>()),
       );
     });
+
+    test('detects Supabase and Google Sign-In configuration from values', () {
+      final empty = AppConfig.fromValues(appEnv: 'development');
+      expect(empty.hasSupabaseConfig, isFalse);
+      expect(empty.hasGoogleSignInConfig, isFalse);
+
+      final configured = AppConfig.fromValues(
+        appEnv: 'development',
+        supabaseUrl: ' https://example.supabase.co ',
+        supabaseAnonKey: ' sb_publishable_test ',
+        googleWebClientId: ' 12345.apps.googleusercontent.com ',
+      );
+      expect(configured.hasSupabaseConfig, isTrue);
+      expect(configured.hasGoogleSignInConfig, isTrue);
+      expect(configured.supabaseUrl, 'https://example.supabase.co');
+      expect(configured.supabaseAnonKey, 'sb_publishable_test');
+      expect(configured.googleWebClientId, '12345.apps.googleusercontent.com');
+    });
   });
 }

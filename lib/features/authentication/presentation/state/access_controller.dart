@@ -1,14 +1,73 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../data/auth_repository.dart';
 import '../../domain/access_state.dart';
 
-/// Manages the client-side access and 18+ eligibility gate state.
+/// Manages the client-side access, 18+ eligibility, and onboarding gate state.
 ///
-/// Defaults to [AccessState.unauthenticated] so protected community routes
-/// cannot be opened without passing through authentication and age control.
+/// When [authRepositoryProvider] is configured (`SUPABASE_URL` +
+/// `SUPABASE_ANON_KEY`), authenticates against Supabase Auth and hydrates
+/// eligibility from `public.profiles`. Otherwise operates in local preview mode.
 class AccessController extends Notifier<AccessState> {
+  StreamSubscription<AuthChangeEvent>? _authSubscription;
+
   @override
-  AccessState build() => const AccessState.unauthenticated();
+  AccessState build() {
+    final repo = ref.watch(authRepositoryProvider);
+    _authSubscription?.cancel();
+
+    if (repo != null) {
+      _authSubscription = repo.authEvents.listen((event) {
+        if (event == AuthChangeEvent.signedOut) {
+          state = const AccessState.unauthenticated();
+        } else if (event == AuthChangeEvent.signedIn ||
+            event == AuthChangeEvent.initialSession) {
+          unawaited(hydrateFromBackend());
+        }
+      });
+      ref.onDispose(() => _authSubscription?.cancel());
+      unawaited(hydrateFromBackend());
+      return repo.currentSessionAccessState();
+    }
+
+    return const AccessState.unauthenticated();
+  }
+
+  Future<void> hydrateFromBackend() async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) return;
+    state = await repo.fetchCurrentUserAccessState();
+  }
+
+  Future<void> signInWithEmail(String email, String password) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) {
+      signInLocally();
+      return;
+    }
+    state = await repo.signInWithEmail(email, password);
+  }
+
+  Future<void> signUpWithEmail(String email, String password) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) {
+      signInLocally();
+      return;
+    }
+    state = await repo.signUpWithEmail(email, password);
+  }
+
+  Future<void> signInWithGoogle() async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) {
+      signInLocally();
+      return;
+    }
+    state = await repo.signInWithGoogle();
+  }
 
   /// Marks the local session as authenticated, keeping age verification false
   /// until the 18+ gate is passed.
@@ -33,8 +92,22 @@ class AccessController extends Notifier<AccessState> {
     state = state.copyWith(isOnboardingComplete: true);
   }
 
+  /// Permanently deletes the authenticated account and associated server data
+  /// when Supabase is configured, then clears local state.
+  Future<void> deleteAccount() async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo != null) {
+      await repo.deleteAccount();
+    }
+    state = const AccessState.unauthenticated();
+  }
+
   /// Clears session and eligibility state.
-  void signOut() {
+  Future<void> signOut() async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo != null) {
+      await repo.signOut();
+    }
     state = const AccessState.unauthenticated();
   }
 }

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/logging/app_logger.dart';
 import '../../../connections/domain/entities/connection_match.dart';
 import '../../../connections/presentation/state/connections_controller.dart';
 import '../../data/repositories/mock_discovery_repository.dart';
+import '../../data/repositories/supabase_discovery_repository.dart';
 import '../../domain/entities/discovery_preferences.dart';
 import '../../domain/entities/discovery_profile.dart';
 
@@ -79,6 +83,17 @@ class DiscoveryController extends Notifier<DiscoveryState> {
   @override
   DiscoveryState build() {
     final defaults = DiscoveryPreferences.defaults();
+    final supabaseRepo = ref.watch(supabaseDiscoveryRepositoryProvider);
+    if (supabaseRepo != null) {
+      unawaited(refreshFromBackend(defaults));
+      return DiscoveryState(
+        profiles: const [],
+        currentIndex: 0,
+        currentPhotoIndex: 0,
+        preferences: defaults,
+      );
+    }
+
     final repository = ref.watch(discoveryRepositoryProvider);
     final profiles = repository.fetchProfiles(defaults);
 
@@ -88,6 +103,28 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       currentPhotoIndex: 0,
       preferences: defaults,
     );
+  }
+
+  Future<void> refreshFromBackend([DiscoveryPreferences? prefs]) async {
+    final supabaseRepo = ref.read(supabaseDiscoveryRepositoryProvider);
+    if (supabaseRepo == null) return;
+
+    final targetPrefs = prefs ?? state.preferences;
+    try {
+      final profiles = await supabaseRepo.fetchProfiles(targetPrefs);
+      state = DiscoveryState(
+        profiles: profiles,
+        currentIndex: 0,
+        currentPhotoIndex: 0,
+        preferences: targetPrefs,
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to load Discovery profiles from Supabase',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   void passCurrent() => _advance(DiscoveryDecisionType.pass);
@@ -108,6 +145,18 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     final profile = state.currentProfile;
     if (profile == null) return;
 
+    final supabaseRepo = ref.read(supabaseDiscoveryRepositoryProvider);
+    if (supabaseRepo != null) {
+      unawaited(_recordSwipeOnBackend(supabaseRepo, profile, decision));
+      state = state.copyWith(
+        currentIndex: state.currentIndex + 1,
+        currentPhotoIndex: 0,
+        lastDecision: decision,
+        lastProfileName: profile.name,
+      );
+      return;
+    }
+
     ConnectionMatch? matched;
     if (decision == DiscoveryDecisionType.connect && profile.isDemoMatch) {
       matched = ref
@@ -122,6 +171,35 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       lastProfileName: profile.name,
       pendingMatch: matched,
     );
+  }
+
+  Future<void> _recordSwipeOnBackend(
+    SupabaseDiscoveryRepository repo,
+    DiscoveryProfile profile,
+    DiscoveryDecisionType decision,
+  ) async {
+    try {
+      final matchId = await repo.recordSwipe(
+        targetId: profile.id,
+        decision: decision,
+      );
+      if (matchId != null) {
+        await ref.read(connectionsControllerProvider.notifier).refresh();
+        final match = ConnectionMatch(
+          id: matchId,
+          profile: profile,
+          matchedAtLabel: 'Recién',
+          messages: const [],
+        );
+        state = state.copyWith(pendingMatch: match);
+      }
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to record swipe on Supabase',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   void clearPendingMatch() {
@@ -148,6 +226,12 @@ class DiscoveryController extends Notifier<DiscoveryState> {
   }
 
   void applyPreferences(DiscoveryPreferences preferences) {
+    final supabaseRepo = ref.read(supabaseDiscoveryRepositoryProvider);
+    if (supabaseRepo != null) {
+      unawaited(refreshFromBackend(preferences));
+      return;
+    }
+
     final repository = ref.read(discoveryRepositoryProvider);
     final filtered = repository.fetchProfiles(preferences);
 

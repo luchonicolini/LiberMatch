@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/authentication/domain/access_state.dart';
 import '../../features/authentication/presentation/age_gate_page.dart';
 import '../../features/authentication/presentation/login_page.dart';
+import '../../features/authentication/presentation/register_page.dart';
 import '../../features/authentication/presentation/state/access_controller.dart';
+import '../../features/authentication/presentation/welcome_page.dart';
 import '../../features/discovery/presentation/discovery_page.dart';
 import '../../features/likes/presentation/likes_page.dart';
 import '../../features/messaging/presentation/messaging_page.dart';
@@ -15,16 +17,21 @@ import '../configuration/app_config_provider.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
 
-/// Temporarily disabled so the main UI (`/discovery`, `/connections`,
-/// `/messaging`, `/profile`) can be reviewed directly before wiring auth.
-/// Set to `true` when enabling the login + 18+ age gate flow.
-final requireAuthGateProvider = Provider<bool>((ref) => false);
+/// Automatically enabled when Supabase configuration is provided via
+/// `--dart-define`, and disabled in local UI preview mode without backend keys.
+final requireAuthGateProvider = Provider<bool>((ref) {
+  return ref.watch(appConfigProvider).hasSupabaseConfig;
+});
+
+/// Initial route for the application router (defaults to `/welcome`).
+final initialLocationProvider = Provider<String>((ref) => AppRoutes.welcome);
 
 /// Application router, kept in a provider so features and tests can replace or
 /// inspect it without rebuilding global state.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final config = ref.watch(appConfigProvider);
   final requireAuthGate = ref.watch(requireAuthGateProvider);
+  final initialLocation = ref.watch(initialLocationProvider);
   final refreshNotifier = ValueNotifier<AccessState>(
     ref.read(accessControllerProvider),
   );
@@ -36,11 +43,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final router = createAppRouter(
     debugLogDiagnostics: config.isDevelopment,
     requireAuthGate: requireAuthGate,
+    initialLocation: initialLocation,
     readAccessState: () => ref.read(accessControllerProvider),
     refreshListenable: refreshNotifier,
-    onLocalSignIn: () {
-      ref.read(accessControllerProvider.notifier).signInLocally();
-    },
+    onEmailSignIn: (email, password) => ref
+        .read(accessControllerProvider.notifier)
+        .signInWithEmail(email, password),
+    onEmailSignUp: (email, password) => ref
+        .read(accessControllerProvider.notifier)
+        .signUpWithEmail(email, password),
+    onGoogleSignIn: () =>
+        ref.read(accessControllerProvider.notifier).signInWithGoogle(),
     onConfirmBirthDate: (birthDate) {
       return ref
           .read(accessControllerProvider.notifier)
@@ -67,9 +80,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 GoRouter createAppRouter({
   bool debugLogDiagnostics = false,
   bool requireAuthGate = false,
+  String initialLocation = AppRoutes.welcome,
   AccessState Function()? readAccessState,
   Listenable? refreshListenable,
-  VoidCallback? onLocalSignIn,
+  Future<void> Function(String email, String password)? onEmailSignIn,
+  Future<void> Function(String email, String password)? onEmailSignUp,
+  Future<void> Function()? onGoogleSignIn,
   bool Function(DateTime birthDate)? onConfirmBirthDate,
   VoidCallback? onSignOut,
 }) {
@@ -77,7 +93,7 @@ GoRouter createAppRouter({
       readAccessState ?? () => const AccessState.unauthenticated();
 
   return GoRouter(
-    initialLocation: requireAuthGate ? AppRoutes.login : AppRoutes.discovery,
+    initialLocation: initialLocation,
     debugLogDiagnostics: debugLogDiagnostics,
     refreshListenable: refreshListenable,
     redirect: (context, state) {
@@ -87,7 +103,11 @@ GoRouter createAppRouter({
       final location = state.matchedLocation;
 
       if (!access.isAuthenticated) {
-        return location == AppRoutes.login ? null : AppRoutes.login;
+        final isAuthRoute =
+            location == AppRoutes.welcome ||
+            location == AppRoutes.login ||
+            location == AppRoutes.register;
+        return isAuthRoute ? null : AppRoutes.welcome;
       }
 
       if (!access.isAgeVerified18Plus) {
@@ -98,7 +118,9 @@ GoRouter createAppRouter({
         return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;
       }
 
-      if (location == AppRoutes.login ||
+      if (location == AppRoutes.welcome ||
+          location == AppRoutes.login ||
+          location == AppRoutes.register ||
           location == AppRoutes.ageGate ||
           location == AppRoutes.onboarding) {
         return AppRoutes.discovery;
@@ -108,14 +130,51 @@ GoRouter createAppRouter({
     },
     routes: [
       GoRoute(
+        path: AppRoutes.welcome,
+        name: AppRoutes.welcomeName,
+        builder: (context, state) => WelcomePage(
+          onSignIn: () => context.goNamed(AppRoutes.loginName),
+          onCreateAccount: () => context.goNamed(AppRoutes.registerName),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.login,
         name: AppRoutes.loginName,
         builder: (context, state) => LoginPage(
-          onSubmit: onLocalSignIn == null
-              ? null
-              : (_, _) async {
-                  onLocalSignIn();
-                },
+          onBack: () => context.goNamed(AppRoutes.welcomeName),
+          onSubmit: (email, password) async {
+            await onEmailSignIn?.call(email, password);
+            if (!requireAuthGate && context.mounted) {
+              context.goNamed(AppRoutes.onboardingName);
+            }
+          },
+          onGoogleSignIn: () async {
+            await onGoogleSignIn?.call();
+            if (!requireAuthGate && context.mounted) {
+              context.goNamed(AppRoutes.onboardingName);
+            }
+          },
+          onCreateAccount: () => context.goNamed(AppRoutes.registerName),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        name: AppRoutes.registerName,
+        builder: (context, state) => RegisterPage(
+          onSubmit: (email, password) async {
+            await onEmailSignUp?.call(email, password);
+            if (!requireAuthGate && context.mounted) {
+              context.goNamed(AppRoutes.onboardingName);
+            }
+          },
+          onGoogleSignIn: () async {
+            await onGoogleSignIn?.call();
+            if (!requireAuthGate && context.mounted) {
+              context.goNamed(AppRoutes.onboardingName);
+            }
+          },
+          onSignIn: () => context.goNamed(AppRoutes.loginName),
+          onBack: () => context.goNamed(AppRoutes.welcomeName),
         ),
       ),
       GoRoute(

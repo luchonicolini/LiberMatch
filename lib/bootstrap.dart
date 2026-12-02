@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'app/bootstrap_failure_app.dart';
@@ -63,5 +64,14 @@ Future<void> bootstrap() async {
 Future<AppConfig> initializeApp() async {
   final config = AppConfig.fromEnvironment();
   AppLogger.debug('Starting LiberMatch (${config.environment.label}).');
+
+  if (config.hasSupabaseConfig) {
+    await Supabase.initialize(
+      url: config.supabaseUrl,
+      publishableKey: config.supabaseAnonKey,
+    );
+    AppLogger.debug('Supabase client initialized.');
+  }
+
   return config;
 }

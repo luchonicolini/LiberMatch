@@ -198,6 +198,16 @@ La foundation usa configuración tipada leída con `--dart-define`:
 flutter run --dart-define=APP_ENV=development
 ```
 
+Para conectar Supabase y Google Sign-In en desarrollo sin guardar claves en el repositorio, pasá también:
+
+```bash
+flutter run \
+  --dart-define=APP_ENV=development \
+  --dart-define=SUPABASE_URL=https://TU_PROJECT_REF.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=TU_PUBLISHABLE_ANON_KEY \
+  --dart-define=GOOGLE_WEB_CLIENT_ID=TU_WEB_CLIENT_ID
+```
+
 `APP_ENV` acepta `development` (valor por defecto) y `production`. Un valor inválido detiene el arranque con un error de configuración. Las compilaciones de producción deben declarar `APP_ENV=production`.
 
 No se commitean secretos ni archivos de entorno locales. El identificador de aplicación `com.example.libermatch` es un placeholder de desarrollo y debe reemplazarse antes de publicar en las tiendas.

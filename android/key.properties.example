@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties (ignored by Git) before building a signed Play Store bundle.
+# Never commit real keystore files or passwords to version control.
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=upload
+storeFile=C:/Users/luciano/upload-keystore.jks

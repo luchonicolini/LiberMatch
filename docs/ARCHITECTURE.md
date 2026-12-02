@@ -13,7 +13,7 @@ Este documento define la dirección arquitectónica inicial de LiberMatch. Las d
 | Navegación | GoRouter | Implementado en la foundation con `go_router` 18.1.5; flujos y deep links pendientes |
 | Configuración | `APP_ENV` tipado mediante `--dart-define` | Implementado como base; flavors y staging pendientes |
 | Tema | Tokens provisionales centralizados para claro/oscuro | Implementado como base; identidad final pendiente |
-| Backend | Supabase | Candidato preferido para el MVP; sujeto a validación del modelo y seguridad |
+| Backend | Supabase | Implementado para MVP (`supabase_flutter`, PostgreSQL + RLS, Realtime y Edge Function `profile-photos`) |
 | Serialización | json_serializable; Freezed si los modelos/estados lo justifican | Pendiente de implementación |
 | Testing | flutter_test; mocktail cuando se necesiten mocks | Base implementada con `flutter_test`; `mocktail` no se incorporó porque la foundation no lo necesita |
 | CI | GitHub Actions | Implementado en `.github/workflows/flutter-ci.yml` para Pull Requests y pushes a `feature/flutter-foundation` |
@@ -240,8 +240,10 @@ No hay workflows de despliegue ni publicación. Los comandos deben mantenerse al
 |---|---|---|
 | Estado e inyección | Riverpod | Implementado: `flutter_riverpod` 3.5.0 |
 | Navegación | GoRouter | Implementado: `go_router` 18.1.5 |
-| Configuración | `--dart-define` + `AppConfig` tipado | Implementado como base; flavors pendientes |
-| Backend | Supabase Flutter SDK | Pendiente; no instalado |
+| Configuración | `--dart-define` + `AppConfig` tipado | Implementado (`APP_ENV`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOOGLE_WEB_CLIENT_ID`); flavors pendientes |
+| Backend | Supabase Flutter SDK | Implementado: `supabase_flutter` 2.18.3 + migraciones SQL (`0001..0005`) + Edge Function `profile-photos` |
+| Inicio de sesión federado | Google Sign-In | Implementado: `google_sign_in` 7.2.0 para MVP Android |
+| Selección de fotos | Image Picker | Implementado: `image_picker` 1.2.4 con subida privada y limpieza EXIF en servidor |
 | Serialización | json_serializable | Pendiente |
 | Modelos/estados inmutables | Freezed | Pendiente; incorporar solo si reduce complejidad |
 | Pruebas | flutter_test / mocktail | `flutter_test` implementado; `mocktail` no incorporado |

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libermatch/app/theme/app_theme.dart';
 import 'package:libermatch/features/profile/presentation/profile_page.dart';
 
 void main() {
   Widget buildProfile({ValueChanged<String>? onSectionSelected}) {
-    return MaterialApp(
-      theme: AppTheme.light,
-      home: ProfilePage(onSectionSelected: onSectionSelected),
+    return ProviderScope(
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: ProfilePage(onSectionSelected: onSectionSelected),
+      ),
     );
   }
 
@@ -30,6 +33,11 @@ void main() {
       expect(find.text('Preferencias'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Cuenta'), 200);
       expect(find.text('Cuenta'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('LiberMatch · v0.1.0 (1)'),
+        200,
+      );
+      expect(find.text('LiberMatch · v0.1.0 (1)'), findsOneWidget);
     },
   );
 
@@ -78,4 +86,38 @@ void main() {
       expect(previewSize.height, greaterThanOrEqualTo(48));
     },
   );
+
+  testWidgets('opens profile preview, edit profile, and settings sheets', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildProfile());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('profile_preview')));
+    await tester.pumpAndSettle();
+    expect(find.text('Así te ven en LiberMatch'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const Key('profile_row_Editar perfil')),
+    );
+    await tester.tap(find.byKey(const Key('profile_row_Editar perfil')));
+    await tester.pumpAndSettle();
+    expect(find.text('Guardar cambios'), findsOneWidget);
+    await tester.ensureVisible(find.text('Guardar cambios'));
+    await tester.tap(find.text('Guardar cambios'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('profile_row_Ajustes')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('profile_row_Ajustes')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('settings_test_onboarding_button')),
+      findsOneWidget,
+    );
+  });
 }

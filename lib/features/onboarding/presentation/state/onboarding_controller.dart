@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/configuration/app_config_provider.dart';
+import '../../../../core/logging/app_logger.dart';
+import '../../../authentication/data/auth_repository.dart';
 import '../../../authentication/domain/access_state.dart';
 import '../../../authentication/presentation/state/access_controller.dart';
 import '../../../discovery/domain/entities/discovery_profile.dart';
+import '../../../profile/data/supabase_profile_photos_repository.dart';
 import '../../domain/entities/onboarding_profile.dart';
 
 @immutable
@@ -68,7 +74,13 @@ final onboardingControllerProvider =
 class OnboardingController extends Notifier<OnboardingState> {
   @override
   OnboardingState build() {
-    return const OnboardingState(currentStep: 0, profile: OnboardingProfile());
+    final hasSupabase = ref.watch(appConfigProvider).hasSupabaseConfig;
+    return OnboardingState(
+      currentStep: 0,
+      profile: OnboardingProfile(
+        photoLabels: hasSupabase ? const [] : const ['Foto principal'],
+      ),
+    );
   }
 
   void acceptRules() {
@@ -151,6 +163,142 @@ class OnboardingController extends Notifier<OnboardingState> {
     if (state.profile.photoLabels.length <= 1) return;
     final next = [...state.profile.photoLabels]..removeAt(index);
     state = state.copyWith(profile: state.profile.copyWith(photoLabels: next));
+  }
+
+  void addPhotoSlotFromBytes(
+    Uint8List bytes, {
+    String? mimeType,
+    String? remoteId,
+    String? signedUrl,
+    String moderationStatus = 'pending_review',
+    int? position,
+  }) {
+    if (state.profile.photoSlots.length >= 6) return;
+    final resolvedPosition =
+        position ?? _nextAvailablePosition(state.profile.photoSlots);
+    final nextSlots = [
+      ...state.profile.photoSlots,
+      ProfilePhotoSlot(
+        remoteId: remoteId,
+        position: resolvedPosition,
+        label: state.profile.photoSlots.isEmpty
+            ? 'Foto principal'
+            : 'Foto ${state.profile.photoSlots.length + 1}',
+        bytes: bytes,
+        mimeType: mimeType,
+        signedUrl: signedUrl,
+        moderationStatus: moderationStatus,
+      ),
+    ];
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        photoSlots: _reindexSlotLabels(nextSlots),
+        photoLabels: _labelsForCount(nextSlots.length),
+      ),
+    );
+  }
+
+  /// Picks an image from the device gallery when Supabase is configured, or
+  /// adds a local placeholder slot in local UI preview mode.
+  Future<bool> pickAndAddPhoto({bool uploadImmediately = false}) async {
+    final photosRepo = ref.read(profilePhotosRepositoryProvider);
+    if (photosRepo == null) {
+      addDemoPhotoSlot();
+      return true;
+    }
+    if (state.profile.photoSlots.length >= 6) return false;
+
+    final picked = await photosRepo.pickPhotoFromGallery();
+    if (picked == null) return false;
+
+    final nextPosition = _nextAvailablePosition(state.profile.photoSlots);
+    if (uploadImmediately) {
+      final uploaded = await photosRepo.uploadPhoto(
+        position: nextPosition,
+        bytes: picked.bytes,
+      );
+      addPhotoSlotFromBytes(
+        picked.bytes,
+        mimeType: picked.mimeType,
+        remoteId: uploaded.id,
+        signedUrl: uploaded.signedUrl,
+        moderationStatus: uploaded.moderationStatus,
+        position: uploaded.position,
+      );
+      return true;
+    }
+
+    addPhotoSlotFromBytes(
+      picked.bytes,
+      mimeType: picked.mimeType,
+      position: nextPosition,
+    );
+    return true;
+  }
+
+  /// Deletes a photo slot from server Storage (when uploaded) and local state.
+  Future<void> removePhotoSlotAt(int index) async {
+    final photosRepo = ref.read(profilePhotosRepositoryProvider);
+    if (photosRepo == null || state.profile.photoSlots.isEmpty) {
+      removeDemoPhotoSlot(index);
+      return;
+    }
+    if (state.profile.photoSlots.length <= 1) return;
+    if (index < 0 || index >= state.profile.photoSlots.length) return;
+
+    final target = state.profile.photoSlots[index];
+    if (target.remoteId != null) {
+      await photosRepo.deletePhoto(target.remoteId!);
+    }
+
+    final remaining = [...state.profile.photoSlots]..removeAt(index);
+    final reindexed = _reindexSlotLabels(remaining);
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        photoSlots: reindexed,
+        photoLabels: _labelsForCount(reindexed.length),
+      ),
+    );
+  }
+
+  /// Hydrates the user's own uploaded photos (with fresh short-lived signed URLs)
+  /// from the `profile-photos` Edge Function.
+  Future<void> refreshOwnRemotePhotos() async {
+    final photosRepo = ref.read(profilePhotosRepositoryProvider);
+    if (photosRepo == null) return;
+
+    try {
+      final remote = await photosRepo.fetchOwnSignedPhotos();
+      if (remote.isEmpty) return;
+
+      final existingByPos = {
+        for (final s in state.profile.photoSlots) s.position: s,
+      };
+      final merged = [
+        for (var i = 0; i < remote.length; i++)
+          ProfilePhotoSlot(
+            remoteId: remote[i].id,
+            position: remote[i].position,
+            label: i == 0 ? 'Foto principal' : 'Foto ${i + 1}',
+            bytes: existingByPos[remote[i].position]?.bytes,
+            mimeType: existingByPos[remote[i].position]?.mimeType,
+            signedUrl: remote[i].signedUrl,
+            moderationStatus: remote[i].moderationStatus,
+          ),
+      ];
+      state = state.copyWith(
+        profile: state.profile.copyWith(
+          photoSlots: merged,
+          photoLabels: _labelsForCount(merged.length),
+        ),
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to hydrate own remote profile photos',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   void updateBio(String value) {
@@ -242,9 +390,55 @@ class OnboardingController extends Notifier<OnboardingState> {
       ref.read(accessControllerProvider.notifier).confirmBirthDate(birthDate);
     }
     ref.read(accessControllerProvider.notifier).completeOnboarding();
+
+    final authRepo = ref.read(authRepositoryProvider);
+    if (authRepo != null) {
+      unawaited(
+        authRepo
+            .saveOnboardingProfile(completedProfile)
+            .then((_) => refreshOwnRemotePhotos())
+            .catchError((Object error, StackTrace stackTrace) {
+              AppLogger.error(
+                'Failed to persist onboarding profile to Supabase',
+                error: error,
+                stackTrace: stackTrace,
+              );
+            }),
+      );
+    }
   }
 
   void reset() {
-    state = const OnboardingState(currentStep: 0, profile: OnboardingProfile());
+    final hasSupabase = ref.read(appConfigProvider).hasSupabaseConfig;
+    state = OnboardingState(
+      currentStep: 0,
+      profile: OnboardingProfile(
+        photoLabels: hasSupabase ? const [] : const ['Foto principal'],
+      ),
+    );
+  }
+
+  static int _nextAvailablePosition(List<ProfilePhotoSlot> slots) {
+    final used = slots.map((s) => s.position).toSet();
+    for (var pos = 0; pos < 6; pos++) {
+      if (!used.contains(pos)) return pos;
+    }
+    return slots.length;
+  }
+
+  static List<ProfilePhotoSlot> _reindexSlotLabels(
+    List<ProfilePhotoSlot> slots,
+  ) {
+    return [
+      for (var i = 0; i < slots.length; i++)
+        slots[i].copyWith(label: i == 0 ? 'Foto principal' : 'Foto ${i + 1}'),
+    ];
+  }
+
+  static List<String> _labelsForCount(int count) {
+    return [
+      for (var i = 0; i < count; i++)
+        i == 0 ? 'Foto principal' : 'Foto ${i + 1}',
+    ];
   }
 }

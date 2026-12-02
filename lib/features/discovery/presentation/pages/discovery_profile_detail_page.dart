@@ -5,6 +5,9 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_motion.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
+import '../../../safety/domain/entities/report_reason.dart';
+import '../../../safety/presentation/widgets/block_profile_dialog.dart';
+import '../../../safety/presentation/widgets/report_profile_sheet.dart';
 import '../../domain/entities/discovery_profile.dart';
 import '../widgets/discovery_action_bar.dart';
 import '../widgets/discovery_badges.dart';
@@ -17,6 +20,8 @@ class DiscoveryProfileDetailPage extends StatefulWidget {
     required this.profile,
     required this.onPass,
     required this.onConnect,
+    this.onBlock,
+    this.onReport,
     this.initialPhotoIndex = 0,
     super.key,
   });
@@ -25,6 +30,8 @@ class DiscoveryProfileDetailPage extends StatefulWidget {
   final int initialPhotoIndex;
   final VoidCallback onPass;
   final VoidCallback onConnect;
+  final Future<void> Function()? onBlock;
+  final Future<void> Function(ReportSubmission submission)? onReport;
 
   @override
   State<DiscoveryProfileDetailPage> createState() =>
@@ -524,13 +531,13 @@ class _DiscoveryProfileDetailPageState
                       _SafetyActionButton(
                         label: 'Bloquear a ${profile.name}',
                         color: AppColors.ink,
-                        onPressed: () => _showSafetyNotice(context),
+                        onPressed: () => _handleBlock(context),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       _SafetyActionButton(
                         label: 'Reportar a ${profile.name}',
                         color: AppColors.passCoral,
-                        onPressed: () => _showSafetyNotice(context),
+                        onPressed: () => _handleReport(context),
                       ),
                     ],
                   ),
@@ -562,14 +569,40 @@ class _DiscoveryProfileDetailPageState
     );
   }
 
-  void _showSafetyNotice(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+  Future<void> _handleBlock(BuildContext context) async {
+    final confirmed = await showBlockProfileDialog(
+      context,
+      profileName: widget.profile.name,
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    await widget.onBlock?.call();
+    if (!context.mounted) return;
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    Navigator.of(context).pop();
+    widget.onPass();
+    messenger?.showSnackBar(
+      SnackBar(
         content: Text(
-          'El flujo de reporte y bloqueo se habilitará en el módulo de seguridad.',
+          '${widget.profile.name} fue bloqueado/a. No volverán a verse.',
         ),
       ),
     );
+  }
+
+  Future<void> _handleReport(BuildContext context) async {
+    final submission = await showReportProfileSheet(
+      context,
+      profileName: widget.profile.name,
+    );
+    if (submission == null || !context.mounted) return;
+
+    await widget.onReport?.call(submission);
+    if (!context.mounted) return;
+
+    Navigator.of(context).pop();
+    widget.onPass();
   }
 }
 

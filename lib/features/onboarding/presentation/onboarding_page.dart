@@ -10,7 +10,9 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
 import '../../authentication/domain/access_state.dart';
+import '../../authentication/presentation/state/access_controller.dart';
 import '../../discovery/domain/entities/discovery_profile.dart';
+import '../../profile/presentation/widgets/profile_photo_grid.dart';
 import '../domain/entities/onboarding_profile.dart';
 import 'state/onboarding_controller.dart';
 
@@ -270,32 +272,37 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      AnimatedOpacity(
-                        opacity: state.isFirstStep ? 0 : 1,
-                        duration: fastDuration,
-                        child: IgnorePointer(
-                          ignoring: state.isFirstStep,
-                          child: EditorialPressable(
-                            semanticLabel: 'Paso anterior',
-                            haptic: EditorialHaptic.selection,
-                            borderRadius: BorderRadius.circular(999),
-                            minSize: const Size(48, 48),
-                            onPressed: () => _goPrevious(controller),
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.ink.withValues(alpha: 0.1),
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.chevron_left_rounded,
-                                color: AppColors.ink,
-                              ),
+                      EditorialPressable(
+                        key: const Key('onboarding_back_button'),
+                        semanticLabel: state.isFirstStep
+                            ? 'Volver al inicio de sesión'
+                            : 'Paso anterior',
+                        haptic: EditorialHaptic.selection,
+                        borderRadius: BorderRadius.circular(999),
+                        minSize: const Size(48, 48),
+                        onPressed: () {
+                          if (state.isFirstStep) {
+                            ref
+                                .read(accessControllerProvider.notifier)
+                                .signOut();
+                            context.goNamed(AppRoutes.loginName);
+                            return;
+                          }
+                          _goPrevious(controller);
+                        },
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.ink.withValues(alpha: 0.1),
                             ),
+                          ),
+                          child: const Icon(
+                            Icons.chevron_left_rounded,
+                            color: AppColors.ink,
                           ),
                         ),
                       ),
@@ -389,35 +396,37 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   AppSpacing.lg,
                   AppSpacing.xl,
                 ),
-                child: AnimatedSwitcher(
-                  duration: stepDuration,
-                  switchInCurve: const Interval(
-                    0.35,
-                    1.0,
-                    curve: Curves.easeOutCubic,
-                  ),
-                  switchOutCurve: const Interval(
-                    0.65,
-                    1.0,
-                    curve: Curves.easeIn,
-                  ),
-                  transitionBuilder: (child, animation) {
-                    final isIncoming = child.key == ValueKey<int>(step);
-                    final offsetBegin = isIncoming
-                        ? Offset(_isMovingForward ? 0.08 : -0.08, 0)
-                        : Offset(_isMovingForward ? -0.05 : 0.05, 0);
-                    final slide = Tween<Offset>(
-                      begin: offsetBegin,
-                      end: Offset.zero,
-                    ).animate(animation);
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(position: slide, child: child),
-                    );
-                  },
-                  child: KeyedSubtree(
-                    key: ValueKey<int>(step),
-                    child: _buildStepBody(context, state, controller),
+                child: ClipRect(
+                  child: AnimatedSwitcher(
+                    duration: stepDuration,
+                    switchInCurve: const Interval(
+                      0.35,
+                      1.0,
+                      curve: Curves.easeOutCubic,
+                    ),
+                    switchOutCurve: const Interval(
+                      0.65,
+                      1.0,
+                      curve: Curves.easeIn,
+                    ),
+                    transitionBuilder: (child, animation) {
+                      final isIncoming = child.key == ValueKey<int>(step);
+                      final offsetBegin = isIncoming
+                          ? Offset(_isMovingForward ? 0.22 : -0.22, 0)
+                          : Offset(_isMovingForward ? -0.14 : 0.14, 0);
+                      final slide = Tween<Offset>(
+                        begin: offsetBegin,
+                        end: Offset.zero,
+                      ).animate(animation);
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(position: slide, child: child),
+                      );
+                    },
+                    child: KeyedSubtree(
+                      key: ValueKey<int>(step),
+                      child: _buildStepBody(context, state, controller),
+                    ),
                   ),
                 ),
               ),
@@ -806,97 +815,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  childAspectRatio: 0.78,
-                  crossAxisSpacing: AppSpacing.sm,
-                  mainAxisSpacing: AppSpacing.sm,
-                ),
-                itemCount: 6,
-                itemBuilder: (_, index) {
-                  final hasPhoto = index < photoCount;
-                  if (hasPhoto) {
-                    return Container(
-                      padding: const EdgeInsets.all(AppSpacing.xs),
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: AppColors.deepViolet.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Stack(
-                        children: [
-                          Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.photo_rounded,
-                                  color: AppColors.deepViolet,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  profile.photoLabels[index],
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (photoCount > 1)
-                            Positioned(
-                              top: 0,
-                              right: 0,
-                              child: GestureDetector(
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  controller.removeDemoPhotoSlot(index);
-                                },
-                                child: const Icon(
-                                  Icons.close_rounded,
-                                  size: 18,
-                                  color: AppColors.passCoral,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  }
-                  return EditorialPressable(
-                    haptic: EditorialHaptic.selection,
-                    borderRadius: BorderRadius.circular(18),
-                    onPressed: controller.addDemoPhotoSlot,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.lavender.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: AppColors.deepViolet.withValues(alpha: 0.28),
-                        ),
-                      ),
-                      child: const Center(
-                        child: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: AppColors.white,
-                          child: Icon(
-                            Icons.add_rounded,
-                            size: 20,
-                            color: AppColors.deepViolet,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+              const ProfilePhotoGrid(),
               const SizedBox(height: AppSpacing.md),
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),

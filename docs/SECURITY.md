@@ -78,7 +78,7 @@ Las fotografías de perfil y las imágenes de verificación son datos personales
 ### Moderación, reportes y retención
 - **Estados de moderación:** cada fotografía de perfil debe mantener un estado (`pending_review`, `approved`, `rejected`, `removed`) antes o durante su exposición en Descubrir.
 - **Revisión y detección:** combinar validación técnica (formato, dimensiones, ausencia de contenido ilícito/explícito o menores mediante proveedor/filtro automatizado) con cola de revisión humana para casos dudosos o reportados.
-- **Bloqueo y reporte inmediato:** un reporte sobre una fotografía o perfil debe poder ocultar el contenido preventivamente mientras se revisa y bloquear de inmediato el acceso mutuo entre reportante y reportado.
+- **Bloqueo y reporte inmediato:** un reporte sobre una fotografía o perfil debe ocultar el contenido de inmediato **para el usuario reportante** (bloqueando el acceso mutuo) y enviar el caso a revisión; nunca debe suspender ni ocultar globalmente a un perfil de forma automática por un solo reporte o por volumen bruto de reportes sin verificación.
 - **Retención y eliminación:** al eliminar una fotografía o cerrar la cuenta, borrar el objeto binario de Storage y sus derivados (miniaturas/cachés) en un plazo acotado y definido; no conservar copias indefinidas sin base legal o necesidad de seguridad documentada.
 
 ## Seguridad comunitaria
@@ -90,6 +90,16 @@ Definir antes del lanzamiento:
 - prevención de spam, acoso y suplantación;
 - límites de frecuencia y detección de abuso;
 - políticas de conservación de evidencia y apelaciones.
+
+### Protección contra sabotaje, brigading y abuso de reportes
+
+Dado que LiberMatch reúne a una comunidad con afinidad política explícita, existe riesgo de ingreso de actores maliciosos para realizar **reportes coordinados (brigading)** o sabotaje contra miembros reales. El diseño de moderación debe aplicar estas reglas en el servidor:
+
+1. **Prohibida la suspensión automática por conteo de reportes:** ningún umbral automático basado únicamente en cantidad de reportes puede suspender, ocultar globalmente o degradar un perfil. La sanción global requiere revisión humana o evidencia verificada en servidor (por ejemplo, coincidencia de hash de contenido ilícito o mensajes abusivos verificados).
+2. **Idempotencia y límites de frecuencia:** aceptar como máximo un reporte activo por par `(reporter_id, target_id)` en una ventana definida y aplicar límites diarios estrictos de reportes por cuenta (más restrictivos para cuentas nuevas).
+3. **Ponderación por confianza y contexto:** en la cola de moderación, ponderar cada reporte según antigüedad de la cuenta, estado de verificación y existencia de interacción previa real (match o chat). Los reportes masivos desde cuentas recién creadas o sin interacción previa no deben disparar alertas de alta prioridad ni acciones automáticas.
+4. **Detección de ataques coordinados:** monitorear picos anómalos (múltiples reportes hacia uno o varios perfiles en una ventana corta, desde cuentas nuevas, patrones repetitivos o misma red/dispositivo) y marcarlos como posible sabotaje para proteger a los perfiles afectados.
+5. **Sanción al abuso del sistema y apelaciones:** registrar reportes falsos o maliciosos reiterados para limitar o suspender a las cuentas atacantes, y garantizar un mecanismo claro de revisión y apelación para cualquier usuario afectado.
 
 ## Respuesta a incidentes
 

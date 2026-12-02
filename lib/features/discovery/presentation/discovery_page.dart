@@ -7,6 +7,7 @@ import '../../../app/theme/app_motion.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../connections/domain/entities/connection_match.dart';
 import '../../messaging/presentation/pages/chat_page.dart';
+import '../../safety/data/supabase_safety_repository.dart';
 import '../domain/entities/discovery_profile.dart';
 import 'pages/discovery_profile_detail_page.dart';
 import 'state/discovery_controller.dart';
@@ -67,6 +68,7 @@ class DiscoveryPage extends ConsumerWidget {
                   _openPreferences(context, state, controller),
               onOpenDetail: () => _openDetail(
                 context,
+                ref: ref,
                 profile: profile,
                 photoIndex: state.currentPhotoIndex,
                 onPass: controller.passCurrent,
@@ -116,12 +118,14 @@ class DiscoveryPage extends ConsumerWidget {
 
   void _openDetail(
     BuildContext context, {
+    required WidgetRef ref,
     required DiscoveryProfile profile,
     required int photoIndex,
     required VoidCallback onPass,
     required VoidCallback onConnect,
   }) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
     Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
         transitionDuration: reduceMotion
@@ -136,6 +140,17 @@ class DiscoveryPage extends ConsumerWidget {
               initialPhotoIndex: photoIndex,
               onPass: onPass,
               onConnect: onConnect,
+              onBlock: safetyRepo == null
+                  ? null
+                  : () => safetyRepo.blockUser(profile.id),
+              onReport: safetyRepo == null
+                  ? null
+                  : (submission) => safetyRepo.submitReport(
+                      targetUserId: profile.id,
+                      reason: submission.reason,
+                      details: submission.details,
+                      alsoBlock: submission.alsoBlock,
+                    ),
             ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           if (reduceMotion) return child;

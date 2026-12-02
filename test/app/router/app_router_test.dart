@@ -5,6 +5,7 @@ import 'package:libermatch/app/app.dart';
 import 'package:libermatch/app/router/app_router.dart';
 import 'package:libermatch/app/router/app_routes.dart';
 import 'package:libermatch/features/authentication/domain/access_state.dart';
+import 'package:libermatch/features/onboarding/presentation/onboarding_page.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -73,18 +74,36 @@ void main() {
 
   group('access and age-gate guards', () {
     testWidgets(
-      'starts on /discovery while auth gate is temporarily disabled',
+      'starts on /welcome, opens /login, and jumps to /onboarding in test mode without restrictions',
       (tester) async {
         await tester.pumpWidget(const ProviderScope(child: LiberMatchApp()));
         await tester.pumpAndSettle();
 
-        expect(find.text('Valentina 28'), findsOneWidget);
+        expect(find.byKey(const Key('welcome_sign_in')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('welcome_sign_in')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('login_submit')), findsOneWidget);
+
+        await tester.ensureVisible(
+          find.byKey(const Key('login_google_button')),
+        );
+        await tester.tap(find.byKey(const Key('login_google_button')));
+        await tester.pumpAndSettle();
+
         expect(find.byKey(const Key('login_submit')), findsNothing);
+        expect(find.byType(OnboardingPage), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('onboarding_back_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('login_submit')), findsOneWidget);
+        expect(find.byType(OnboardingPage), findsNothing);
       },
     );
 
     testWidgets(
-      'starts on /login and blocks /discovery when unauthenticated and gate enabled',
+      'starts on /welcome and blocks /discovery when unauthenticated and gate enabled',
       (tester) async {
         await tester.pumpWidget(
           ProviderScope(
@@ -94,7 +113,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('login_submit')), findsOneWidget);
+        expect(find.byKey(const Key('welcome_sign_in')), findsOneWidget);
         expect(find.text('Valentina 28'), findsNothing);
 
         final container = ProviderScope.containerOf(
@@ -103,7 +122,7 @@ void main() {
         container.read(appRouterProvider).go(AppRoutes.discovery);
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('login_submit')), findsOneWidget);
+        expect(find.byKey(const Key('welcome_sign_in')), findsOneWidget);
         expect(find.text('Valentina 28'), findsNothing);
       },
     );
@@ -150,6 +169,9 @@ void main() {
             child: const LiberMatchApp(),
           ),
         );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('welcome_sign_in')));
         await tester.pumpAndSettle();
 
         await tester.enterText(

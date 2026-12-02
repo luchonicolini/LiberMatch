@@ -1,0 +1,232 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../app/configuration/app_config_provider.dart';
+import '../../../core/logging/app_logger.dart';
+import '../../discovery/domain/entities/discovery_profile.dart';
+import '../../onboarding/domain/entities/onboarding_profile.dart';
+import '../../profile/data/supabase_profile_photos_repository.dart';
+import '../domain/access_state.dart';
+
+/// Contract for authentication and server-side eligibility hydration.
+abstract interface class AuthRepository {
+  AccessState currentSessionAccessState();
+  Future<AccessState> fetchCurrentUserAccessState();
+  Future<AccessState> signInWithEmail(String email, String password);
+  Future<AccessState> signUpWithEmail(String email, String password);
+  Future<AccessState> signInWithGoogle();
+  Future<void> saveOnboardingProfile(OnboardingProfile profile);
+  Future<void> deleteAccount();
+  Future<void> signOut();
+  Stream<AuthChangeEvent> get authEvents;
+}
+
+/// Provides [SupabaseAuthRepository] when `SUPABASE_URL` and
+/// `SUPABASE_ANON_KEY` are supplied via `--dart-define`; otherwise returns
+/// `null` so local UI preview and unit tests run without network dependencies.
+final authRepositoryProvider = Provider<AuthRepository?>((ref) {
+  final config = ref.watch(appConfigProvider);
+  if (!config.hasSupabaseConfig) return null;
+
+  return SupabaseAuthRepository(
+    client: Supabase.instance.client,
+    googleWebClientId: config.googleWebClientId,
+  );
+});
+
+class SupabaseAuthRepository implements AuthRepository {
+  SupabaseAuthRepository({
+    required this._client,
+    required this._googleWebClientId,
+  });
+
+  final SupabaseClient _client;
+  final String _googleWebClientId;
+  bool _googleInitialized = false;
+
+  @override
+  Stream<AuthChangeEvent> get authEvents =>
+      _client.auth.onAuthStateChange.map((state) => state.event);
+
+  @override
+  AccessState currentSessionAccessState() {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      return const AccessState.unauthenticated();
+    }
+    return const AccessState(isAuthenticated: true, isAgeVerified18Plus: false);
+  }
+
+  @override
+  Future<AccessState> fetchCurrentUserAccessState() async {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      return const AccessState.unauthenticated();
+    }
+
+    try {
+      final row = await _client
+          .from('profiles')
+          .select('birth_date, is_onboarding_complete')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      if (row == null) {
+        return const AccessState(
+          isAuthenticated: true,
+          isAgeVerified18Plus: false,
+          isOnboardingComplete: false,
+        );
+      }
+
+      final rawBirthDate = row['birth_date'] as String?;
+      final birthDate = rawBirthDate != null
+          ? DateTime.tryParse(rawBirthDate)
+          : null;
+      final isAdult = birthDate != null && AccessState.isAtLeast18(birthDate);
+      final isOnboardingComplete =
+          (row['is_onboarding_complete'] as bool?) ?? false;
+
+      return AccessState(
+        isAuthenticated: true,
+        isAgeVerified18Plus: isAdult,
+        isOnboardingComplete: isOnboardingComplete,
+        birthDate: birthDate,
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to fetch user profile access state',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return const AccessState(
+        isAuthenticated: true,
+        isAgeVerified18Plus: false,
+        isOnboardingComplete: false,
+      );
+    }
+  }
+
+  @override
+  Future<AccessState> signInWithEmail(String email, String password) async {
+    await _client.auth.signInWithPassword(email: email, password: password);
+    return fetchCurrentUserAccessState();
+  }
+
+  @override
+  Future<AccessState> signUpWithEmail(String email, String password) async {
+    await _client.auth.signUp(email: email, password: password);
+    return fetchCurrentUserAccessState();
+  }
+
+  @override
+  Future<AccessState> signInWithGoogle() async {
+    if (_googleWebClientId.isEmpty) {
+      throw StateError(
+        'Missing GOOGLE_WEB_CLIENT_ID --dart-define for Google Sign-In.',
+      );
+    }
+
+    if (!_googleInitialized) {
+      await GoogleSignIn.instance.initialize(
+        serverClientId: _googleWebClientId,
+      );
+      _googleInitialized = true;
+    }
+
+    final googleAccount = await GoogleSignIn.instance.authenticate();
+    final idToken = googleAccount.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw StateError('Google Sign-In did not return an ID token.');
+    }
+
+    await _client.auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+    );
+
+    return fetchCurrentUserAccessState();
+  }
+
+  @override
+  Future<void> saveOnboardingProfile(OnboardingProfile profile) async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+
+    final birthDate = profile.birthDate;
+    if (birthDate == null) {
+      throw StateError('Birth date is required before saving profile.');
+    }
+
+    final formattedBirthDate =
+        '${birthDate.year.toString().padLeft(4, '0')}-'
+        '${birthDate.month.toString().padLeft(2, '0')}-'
+        '${birthDate.day.toString().padLeft(2, '0')}';
+
+    await _client.from('profiles').upsert({
+      'id': user.id,
+      'display_name': profile.name.trim(),
+      'birth_date': formattedBirthDate,
+      'city': profile.city.trim(),
+      'distance_band': _mapDistanceBand(profile.distanceBand),
+      'bio': profile.bio.trim(),
+      'intentions': profile.intentions.map((i) => i.name).toList(),
+      'interests': profile.interests,
+      'is_onboarding_complete': profile.isCompleted,
+    });
+
+    await _client.from('profile_political_affinity').upsert({
+      'user_id': user.id,
+      'consent_granted': profile.politicalAffinityConsent,
+      'affinity_label': profile.politicalAffinityConsent
+          ? profile.politicalAffinityLabel
+          : null,
+      'is_visible':
+          profile.politicalAffinityConsent &&
+          profile.politicalAffinityLabel != null,
+    });
+
+    if (profile.photoSlots.isNotEmpty) {
+      final photosRepo = SupabaseProfilePhotosRepository(client: _client);
+      for (var i = 0; i < profile.photoSlots.length; i++) {
+        final slot = profile.photoSlots[i];
+        final bytes = slot.bytes;
+        if (bytes != null && bytes.isNotEmpty && slot.remoteId == null) {
+          await photosRepo.uploadPhoto(position: i, bytes: bytes);
+        }
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final response = await _client.functions.invoke('delete-account');
+    if (response.status >= 400) {
+      throw StateError(
+        'No pudimos eliminar la cuenta en este momento. Intentá nuevamente.',
+      );
+    }
+    await signOut();
+  }
+
+  @override
+  Future<void> signOut() async {
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {
+      // Ignore if Google Sign-In was not initialized for this session.
+    }
+    await _client.auth.signOut();
+  }
+
+  static String _mapDistanceBand(DistanceBand band) {
+    return switch (band) {
+      DistanceBand.under5Km => 'under_5_km',
+      DistanceBand.fiveTo10Km => 'five_to_10_km',
+      DistanceBand.tenTo25Km => 'ten_to_25_km',
+    };
+  }
+}

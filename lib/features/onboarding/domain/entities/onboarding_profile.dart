@@ -24,6 +24,54 @@ enum LookingForOption {
   final String label;
 }
 
+/// Picked or uploaded user profile photo slot (`0..5`).
+@immutable
+class ProfilePhotoSlot {
+  const ProfilePhotoSlot({
+    required this.position,
+    required this.label,
+    this.remoteId,
+    this.bytes,
+    this.mimeType,
+    this.signedUrl,
+    this.moderationStatus = 'pending_review',
+  });
+
+  final String? remoteId;
+  final int position;
+  final String label;
+  final Uint8List? bytes;
+  final String? mimeType;
+  final String? signedUrl;
+  final String moderationStatus;
+
+  bool get isPendingReview => moderationStatus == 'pending_review';
+
+  bool get hasVisualMedia =>
+      (bytes != null && bytes!.isNotEmpty) ||
+      (signedUrl != null && signedUrl!.isNotEmpty);
+
+  ProfilePhotoSlot copyWith({
+    String? remoteId,
+    int? position,
+    String? label,
+    Uint8List? bytes,
+    String? mimeType,
+    String? signedUrl,
+    String? moderationStatus,
+  }) {
+    return ProfilePhotoSlot(
+      remoteId: remoteId ?? this.remoteId,
+      position: position ?? this.position,
+      label: label ?? this.label,
+      bytes: bytes ?? this.bytes,
+      mimeType: mimeType ?? this.mimeType,
+      signedUrl: signedUrl ?? this.signedUrl,
+      moderationStatus: moderationStatus ?? this.moderationStatus,
+    );
+  }
+}
+
 /// Complete onboarding draft matching `docs/UX_ONBOARDING_PROFILE.md`,
 /// `docs/PRODUCT.md`, and `docs/SECURITY.md`.
 @immutable
@@ -42,6 +90,7 @@ class OnboardingProfile {
     this.drinkHabit,
     this.smokeHabit,
     this.photoLabels = const ['Foto principal'],
+    this.photoSlots = const [],
     this.bio = '',
     this.promptQuestion = 'Mi fin de semana ideal incluye...',
     this.promptAnswer = '',
@@ -67,6 +116,7 @@ class OnboardingProfile {
   final String? drinkHabit;
   final String? smokeHabit;
   final List<String> photoLabels;
+  final List<ProfilePhotoSlot> photoSlots;
   final String bio;
   final String promptQuestion;
   final String promptAnswer;
@@ -103,6 +153,7 @@ class OnboardingProfile {
     String? drinkHabit,
     String? smokeHabit,
     List<String>? photoLabels,
+    List<ProfilePhotoSlot>? photoSlots,
     String? bio,
     String? promptQuestion,
     String? promptAnswer,
@@ -130,6 +181,7 @@ class OnboardingProfile {
       drinkHabit: drinkHabit ?? this.drinkHabit,
       smokeHabit: smokeHabit ?? this.smokeHabit,
       photoLabels: photoLabels ?? this.photoLabels,
+      photoSlots: photoSlots ?? this.photoSlots,
       bio: bio ?? this.bio,
       promptQuestion: promptQuestion ?? this.promptQuestion,
       promptAnswer: promptAnswer ?? this.promptAnswer,

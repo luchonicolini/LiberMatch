@@ -7,6 +7,9 @@ import '../../../../shared/widgets/editorial_pressable.dart';
 import '../../../connections/domain/entities/connection_match.dart';
 import '../../../connections/presentation/state/connections_controller.dart';
 import '../../../discovery/presentation/widgets/discovery_badges.dart';
+import '../../../safety/data/supabase_safety_repository.dart';
+import '../../../safety/presentation/widgets/block_profile_dialog.dart';
+import '../../../safety/presentation/widgets/report_profile_sheet.dart';
 
 /// Conversation view for a mutual connection.
 class ChatPage extends ConsumerStatefulWidget {
@@ -122,22 +125,66 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ),
         actions: [
           PopupMenuButton<String>(
+            key: const Key('chat_safety_menu'),
             icon: const Icon(Icons.more_horiz, color: AppColors.ink),
             color: AppColors.white,
-            onSelected: (value) {
+            onSelected: (value) async {
               if (value == 'unmatch') {
                 ref
                     .read(connectionsControllerProvider.notifier)
                     .removeConnection(match.id);
                 Navigator.of(context).pop();
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                return;
+              }
+
+              if (value == 'block') {
+                final confirmed = await showBlockProfileDialog(
+                  context,
+                  profileName: profile.name,
+                );
+                if (confirmed != true || !context.mounted) return;
+                final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
+                if (safetyRepo != null) {
+                  await safetyRepo.blockUser(profile.id);
+                }
+                if (!context.mounted) return;
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                ref
+                    .read(connectionsControllerProvider.notifier)
+                    .removeConnection(match.id);
+                Navigator.of(context).pop();
+                messenger?.showSnackBar(
+                  SnackBar(
                     content: Text(
-                      'El flujo de reporte se habilitará en el módulo de seguridad.',
+                      '${profile.name} fue bloqueado/a. Se cerró la conversación.',
                     ),
                   ),
                 );
+                return;
+              }
+
+              if (value == 'report') {
+                final submission = await showReportProfileSheet(
+                  context,
+                  profileName: profile.name,
+                );
+                if (submission == null || !context.mounted) return;
+                final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
+                if (safetyRepo != null) {
+                  await safetyRepo.submitReport(
+                    targetUserId: profile.id,
+                    reason: submission.reason,
+                    details: submission.details,
+                    alsoBlock: submission.alsoBlock,
+                  );
+                }
+                if (!context.mounted) return;
+                if (submission.alsoBlock) {
+                  ref
+                      .read(connectionsControllerProvider.notifier)
+                      .removeConnection(match.id);
+                  Navigator.of(context).pop();
+                }
               }
             },
             itemBuilder: (_) => [
@@ -145,11 +192,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 value: 'unmatch',
                 child: Text('Deshacer conexión'),
               ),
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
+                value: 'block',
+                child: Text('Bloquear a ${profile.name}'),
+              ),
+              PopupMenuItem<String>(
                 value: 'report',
                 child: Text(
-                  'Reportar perfil',
-                  style: TextStyle(color: AppColors.passCoral),
+                  'Reportar a ${profile.name}',
+                  style: const TextStyle(color: AppColors.passCoral),
                 ),
               ),
             ],
