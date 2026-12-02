@@ -8,6 +8,7 @@ import 'app/app.dart';
 import 'app/bootstrap_failure_app.dart';
 import 'app/configuration/app_config.dart';
 import 'app/configuration/app_config_provider.dart';
+import 'core/errors/app_exception.dart';
 import 'core/logging/app_logger.dart';
 
 /// Starts LiberMatch.
@@ -64,6 +65,12 @@ Future<void> bootstrap() async {
 Future<AppConfig> initializeApp() async {
   final config = AppConfig.fromEnvironment();
   AppLogger.debug('Starting LiberMatch (${config.environment.label}).');
+
+  if (config.isProduction && !config.hasSupabaseConfig) {
+    throw const ConfigurationException(
+      'Production builds require SUPABASE_URL and SUPABASE_ANON_KEY.',
+    );
+  }
 
   if (config.hasSupabaseConfig) {
     await Supabase.initialize(

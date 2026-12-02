@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libermatch/app/app.dart';
+import 'package:libermatch/app/configuration/app_config.dart';
+import 'package:libermatch/app/configuration/app_config_provider.dart';
 import 'package:libermatch/app/router/app_router.dart';
 import 'package:libermatch/app/router/app_routes.dart';
 import 'package:libermatch/features/authentication/domain/access_state.dart';
@@ -227,6 +229,30 @@ void main() {
       await tester.tap(find.byIcon(Icons.explore_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Valentina 28'), findsOneWidget);
+    });
+  });
+
+  group('requireAuthGateProvider fail-closed', () {
+    test('enforces auth gate in production even without Supabase keys', () {
+      final prodContainer = ProviderContainer(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            const AppConfig(environment: AppEnvironment.production),
+          ),
+        ],
+      );
+      addTearDown(prodContainer.dispose);
+      expect(prodContainer.read(requireAuthGateProvider), isTrue);
+
+      final devContainer = ProviderContainer(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            const AppConfig(environment: AppEnvironment.development),
+          ),
+        ],
+      );
+      addTearDown(devContainer.dispose);
+      expect(devContainer.read(requireAuthGateProvider), isFalse);
     });
   });
 }
