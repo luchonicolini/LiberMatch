@@ -166,10 +166,24 @@ class SupabaseAuthRepository implements AuthRepository {
         '${birthDate.month.toString().padLeft(2, '0')}-'
         '${birthDate.day.toString().padLeft(2, '0')}';
 
+    final occupation = profile.educationOrOccupation.trim();
+    final promptQuestion = profile.promptQuestion.trim();
+    final promptAnswer = profile.promptAnswer.trim();
+
     await _client.from('profiles').upsert({
       'id': user.id,
       'display_name': profile.name.trim(),
       'birth_date': formattedBirthDate,
+      'gender': profile.gender?.name,
+      'show_gender_on_profile': profile.showGenderOnProfile,
+      'looking_for': profile.lookingFor.map((e) => e.name).toList(),
+      'occupation': occupation.isEmpty ? null : occupation,
+      'exercise_habit': profile.exerciseHabit,
+      'pets_habit': profile.petsHabit,
+      'drink_habit': profile.drinkHabit,
+      'smoke_habit': profile.smokeHabit,
+      'prompt_question': promptQuestion.isEmpty ? null : promptQuestion,
+      'prompt_answer': promptAnswer.isEmpty ? null : promptAnswer,
       'city': profile.city.trim(),
       'distance_band': _mapDistanceBand(profile.distanceBand),
       'bio': profile.bio.trim(),

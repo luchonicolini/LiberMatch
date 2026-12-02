@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:libermatch/app/router/app_routes.dart';
+import 'package:libermatch/features/authentication/data/auth_repository.dart';
+import 'package:libermatch/features/authentication/domain/access_state.dart';
 import 'package:libermatch/features/discovery/domain/entities/discovery_profile.dart';
 import 'package:libermatch/features/onboarding/domain/entities/onboarding_profile.dart';
 import 'package:libermatch/features/onboarding/presentation/onboarding_page.dart';
 import 'package:libermatch/features/onboarding/presentation/state/onboarding_controller.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   group('OnboardingController', () {
@@ -85,6 +88,51 @@ void main() {
         isEmpty,
       );
     });
+
+    test(
+      'blocks completion on server error and succeeds on retry with manual city',
+      () async {
+        final fakeAuth = _FailingThenSucceedingAuthRepository();
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(fakeAuth)],
+        );
+        addTearDown(container.dispose);
+
+        final notifier = container.read(onboardingControllerProvider.notifier);
+        notifier.updateName('Luciano');
+        notifier.updateBirthDate(DateTime(1998, 5, 10));
+        notifier.updateCity('Córdoba, CBA');
+
+        expect(
+          container.read(onboardingControllerProvider).profile.city,
+          'Córdoba, CBA',
+        );
+        expect(
+          container.read(onboardingControllerProvider).profile.locationDetected,
+          isTrue,
+        );
+
+        final firstAttempt = await notifier.completeOnboarding();
+        expect(firstAttempt, isFalse);
+        expect(
+          container.read(onboardingControllerProvider).saveError,
+          isNotNull,
+        );
+        expect(
+          container.read(onboardingControllerProvider).profile.isCompleted,
+          isFalse,
+        );
+
+        fakeAuth.shouldFail = false;
+        final retryAttempt = await notifier.completeOnboarding();
+        expect(retryAttempt, isTrue);
+        expect(container.read(onboardingControllerProvider).saveError, isNull);
+        expect(
+          container.read(onboardingControllerProvider).profile.isCompleted,
+          isTrue,
+        );
+      },
+    );
   });
 
   testWidgets('completes full 11-step onboarding wizard and navigates home', (
@@ -248,4 +296,43 @@ class _PreSeededAdultOnboardingController extends OnboardingController {
       ),
     );
   }
+}
+
+class _FailingThenSucceedingAuthRepository implements AuthRepository {
+  bool shouldFail = true;
+
+  @override
+  Stream<AuthChangeEvent> get authEvents => const Stream.empty();
+
+  @override
+  AccessState currentSessionAccessState() =>
+      AccessState.authenticatedAdult(birthDate: DateTime(1998, 5, 10));
+
+  @override
+  Future<AccessState> fetchCurrentUserAccessState() async =>
+      currentSessionAccessState();
+
+  @override
+  Future<AccessState> signInWithEmail(String email, String password) async =>
+      currentSessionAccessState();
+
+  @override
+  Future<AccessState> signUpWithEmail(String email, String password) async =>
+      currentSessionAccessState();
+
+  @override
+  Future<AccessState> signInWithGoogle() async => currentSessionAccessState();
+
+  @override
+  Future<void> saveOnboardingProfile(OnboardingProfile profile) async {
+    if (shouldFail) {
+      throw StateError('Network error');
+    }
+  }
+
+  @override
+  Future<void> deleteAccount() async {}
+
+  @override
+  Future<void> signOut() async {}
 }
