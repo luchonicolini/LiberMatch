@@ -8,12 +8,24 @@ LiberMatch es una aplicación móvil de descubrimiento y conexión entre persona
 
 ## Estado del proyecto
 
-**Etapa:** definición y validación del producto, identidad visual, prototipo/UI cliente e integración Supabase en desarrollo.  
-**Plataformas objetivo:** iOS y Android.  
-**Aplicación:** Flutter (base técnica, pantallas editoriales y flujos con datos locales de demostración).  
-**Backend:** Supabase (integrado en el cliente y con esquema SQL versionado; pendiente de validación integral y auditoría antes de usar datos reales).
+**Etapa:** MVP Android en integración avanzada (cliente Flutter + backend Supabase activos en entorno de desarrollo).  
+**Plataformas objetivo:** Android (MVP prioritario en Google Play Store) e iOS (etapa posterior).  
+**Aplicación:** Flutter (flujos editoriales completos, modo vista previa local y conexión real a Supabase mediante `--dart-define`).  
+**Backend:** Supabase (`vvdlyaczgthxrpjdywax`, `sa-east-1`): 6 migraciones SQL aplicadas (`0001..0006`) y 2 Edge Functions activas (`profile-photos`, `delete-account`).
 
-La aplicación móvil cuenta con la base técnica en Flutter (Riverpod, GoRouter, tema editorial y CI) y flujos de interfaz para Bienvenida, Acceso, Registro, Onboarding, Descubrir, Likes, Conexiones, Mensajes, Mi espacio y Seguridad. El cliente integra Supabase para autenticación (email/contraseña y Google), perfiles, fotos privadas con URLs firmadas, descubrimiento, matches, chat con Realtime, bloqueos, reportes y eliminación de cuenta, con migraciones SQL y Edge Functions versionadas en `supabase/`. Esa integración todavía no cuenta con pruebas automatizadas de RLS ni con validación en producción, y no hay datos reales de miembros ni auditoría de seguridad completada.
+### Qué está listo
+- **Autenticación y acceso:** Bienvenida editorial, Login, Registro (Email/Contraseña + Google Sign-In), barrera de mayoría de edad (+18) y `APP_ENV=production` con fail-closed obligatorio si faltan credenciales.
+- **Onboarding (11 pasos):** bienvenida editorial con normas, validación +18, género, preferencias, ocupación, hábitos, selección de hasta 6 fotos, bio/prompt/intereses, ciudad manual sin GPS simulado, afinidad política opcional y revocable, y guardado bloqueante con reintento ante errores.
+- **Fotos privadas:** selección desde galería (`image_picker`), Edge Function `profile-photos` con limpieza automática de metadatos EXIF/GPS/XMP, bucket privado y URLs firmadas temporales (15 min) filtradas por moderación y bloqueos.
+- **Descubrir, Conexiones y Mensajes:** lectura de perfiles reales, `record_swipe` RPC en servidor, creación mutua de matches, chat en tiempo real (Supabase Realtime) y `mark_messages_read`.
+- **Seguridad y cumplimiento Play Store:** bloqueo unilateral, reportes (`submit_report` RPC), documentos legales in-app (Términos, Privacidad Ley 25.326, Estándares +18/CSAE), eliminación real de cuenta y archivos (`delete-account`), y configuración Gradle para firma release (`docs/PLAY_STORE_CHECKLIST.md`).
+- **Calidad:** análisis estático limpio (`flutter analyze`) y suite de pruebas unitarias y de widgets en `test/`.
+
+### Qué falta por hacer
+- **Pruebas en dispositivo físico Android:** validar end-to-end Google Sign-In, Photo Picker, Realtime y flujo completo conectado a Supabase en un teléfono/emulador real.
+- **Pruebas automatizadas de RLS y Edge Functions:** verificar aislamiento entre usuarios, bloqueos y permisos directamente contra Supabase.
+- **Lanzamiento en Google Play Store:** definir el nombre comercial y `applicationId` definitivo (reemplazar `com.example.libermatch`), generar el keystore de subida, registrar su SHA-1 en Google Cloud Console y publicar las 3 URLs públicas requeridas (Privacidad, Eliminación de cuenta y Estándares CSAE).
+- **Verificación de identidad (+18) reforzada:** definir e implementar el mecanismo adicional más allá de la fecha declarada según `docs/SECURITY.md`.
 
 ### Progreso del roadmap
 

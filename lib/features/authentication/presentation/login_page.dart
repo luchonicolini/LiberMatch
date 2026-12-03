@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/router/app_routes.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
@@ -92,6 +95,10 @@ class _LoginPageState extends State<LoginPage> {
     final onForgotPassword = widget.onForgotPassword;
     if (onForgotPassword != null) {
       onForgotPassword();
+      return;
+    }
+    if (GoRouter.maybeOf(context) != null) {
+      context.push(AppRoutes.forgotPassword);
       return;
     }
     _showMessage('Recuperación de acceso: disponible al conectar el backend.');

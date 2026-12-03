@@ -5,6 +5,7 @@
 abstract final class AppRoutes {
   static const welcome = '/welcome';
   static const login = '/login';
+  static const forgotPassword = '/forgot-password';
   static const register = '/register';
   static const ageGate = '/age-gate';
   static const onboarding = '/onboarding';
@@ -12,9 +13,11 @@ abstract final class AppRoutes {
   static const likes = '/likes';
   static const messaging = '/messaging';
   static const profile = '/profile';
+  static const settings = '/settings';
 
   static const welcomeName = 'welcome';
   static const loginName = 'login';
+  static const forgotPasswordName = 'forgotPassword';
   static const registerName = 'register';
   static const ageGateName = 'ageGate';
   static const onboardingName = 'onboarding';
@@ -22,4 +25,5 @@ abstract final class AppRoutes {
   static const likesName = 'likes';
   static const messagingName = 'messaging';
   static const profileName = 'profile';
+  static const settingsName = 'settings';
 }

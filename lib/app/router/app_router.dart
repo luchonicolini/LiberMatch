@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/authentication/domain/access_state.dart';
 import '../../features/authentication/presentation/age_gate_page.dart';
+import '../../features/authentication/presentation/forgot_password_page.dart';
 import '../../features/authentication/presentation/login_page.dart';
 import '../../features/authentication/presentation/register_page.dart';
 import '../../features/authentication/presentation/state/access_controller.dart';
@@ -13,6 +14,7 @@ import '../../features/likes/presentation/likes_page.dart';
 import '../../features/messaging/presentation/messaging_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
 import '../configuration/app_config_provider.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -234,6 +236,16 @@ GoRouter createAppRouter({
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        name: AppRoutes.settingsName,
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        name: AppRoutes.forgotPasswordName,
+        builder: (context, state) => const ForgotPasswordPage(),
       ),
     ],
   );
