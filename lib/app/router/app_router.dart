@@ -234,6 +234,8 @@ GoRouter createAppRouter({
         builder: (context, state) => WelcomePage(
           onSignIn: () => context.goNamed(AppRoutes.loginName),
           onCreateAccount: () => context.goNamed(AppRoutes.registerName),
+          onForgotPassword: () => context.goNamed(AppRoutes.forgotPasswordName),
+          onResendConfirmation: onResendConfirmation,
         ),
       ),
       GoRoute(
@@ -254,6 +256,8 @@ GoRouter createAppRouter({
             }
           },
           onCreateAccount: () => context.goNamed(AppRoutes.registerName),
+          onForgotPassword: () => context.goNamed(AppRoutes.forgotPasswordName),
+          onResendConfirmation: onResendConfirmation,
         ),
       ),
       GoRoute(
