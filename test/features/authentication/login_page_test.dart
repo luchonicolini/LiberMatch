@@ -184,10 +184,9 @@ void main() {
     expect(googleTapped, isTrue);
   });
 
-
-  testWidgets('opens password recovery when the forgot-password link is tapped', (
-    tester,
-  ) async {
+  testWidgets(
+    'opens password recovery when the forgot-password link is tapped',
+    (tester) async {
     var openedRecovery = false;
 
     await tester.pumpWidget(
@@ -241,7 +240,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(resentEmail, 'person@example.com');
-    expect(find.text('Te reenviamos el correo de confirmación.'), findsOneWidget);
+    expect(
+      find.text('Te reenviamos el correo de confirmación.'),
+      findsOneWidget,
+    );
   });
-
 }
