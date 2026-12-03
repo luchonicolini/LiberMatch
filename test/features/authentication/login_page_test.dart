@@ -187,25 +187,26 @@ void main() {
   testWidgets(
     'opens password recovery when the forgot-password link is tapped',
     (tester) async {
-    var openedRecovery = false;
+      var openedRecovery = false;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: LoginPage(
-          onForgotPassword: () {
-            openedRecovery = true;
-          },
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: LoginPage(
+            onForgotPassword: () {
+              openedRecovery = true;
+            },
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.ensureVisible(find.text('¿Olvidaste tu contraseña?'));
-    await tester.tap(find.text('¿Olvidaste tu contraseña?'));
-    await tester.pump();
+      await tester.ensureVisible(find.text('¿Olvidaste tu contraseña?'));
+      await tester.tap(find.text('¿Olvidaste tu contraseña?'));
+      await tester.pump();
 
-    expect(openedRecovery, isTrue);
-  });
+      expect(openedRecovery, isTrue);
+    },
+  );
 
   testWidgets('offers resend confirmation and uses the unconfirmed email', (
     tester,
