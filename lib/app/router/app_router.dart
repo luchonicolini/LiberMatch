@@ -241,8 +241,6 @@ GoRouter createAppRouter({
         name: AppRoutes.loginName,
         builder: (context, state) => LoginPage(
           onBack: () => context.goNamed(AppRoutes.welcomeName),
-          onForgotPassword: () => context.goNamed(AppRoutes.forgotPasswordName),
-          onResendConfirmation: onResendConfirmation,
           onSubmit: (email, password) async {
             await onEmailSignIn?.call(email, password);
             if (!requireAuthGate && context.mounted) {
