@@ -73,19 +73,25 @@ class AccessController extends Notifier<AccessState> {
 
   Future<void> resendConfirmationEmail(String email) async {
     final repo = ref.read(authRepositoryProvider);
-    if (repo == null) return;
+    if (repo == null) {
+      throw StateError('Supabase Auth is not configured.');
+    }
     await repo.resendConfirmationEmail(email);
   }
 
   Future<void> sendPasswordResetEmail(String email) async {
     final repo = ref.read(authRepositoryProvider);
-    if (repo == null) return;
+    if (repo == null) {
+      throw StateError('Supabase Auth is not configured.');
+    }
     await repo.sendPasswordResetEmail(email);
   }
 
   Future<void> updatePassword(String newPassword) async {
     final repo = ref.read(authRepositoryProvider);
-    if (repo == null) return;
+    if (repo == null) {
+      throw StateError('Supabase Auth is not configured.');
+    }
     state = await repo.updatePassword(newPassword);
   }
 
