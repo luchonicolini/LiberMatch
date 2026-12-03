@@ -11,12 +11,20 @@ import '../../onboarding/domain/entities/onboarding_profile.dart';
 import '../../profile/data/supabase_profile_photos_repository.dart';
 import '../domain/access_state.dart';
 
+/// Thrown when the user intentionally cancels an external OAuth flow.
+class AuthCancelledException implements Exception {
+  const AuthCancelledException();
+}
+
 /// Contract for authentication and server-side eligibility hydration.
 abstract interface class AuthRepository {
   AccessState currentSessionAccessState();
   Future<AccessState> fetchCurrentUserAccessState();
   Future<AccessState> signInWithEmail(String email, String password);
   Future<AccessState> signUpWithEmail(String email, String password);
+  Future<void> resendConfirmationEmail(String email);
+  Future<void> sendPasswordResetEmail(String email);
+  Future<AccessState> updatePassword(String newPassword);
   Future<AccessState> signInWithGoogle();
   Future<void> saveOnboardingProfile(OnboardingProfile profile);
   Future<void> deleteAccount();
@@ -57,7 +65,7 @@ class SupabaseAuthRepository implements AuthRepository {
     if (user == null) {
       return const AccessState.unauthenticated();
     }
-    return const AccessState(isAuthenticated: true, isAgeVerified18Plus: false);
+    return const AccessState.initializing();
   }
 
   @override
@@ -102,10 +110,9 @@ class SupabaseAuthRepository implements AuthRepository {
         error: error,
         stackTrace: stackTrace,
       );
-      return const AccessState(
-        isAuthenticated: true,
-        isAgeVerified18Plus: false,
-        isOnboardingComplete: false,
+      return const AccessState.profileFetchError(
+        message:
+            'No pudimos verificar tu perfil. Revisá tu conexión e intentá de nuevo.',
       );
     }
   }
@@ -118,7 +125,29 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<AccessState> signUpWithEmail(String email, String password) async {
-    await _client.auth.signUp(email: email, password: password);
+    final response = await _client.auth.signUp(
+      email: email,
+      password: password,
+    );
+    if (response.session == null) {
+      return AccessState.emailConfirmationPending(email: email);
+    }
+    return fetchCurrentUserAccessState();
+  }
+
+  @override
+  Future<void> resendConfirmationEmail(String email) async {
+    await _client.auth.resend(type: OtpType.signup, email: email);
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _client.auth.resetPasswordForEmail(email);
+  }
+
+  @override
+  Future<AccessState> updatePassword(String newPassword) async {
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
     return fetchCurrentUserAccessState();
   }
 
@@ -137,18 +166,25 @@ class SupabaseAuthRepository implements AuthRepository {
       _googleInitialized = true;
     }
 
-    final googleAccount = await GoogleSignIn.instance.authenticate();
-    final idToken = googleAccount.authentication.idToken;
-    if (idToken == null || idToken.isEmpty) {
-      throw StateError('Google Sign-In did not return an ID token.');
+    try {
+      final googleAccount = await GoogleSignIn.instance.authenticate();
+      final idToken = googleAccount.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw StateError('Google Sign-In did not return an ID token.');
+      }
+
+      await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+      );
+
+      return fetchCurrentUserAccessState();
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        throw const AuthCancelledException();
+      }
+      rethrow;
     }
-
-    await _client.auth.signInWithIdToken(
-      provider: OAuthProvider.google,
-      idToken: idToken,
-    );
-
-    return fetchCurrentUserAccessState();
   }
 
   @override

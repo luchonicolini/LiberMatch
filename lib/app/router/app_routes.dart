@@ -4,8 +4,11 @@
 /// deep links are still pending.
 abstract final class AppRoutes {
   static const welcome = '/welcome';
+  static const initializing = '/initializing';
   static const login = '/login';
   static const register = '/register';
+  static const emailConfirmation = '/email-confirmation';
+  static const profileError = '/profile-error';
   static const ageGate = '/age-gate';
   static const onboarding = '/onboarding';
   static const discovery = '/discovery';
@@ -14,8 +17,11 @@ abstract final class AppRoutes {
   static const profile = '/profile';
 
   static const welcomeName = 'welcome';
+  static const initializingName = 'initializing';
   static const loginName = 'login';
   static const registerName = 'register';
+  static const emailConfirmationName = 'emailConfirmation';
+  static const profileErrorName = 'profileError';
   static const ageGateName = 'ageGate';
   static const onboardingName = 'onboarding';
   static const discoveryName = 'discovery';

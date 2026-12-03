@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
+import '../data/auth_repository.dart';
 import 'widgets/auth_editorial_widgets.dart';
 
 /// Editorial login screen (ACC-04) with deep-violet split header and rounded
@@ -118,6 +119,8 @@ class _LoginPageState extends State<LoginPage> {
         return;
       }
       await onGoogleSignIn();
+    } on AuthCancelledException {
+      return;
     } catch (_) {
       if (!mounted) return;
       _showMessage('No pudimos continuar con Google. Intentá de nuevo.');

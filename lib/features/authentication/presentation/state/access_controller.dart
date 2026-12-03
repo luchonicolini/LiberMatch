@@ -23,6 +23,8 @@ class AccessController extends Notifier<AccessState> {
       _authSubscription = repo.authEvents.listen((event) {
         if (event == AuthChangeEvent.signedOut) {
           state = const AccessState.unauthenticated();
+        } else if (event == AuthChangeEvent.passwordRecovery) {
+          state = const AccessState.passwordRecovery();
         } else if (event == AuthChangeEvent.signedIn ||
             event == AuthChangeEvent.initialSession) {
           unawaited(hydrateFromBackend());
@@ -67,6 +69,29 @@ class AccessController extends Notifier<AccessState> {
       return;
     }
     state = await repo.signInWithGoogle();
+  }
+
+  Future<void> resendConfirmationEmail(String email) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) return;
+    await repo.resendConfirmationEmail(email);
+  }
+
+  Future<void> sendPasswordResetEmail(String email) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) return;
+    await repo.sendPasswordResetEmail(email);
+  }
+
+  Future<void> updatePassword(String newPassword) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) return;
+    state = await repo.updatePassword(newPassword);
+  }
+
+  Future<void> retryProfileFetch() async {
+    state = const AccessState.initializing();
+    await hydrateFromBackend();
   }
 
   /// Marks the local session as authenticated, keeping age verification false
