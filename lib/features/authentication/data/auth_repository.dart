@@ -52,6 +52,8 @@ final authRepositoryProvider = Provider<AuthRepository?>((ref) {
 });
 
 class SupabaseAuthRepository implements AuthRepository {
+  static const String authCallbackUrl = 'libermatch://login-callback';
+
   SupabaseAuthRepository({
     required this._client,
     required this._googleWebClientId,
@@ -142,6 +144,7 @@ class SupabaseAuthRepository implements AuthRepository {
     final response = await _client.auth.signUp(
       email: email,
       password: password,
+      emailRedirectTo: authCallbackUrl,
     );
     if (response.session == null) {
       return AccessState.emailConfirmationPending(email: email);
@@ -151,12 +154,19 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> resendConfirmationEmail(String email) async {
-    await _client.auth.resend(type: OtpType.signup, email: email);
+    await _client.auth.resend(
+      type: OtpType.signup,
+      email: email,
+      emailRedirectTo: authCallbackUrl,
+    );
   }
 
   @override
   Future<void> sendPasswordResetEmail(String email) async {
-    await _client.auth.resetPasswordForEmail(email);
+    await _client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: authCallbackUrl,
+    );
   }
 
   @override

@@ -52,4 +52,14 @@ La aplicación debe modelar los estados de autenticación y acceso de forma expl
 - **Cierre de sesión:** Limpiar sesión y estado local y volver a Bienvenida (`unauthenticated`).
 - **Eliminación de cuenta:** Requerir confirmación explícita; eliminar/anonimizar datos en backend; cerrar sesión.
 - **Persistencia de onboarding:** Guardar progreso para retomar donde se dejó.
-- **Edición de perfil, pausar/reanudar Descubrir, creación de match, acceso a chat, bloqueo/reporte, denegación de permisos y fallos de red:** Seguir los criterios de `docs/PRODUCT.md` y `docs/SECURITY.md`.
+- **Permisos y fallos de red:** Explicar finalidad antes de pedir permisos y mostrar estado reintentable sin perder datos.
+
+## 5. Deep Links y Configuración Externa Requerida
+
+- **Callback configurado en cliente:** `libermatch://login-callback` (`SupabaseAuthRepository.authCallbackUrl`, usado en `signUp`, `resend` y `resetPasswordForEmail`).
+- **Android (`android/app/src/main/AndroidManifest.xml`):** `<intent-filter>` para `android:scheme="libermatch"` y `android:host="login-callback"` en `MainActivity`.
+- **iOS (`ios/Runner/Info.plist`):** `CFBundleURLTypes` con esquema `libermatch`.
+- **Pendiente de verificación manual en Supabase Dashboard:**
+  1. Agregar `libermatch://login-callback` en **Authentication → URL Configuration → Redirect URLs**.
+  2. Verificar si **Confirm email** está habilitado en Staging/Producción.
+  3. Verificar Client IDs de Google OAuth (Web, Android, iOS) y probar deep links en dispositivos reales.
