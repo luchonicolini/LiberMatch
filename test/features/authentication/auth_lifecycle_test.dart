@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libermatch/app/router/app_router.dart';
 import 'package:libermatch/app/router/app_routes.dart';
 import 'package:libermatch/features/authentication/data/auth_repository.dart';
 import 'package:libermatch/features/authentication/domain/access_state.dart';
-import 'package:libermatch/features/authentication/presentation/reset_password_page.dart';
 import 'package:libermatch/features/authentication/presentation/state/access_controller.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
