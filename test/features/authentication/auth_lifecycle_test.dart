@@ -122,11 +122,10 @@ void main() {
     ) async {
       final router = createAppRouter(
         requireAuthGate: true,
+        initialLocation: AppRoutes.resetPassword,
         readAccessState: () => const AccessState.unauthenticated(),
       );
       addTearDown(router.dispose);
-
-      router.go(AppRoutes.resetPassword);
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
 
