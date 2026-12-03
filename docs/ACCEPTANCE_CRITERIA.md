@@ -1,131 +1,128 @@
-# LiberMatch — Acceptance Criteria
+# LiberMatch — Criterios de Aceptación
 
-Every feature must have objective acceptance criteria before implementation is considered complete.
+Toda funcionalidad debe contar con criterios de aceptación objetivos antes de considerarse terminada.
 
 ---
 
-### Email Registration
+### Registro con correo electrónico
 
-**User story**
+**Historia de usuario**
 
-As a new user, I want to register with my email and password so that I can create a LiberMatch account and verify my email before accessing the community.
+Como usuario nuevo, quiero registrarme con mi correo y contraseña para crear una cuenta en LiberMatch y verificar mi correo antes de acceder a la comunidad.
 
-**Preconditions**
+**Precondiciones**
 
-- User is in `unauthenticated` state.
+- El usuario se encuentra en estado `unauthenticated`.
 
-**Expected behavior**
+**Comportamiento esperado**
 
-- Registration screen validates email format and password requirements before submission.
-- Submitting valid credentials shows a loading state and prevents duplicate submissions.
-- When Supabase requires email confirmation (no session returned), the app navigates to a dedicated confirmation-pending screen explaining to check the inbox.
-- Resend confirmation email is available when supported.
+- La pantalla valida formato de correo y requisitos de contraseña antes de enviar.
+- Al enviar credenciales válidas, se muestra estado de carga y se evitan envíos duplicados.
+- Cuando Supabase requiere confirmación de correo (sin sesión devuelta), la app navega a una pantalla dedicada de confirmación pendiente (`Pending Implementation`).
 
-**Alternative scenarios**
+**Escenarios alternativos**
 
-- Invalid email or weak password shows inline validation errors.
-- User cancels or navigates back to Welcome/Login without crashing.
+- Correo inválido o contraseña débil muestran errores de validación en línea.
+- Cancelar o volver a Bienvenida/Ingresar no provoca errores.
 
-**Error scenarios**
+**Escenarios de error**
 
-- Network failure or Supabase error displays a clear, retryable error message.
-- Already-registered email shows appropriate guidance.
+- Fallos de red o de Supabase muestran un mensaje claro y reintentable.
 
-**Security requirements**
+**Requisitos de seguridad**
 
-- User with no active session is never treated as authenticated or allowed into `/discovery` or `/onboarding`.
+- Un usuario sin sesión activa nunca es tratado como autenticado ni accede a `/discovery` u `/onboarding`.
 
-**Tests**
+**Pruebas**
 
 - `test/features/authentication/register_page_test.dart`
-- `maestro/authentication/email_registration.yaml`
+- `maestro/authentication/email_registration.yaml` (especificación; pendiente de ejecución)
 
-**Acceptance criteria**
+**Criterios de aceptación**
 
-- [ ] Required fields and email/password formats are validated.
-- [ ] Loading state disables duplicate submissions.
-- [ ] Confirmation-pending screen is shown when no session is returned.
-- [ ] Unconfirmed user cannot access authenticated routes.
+- [ ] Campos obligatorios y formatos de correo/contraseña validados.
+- [ ] El estado de carga deshabilita envíos duplicados.
+- [ ] Pantalla de confirmación pendiente cuando no hay sesión (`Pending Implementation`).
+- [ ] Usuario no confirmado no accede a rutas autenticadas.
 
 ---
 
-### Email Login
+### Inicio de sesión con correo electrónico
 
-**User story**
+**Historia de usuario**
 
-As a returning user, I want to sign in with my email and password so that I can access my account at the exact stage where I left off.
+Como usuario recurrente, quiero ingresar con mi correo y contraseña para retomar mi cuenta en el estado exacto donde la dejé.
 
-**Preconditions**
+**Precondiciones**
 
-- User is in `unauthenticated` state.
+- El usuario se encuentra en estado `unauthenticated`.
 
-**Expected behavior**
+**Comportamiento esperado**
 
-- Valid credentials authenticate the user and route based on actual account state (age gate, onboarding, or Discovery).
-- Loading state prevents duplicate submissions.
+- Credenciales válidas autentican al usuario y navegan según el estado real de la cuenta (compuerta de edad, onboarding o Descubrir).
+- El estado de carga evita envíos duplicados.
 
-**Alternative scenarios**
+**Escenarios alternativos**
 
-- Unconfirmed account receives clear guidance to confirm email (and resend if supported).
+- Cuenta sin confirmar recibe guía clara para confirmar su correo (`Pending Implementation`).
 
-**Error scenarios**
+**Escenarios de error**
 
-- Invalid credentials or network errors show understandable, non-technical error messages.
+- Credenciales inválidas o fallos de red muestran mensajes comprensibles y no técnicos.
 
-**Security requirements**
+**Requisitos de seguridad**
 
-- No hardcoded credentials or fake authentication success.
+- Sin credenciales hardcodeadas ni éxitos simulados en producción.
 
-**Tests**
+**Pruebas**
 
 - `test/features/authentication/login_page_test.dart`
-- `maestro/authentication/email_login.yaml`
+- `maestro/authentication/email_login.yaml` (especificación; pendiente de ejecución)
 
-**Acceptance criteria**
+**Criterios de aceptación**
 
-- [ ] Valid credentials route according to actual profile/eligibility state.
-- [ ] Invalid credentials show understandable errors.
-- [ ] Unconfirmed accounts receive confirmation guidance.
-- [ ] Loading state prevents duplicate submissions.
+- [ ] Credenciales válidas navegan según estado real de perfil y elegibilidad.
+- [ ] Credenciales inválidas muestran errores comprensibles.
+- [ ] El estado de carga evita envíos duplicados.
 
 ---
 
-### Google Authentication
+### Autenticación con Google
 
-**User story**
+**Historia de usuario**
 
-As a user, I want to continue with Google so that I can sign in or create an account quickly without a separate password.
+Como usuario, quiero continuar con Google para iniciar sesión o crear una cuenta rápidamente sin contraseña separada.
 
-**Preconditions**
+**Precondiciones**
 
-- User is in `unauthenticated` state.
+- El usuario se encuentra en estado `unauthenticated`.
 
-**Expected behavior**
+**Comportamiento esperado**
 
-- Tapping Continue with Google starts the OAuth flow.
-- New users are routed to age eligibility / onboarding.
-- Existing users with incomplete profiles resume onboarding.
-- Existing complete and 18+ eligible users enter Discovery (`/discovery`).
+- Al tocar **Ingresar con Google** se inicia el flujo OAuth.
+- Usuarios nuevos pasan a elegibilidad 18+ / onboarding.
+- Usuarios existentes con perfil incompleto retoman onboarding.
+- Usuarios existentes con perfil completo y 18+ ingresan a Descubrir (`/discovery`).
 
-**Alternative scenarios**
+**Escenarios alternativos**
 
-- Cancelling the Google OAuth sheet returns the user cleanly to the previous screen.
+- Cancelar el flujo OAuth devuelve al usuario limpiamente a la pantalla anterior.
 
-**Error scenarios**
+**Escenarios de error**
 
-- OAuth or network failure displays an understandable error message.
+- Fallos de OAuth o red muestran un mensaje de error comprensible.
 
-**Security requirements**
+**Requisitos de seguridad**
 
-- No OAuth secrets in client code; post-auth routing must query actual backend profile state.
+- Sin secretos OAuth en el cliente; la navegación post-auth consulta el estado real del perfil en backend.
 
-**Tests**
+**Pruebas**
 
 - `test/app/router/app_router_test.dart`
-- `maestro/authentication/google_auth.yaml`
+- `maestro/authentication/google_auth.yaml` (especificación; pendiente de ejecución)
 
-**Acceptance criteria**
+**Criterios de aceptación**
 
-- [ ] Cancellation returns to a coherent state without error.
-- [ ] Existing complete users enter Discovery, not registration/onboarding.
-- [ ] New/incomplete users follow the appropriate onboarding path.
+- [ ] La cancelación devuelve a un estado coherente sin error.
+- [ ] Usuarios existentes completos ingresan a Descubrir, no a registro/onboarding.
+- [ ] Usuarios nuevos/incompletos siguen el recorrido de onboarding correspondiente.

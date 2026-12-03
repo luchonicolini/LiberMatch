@@ -1,65 +1,55 @@
-# LiberMatch — User Flow Specification
+# LiberMatch — Especificación de Flujos de Usuario
 
-This document defines the expected behavior of LiberMatch user journeys. Proposed functionality or pending product decisions are explicitly labeled.
+Este documento define el comportamiento esperado de los recorridos de usuario en LiberMatch. Los estados o comportamientos aún no implementados en código se marcan explícitamente como **`Pending Implementation`**.
 
-## 1. Authentication State Model
+## 1. Modelo de estados de autenticación
 
-The application must model authentication and access states explicitly:
+La aplicación debe modelar los estados de autenticación y acceso de forma explícita:
 
-- `unauthenticated`: No active Supabase session. User may access Welcome, Demo Preview, Login, Register, and Password Recovery.
-- `authenticating`: An authentication request (email/password or OAuth) is in progress. Duplicate submissions must be prevented.
-- `emailConfirmationPending`: Account created in Supabase, but no active session was returned because email confirmation is required. User is **not** authenticated.
-- `authenticated`: Active, valid Supabase session exists.
-- `ageEligibilityPending`: Authenticated user has not yet provided or passed the 18+ age check.
-- `profileIncomplete`: Authenticated and 18+ eligible, but onboarding is incomplete.
-- `eligibleForOnboarding`: Authenticated, 18+ eligible, ready to start or resume onboarding.
-- `eligibleForDiscovery`: Authenticated, 18+ eligible, and onboarding complete.
-- `accountRestricted`: Account is suspended, under-18, or blocked from community features.
-- `authenticationError`: Authentication failed with an actionable, user-friendly error.
+- `unauthenticated`: Sin sesión activa en Supabase. Acceso a Bienvenida, Demostración, Ingresar, Crear cuenta y Recuperar contraseña.
+- `authenticating` (`Pending Implementation` como estado explícito global): Solicitud de autenticación en curso; debe evitar envíos duplicados.
+- `emailConfirmationPending` (`Pending Implementation`): Cuenta creada en Supabase sin sesión activa porque requiere confirmación de correo. El usuario **no** está autenticado.
+- `authenticated`: Sesión válida y activa en Supabase.
+- `ageEligibilityPending`: Usuario autenticado que aún no completó o superó la compuerta de edad 18+.
+- `profileIncomplete` / `eligibleForOnboarding`: Usuario autenticado y mayor de 18 años con onboarding pendiente.
+- `eligibleForDiscovery`: Usuario autenticado, mayor de 18 años y con onboarding completo.
+- `accountRestricted` (`Pending Implementation`): Cuenta suspendida, menor de 18 años o bloqueada de funciones de comunidad.
+- `authenticationError` (`Pending Implementation` como estado explícito): Fallo de autenticación con mensaje accionable para el usuario.
 
-## 2. Email Registration Flow
+## 2. Flujo de registro con correo electrónico
 
-1. User opens Registration from Welcome or Login.
-2. User enters email and password (and any required fields).
-3. Client-side validation runs (required fields, valid email format, password requirements).
-4. Supabase creates the account.
-5. Application checks whether an active session was returned.
-6. If email confirmation is required and no session exists, transition to `emailConfirmationPending` and show a dedicated confirmation-pending screen.
-7. Explain clearly that the user must check their inbox.
-8. Provide resend confirmation functionality when supported by Supabase.
-9. Handle invalid or expired confirmation links with clear recovery guidance.
-10. Recheck authentication state after confirmation.
-11. Continue to `ageEligibilityPending` / `eligibleForOnboarding` once a valid session exists.
+1. El usuario abre **Crear cuenta** desde Bienvenida o Ingresar.
+2. Ingresa correo electrónico y contraseña.
+3. Se ejecuta la validación en cliente (campos obligatorios, formato de correo, requisitos de contraseña).
+4. Supabase crea la cuenta.
+5. La aplicación verifica si se devolvió una sesión activa (`Pending Implementation`).
+6. Si requiere confirmación de correo y no hay sesión activa, pasa a `emailConfirmationPending` y muestra una pantalla dedicada (`Pending Implementation`).
+7. Se explica que debe revisar su bandeja de entrada y se ofrece reenviar el correo de confirmación cuando esté soportado (`Pending Implementation`).
+8. Manejar enlaces inválidos o expirados con guía clara de recuperación (`Pending Implementation`).
+9. Reverificar el estado de autenticación tras confirmar y continuar a `ageEligibilityPending` / `eligibleForOnboarding`.
 
-> **Rule:** The application must never silently assume that registration means a fully authenticated user.
+> **Regla:** La aplicación nunca debe asumir silenciosamente que el registro equivale a un usuario autenticado.
 
-## 3. Google Authentication Flow
+## 3. Flujo de autenticación con Google
 
-1. User selects **Continue with Google**.
-2. Native or supported OAuth flow starts (`authenticating`).
-3. User authenticates or cancels.
-   - If cancelled, return cleanly to the previous screen without error.
-   - If OAuth fails, show an understandable error (`authenticationError`).
-4. Application receives and validates the Supabase authentication state.
-5. Application retrieves the corresponding profile state from backend.
-6. Application determines whether this is a new or existing account:
-   - New user → `ageEligibilityPending` / `eligibleForOnboarding`.
-   - Existing user with incomplete profile → resume onboarding from the appropriate step.
-   - Existing user with complete profile and 18+ eligibility → `eligibleForDiscovery` (`/discovery`).
-   - Restricted or ineligible account → `accountRestricted`.
+1. El usuario selecciona **Ingresar con Google** (o equivalente en registro).
+2. Se inicia el flujo OAuth nativo o soportado.
+3. El usuario autentica o cancela:
+   - Si cancela, vuelve limpiamente a la pantalla anterior sin error.
+   - Si falla, muestra un error comprensible.
+4. La aplicación recibe y valida la sesión en Supabase y consulta el estado del perfil en el backend.
+5. Según el estado real de la cuenta:
+   - Usuario nuevo → `ageEligibilityPending` / `eligibleForOnboarding`.
+   - Usuario existente con perfil incompleto → retoma onboarding.
+   - Usuario existente con perfil completo y 18+ → `eligibleForDiscovery` (`/discovery`).
+   - Cuenta restringida → `accountRestricted` (`Pending Implementation`).
 
-> **Rule:** Login and registration must not produce contradictory navigation. Post-authentication destination must always depend on actual account state.
+> **Regla:** Ingresar y Crear cuenta no deben producir navegación contradictoria; el destino post-autenticación siempre depende del estado real de la cuenta.
 
-## 4. Additional Flows
+## 4. Flujos adicionales
 
-- **Password recovery:** Request reset email, show confirmation message without leaking account existence, handle invalid/expired reset links.
-- **Sign out:** Clear local session and state, return to Welcome (`unauthenticated`).
-- **Account deletion:** Require explicit confirmation; delete/anonymize backend data; sign out.
-- **Onboarding persistence:** Persist progress so incomplete users resume where they left off.
-- **Profile editing:** Validate and persist changes; reflect updates in Discovery and Profile preview.
-- **Discovery pause and resume:** Toggle discovery visibility; show appropriate empty/paused state.
-- **Match creation:** Mutual interest creates a match and notifies both users.
-- **Chat access:** Only matched, non-blocked participants can open and send messages.
-- **Block and report:** Immediately hide blocked/reported user and persist report server-side.
-- **Permission denial:** Explain purpose before requesting permissions (e.g., photos, location); provide graceful fallback if denied.
-- **Network failure:** Show clear offline/retry state without losing user input.
+- **Recuperación de contraseña:** Solicitar correo de restablecimiento sin filtrar existencia de cuenta; manejar enlaces inválidos/expirados.
+- **Cierre de sesión:** Limpiar sesión y estado local y volver a Bienvenida (`unauthenticated`).
+- **Eliminación de cuenta:** Requerir confirmación explícita; eliminar/anonimizar datos en backend; cerrar sesión.
+- **Persistencia de onboarding:** Guardar progreso para retomar donde se dejó.
+- **Edición de perfil, pausar/reanudar Descubrir, creación de match, acceso a chat, bloqueo/reporte, denegación de permisos y fallos de red:** Seguir los criterios de `docs/PRODUCT.md` y `docs/SECURITY.md`.

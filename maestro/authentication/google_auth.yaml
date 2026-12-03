@@ -1,7 +1,11 @@
 appId: com.libermatch.app
 ---
-# Google Authentication Flow Specification
-# Preconditions: App launched in unauthenticated state on Welcome screen.
+# TEST SPECIFICATION (NOT EXECUTED — Maestro CLI not installed)
+# Google Authentication Flow
+# Preconditions: App launched in unauthenticated state on WelcomePage.
 - launchApp
-- assertVisible: "Continuar con Google"
-# Note: Full OAuth flow requires staging Google Sign-In configuration and test account.
+- assertVisible: "Ya tengo cuenta, ingresar"
+- tapOn: "Ya tengo cuenta, ingresar"
+# LoginPage exposes GoogleSignInButton with label "Ingresar con Google"
+- assertVisible: "Ingresar con Google"
+# Note: Completing Google OAuth requires valid provider configuration and staging test account.

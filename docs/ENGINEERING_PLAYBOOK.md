@@ -1,77 +1,66 @@
-# LiberMatch — Engineering Playbook
+# LiberMatch — Playbook de Ingeniería
 
-Every meaningful feature or bugfix in LiberMatch must follow these 9 stages. For small, unambiguous changes, keep the process proportional, but never skip testing and verification.
+Cada funcionalidad o corrección significativa en LiberMatch debe seguir estas 9 etapas. Para cambios pequeños y sin ambigüedad, mantener el proceso proporcional, pero nunca omitir pruebas ni verificación.
 
-## Stage 1 — Understand
+## Etapa 1 — Understand (Comprender)
 
-- Identify the actual user need.
-- Clarify what should happen, who can perform the action, and under which conditions.
+- Identificar la necesidad real del usuario.
+- Aclarar qué debe ocurrir, quién puede ejecutar la acción y bajo qué condiciones.
 
-## Stage 2 — Inspect
+## Etapa 2 — Inspect (Inspeccionar)
 
-- Read the relevant code and documentation (`docs/PRODUCT.md`, `docs/SECURITY.md`, `docs/USER_FLOWS.md`, `docs/ACCEPTANCE_CRITERIA.md`).
-- Identify existing implementations, controllers, repositories, and dependencies.
-- Never create a second implementation when an existing one should be extended.
+- Leer el código y la documentación relevante (`docs/PRODUCT.md`, `docs/SECURITY.md`, `docs/USER_FLOWS.md`, `docs/ACCEPTANCE_CRITERIA.md`).
+- Identificar implementaciones, controladores, repositorios y dependencias existentes.
+- Nunca crear una segunda implementación cuando deba extenderse una existente.
 
-## Stage 3 — Specify
+## Etapa 3 — Specify (Especificar)
 
-Define explicitly:
+Definir explícitamente:
 
-- Main user journey.
-- Alternate journeys.
-- Validation rules.
-- Loading states.
-- Success states.
-- Error states.
-- Cancellation behavior.
-- Retry behavior.
-- Empty states.
-- Permission requirements.
-- Security implications.
+- Recorrido principal y recorridos alternativos.
+- Reglas de validación.
+- Estados de carga, éxito, error, vacío, cancelación y reintento.
+- Requisitos de permisos e implicaciones de seguridad.
 
-## Stage 4 — Plan
+## Etapa 4 — Plan (Planificar)
 
-- Create a clear implementation plan listing affected files, dependencies, tests to write, and acceptance criteria.
-- Present proposed solutions for approval when product or architectural decisions are involved.
+- Crear un plan claro con archivos afectados, dependencias, pruebas a escribir y criterios de aceptación.
+- Presentar soluciones propuestas para aprobación cuando existan decisiones de producto o arquitectura.
 
-## Stage 5 — Test First
+## Etapa 5 — Test First (Pruebas primero)
 
-- Write or update unit, widget, integration, or Maestro tests that describe the expected behavior.
-- When appropriate, demonstrate that the tests fail before implementation.
+- Escribir o actualizar pruebas unitarias, de widgets, de integración o Maestro que describan el comportamiento esperado.
+- Cuando corresponda, demostrar que las pruebas fallan antes de la implementación.
 
-## Stage 6 — Implement
+## Etapa 6 — Implement (Implementar)
 
-- Follow the existing architecture (`lib/app/`, `lib/features/`, `lib/shared/`) and Riverpod/GoRouter conventions.
-- Avoid unnecessary abstractions, new dependencies, and unrelated refactoring.
+- Seguir la arquitectura existente (`lib/app/`, `lib/features/`, `lib/shared/`) y las convenciones de Riverpod/GoRouter.
+- Evitar abstracciones innecesarias, dependencias nuevas y refactorizaciones no relacionadas.
 
-## Stage 7 — Verify
+## Etapa 7 — Verify (Verificar)
 
-Run all applicable checks:
+Ejecutar todas las verificaciones aplicables:
 
 - `dart format --set-exit-if-changed .`
 - `flutter analyze`
-- `flutter test` (unit and widget tests)
-- `flutter test integration_test/` (when applicable)
-- `maestro test maestro/...` (when applicable)
+- `flutter test` (pruebas unitarias y de widgets)
+- `flutter test integration_test/` (cuando corresponda)
+- `maestro test maestro/...` (cuando corresponda)
 
-## Stage 8 — Review
+## Etapa 8 — Review (Revisar)
 
-Check for:
+Verificar ausencia de:
 
-- Missing navigation states or contradictory routes.
-- Missing or unclear error messages.
-- Incorrect permissions or missing RLS/backend checks.
-- Data persistence problems.
-- Duplicate logic.
-- Accessibility problems (Semantics, tap targets >= 48x48, text scaling).
-- Security regressions.
-- Documentation inconsistencies.
+- Estados de navegación faltantes o rutas contradictorias.
+- Mensajes de error faltantes o poco claros.
+- Permisos incorrectos o falta de controles RLS/backend.
+- Problemas de persistencia, lógica duplicada, accesibilidad (`Semantics`, áreas táctiles >= 48x48, escalado de texto) o regresiones de seguridad.
+- Inconsistencias en la documentación.
 
-## Stage 9 — Report
+## Etapa 9 — Report (Informar)
 
-Provide:
+Informar:
 
-- Actual test results (distinguishing passed, failed, skipped, not configured).
-- Modified files.
-- Known limitations and remaining work.
-- Never claim a test passed if it was not executed.
+- Resultados reales de pruebas (distinguiendo passed, failed, skipped, not configured).
+- Archivos modificados, limitaciones conocidas y trabajo pendiente.
+- Nunca afirmar que una prueba pasó si no fue ejecutada.
