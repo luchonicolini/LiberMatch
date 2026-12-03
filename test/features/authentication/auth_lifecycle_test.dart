@@ -81,6 +81,29 @@ void main() {
       expect(state.pendingEmail, 'new@example.com');
     });
 
+
+    test('recovery actions fail when Supabase is not configured', () async {
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(null)],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(accessControllerProvider.notifier);
+
+      await expectLater(
+        controller.sendPasswordResetEmail('person@example.com'),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        controller.resendConfirmationEmail('person@example.com'),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        controller.updatePassword('new-password-123'),
+        throwsA(isA<StateError>()),
+      );
+    });
+
     test('retryProfileFetch recovers from profileFetchError', () async {
       final repo = _FakeLifecycleAuthRepository()
         ..fetchedState = const AccessState.authenticatedAdult();
