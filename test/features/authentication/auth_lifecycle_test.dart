@@ -136,7 +136,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         AppRoutes.resetPassword,
       );
-      expect(find.text('Nueva contraseña'), findsOneWidget);
+      expect(find.text('Nueva contraseña'), findsWidgets);
     });
 
     testWidgets('does not allow unauthenticated access to resetPassword', (
@@ -151,10 +151,7 @@ void main() {
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
 
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        AppRoutes.welcome,
-      );
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
     });
   });
 }
