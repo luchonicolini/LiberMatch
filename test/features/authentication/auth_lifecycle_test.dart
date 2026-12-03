@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libermatch/app/router/app_router.dart';
@@ -99,12 +100,40 @@ void main() {
   });
 
   group('Router auth lifecycle redirects', () {
-    test('redirects passwordRecovery to resetPassword', () {
+    testWidgets('redirects passwordRecovery to resetPassword', (tester) async {
       final router = createAppRouter(
         requireAuthGate: true,
         readAccessState: () => const AccessState.passwordRecovery(),
       );
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.resetPassword,
+      );
+      expect(find.text('Nueva contraseña'), findsOneWidget);
+    });
+
+    testWidgets('does not allow unauthenticated access to resetPassword', (
+      tester,
+    ) async {
+      final router = createAppRouter(
+        requireAuthGate: true,
+        readAccessState: () => const AccessState.unauthenticated(),
+      );
+      addTearDown(router.dispose);
+
+      router.go(AppRoutes.resetPassword);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.welcome,
+      );
     });
   });
 }
