@@ -81,7 +81,6 @@ void main() {
       expect(state.pendingEmail, 'new@example.com');
     });
 
-
     test('recovery actions fail when Supabase is not configured', () async {
       final container = ProviderContainer(
         overrides: [authRepositoryProvider.overrideWithValue(null)],
