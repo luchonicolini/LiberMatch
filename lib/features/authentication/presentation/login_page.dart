@@ -150,6 +150,11 @@ class _LoginPageState extends State<LoginPage> {
       }
 
       await onSubmit(_emailController.text.trim(), _passwordController.text);
+    } on EmailNotConfirmedException {
+      if (!mounted) return;
+      _showMessage(
+        'Tu correo todavía no está confirmado. Revisá tu bandeja de entrada.',
+      );
     } catch (_) {
       if (!mounted) return;
       _showMessage(

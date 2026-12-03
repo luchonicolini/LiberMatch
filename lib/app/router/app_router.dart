@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../features/authentication/domain/access_state.dart';
 import '../../features/authentication/presentation/age_gate_page.dart';
 import '../../features/authentication/presentation/email_confirmation_page.dart';
+import '../../features/authentication/presentation/forgot_password_page.dart';
 import '../../features/authentication/presentation/login_page.dart';
 import '../../features/authentication/presentation/profile_error_page.dart';
 import '../../features/authentication/presentation/register_page.dart';
+import '../../features/authentication/presentation/reset_password_page.dart';
 import '../../features/authentication/presentation/state/access_controller.dart';
 import '../../features/authentication/presentation/welcome_page.dart';
 import '../../features/discovery/presentation/discovery_page.dart';
@@ -71,6 +73,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         .resendConfirmationEmail(email),
     onRetryProfileFetch: () =>
         ref.read(accessControllerProvider.notifier).retryProfileFetch(),
+    onSendPasswordResetEmail: (email) => ref
+        .read(accessControllerProvider.notifier)
+        .sendPasswordResetEmail(email),
+    onUpdatePassword: (newPassword) =>
+        ref.read(accessControllerProvider.notifier).updatePassword(newPassword),
   );
 
   ref.onDispose(() {
@@ -99,6 +106,8 @@ GoRouter createAppRouter({
   VoidCallback? onSignOut,
   Future<void> Function(String email)? onResendConfirmation,
   VoidCallback? onRetryProfileFetch,
+  Future<void> Function(String email)? onSendPasswordResetEmail,
+  Future<void> Function(String newPassword)? onUpdatePassword,
 }) {
   final getAccessState =
       readAccessState ?? () => const AccessState.unauthenticated();
@@ -131,11 +140,18 @@ GoRouter createAppRouter({
             : AppRoutes.profileError;
       }
 
+      if (access.status == AuthStatus.passwordRecovery) {
+        return location == AppRoutes.resetPassword
+            ? null
+            : AppRoutes.resetPassword;
+      }
+
       if (!access.isAuthenticated) {
         final isAuthRoute =
             location == AppRoutes.welcome ||
             location == AppRoutes.login ||
-            location == AppRoutes.register;
+            location == AppRoutes.register ||
+            location == AppRoutes.forgotPassword;
         return isAuthRoute ? null : AppRoutes.welcome;
       }
 
@@ -193,6 +209,24 @@ GoRouter createAppRouter({
             onSignOut: () => onSignOut?.call(),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        name: AppRoutes.forgotPasswordName,
+        builder: (context, state) => ForgotPasswordPage(
+          onSendResetEmail: (email) =>
+              onSendPasswordResetEmail?.call(email) ?? Future.value(),
+          onBackToLogin: () => context.goNamed(AppRoutes.loginName),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        name: AppRoutes.resetPasswordName,
+        builder: (context, state) => ResetPasswordPage(
+          onUpdatePassword: (newPassword) =>
+              onUpdatePassword?.call(newPassword) ?? Future.value(),
+          onCancel: () => onSignOut?.call(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.welcome,

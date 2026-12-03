@@ -16,6 +16,12 @@ class AuthCancelledException implements Exception {
   const AuthCancelledException();
 }
 
+/// Thrown when email login fails because the account email is not confirmed.
+class EmailNotConfirmedException implements Exception {
+  const EmailNotConfirmedException(this.email);
+  final String email;
+}
+
 /// Contract for authentication and server-side eligibility hydration.
 abstract interface class AuthRepository {
   AccessState currentSessionAccessState();
@@ -119,8 +125,16 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<AccessState> signInWithEmail(String email, String password) async {
-    await _client.auth.signInWithPassword(email: email, password: password);
-    return fetchCurrentUserAccessState();
+    try {
+      await _client.auth.signInWithPassword(email: email, password: password);
+      return fetchCurrentUserAccessState();
+    } on AuthException catch (error) {
+      if (error.code == 'email_not_confirmed' ||
+          error.message.toLowerCase().contains('email not confirmed')) {
+        throw EmailNotConfirmedException(email);
+      }
+      rethrow;
+    }
   }
 
   @override
