@@ -1,0 +1,9 @@
+appId: com.libermatch.app
+---
+# Email Login Flow Specification
+# Preconditions: App launched in unauthenticated state on Welcome screen.
+- launchApp
+- assertVisible: "Iniciar sesión"
+- tapOn: "Iniciar sesión"
+- assertVisible: "Ingresá"
+# Note: Full end-to-end execution against staging requires test account configuration.

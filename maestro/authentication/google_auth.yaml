@@ -1,0 +1,7 @@
+appId: com.libermatch.app
+---
+# Google Authentication Flow Specification
+# Preconditions: App launched in unauthenticated state on Welcome screen.
+- launchApp
+- assertVisible: "Continuar con Google"
+# Note: Full OAuth flow requires staging Google Sign-In configuration and test account.

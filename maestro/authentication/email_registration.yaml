@@ -1,0 +1,9 @@
+appId: com.libermatch.app
+---
+# Email Registration Flow Specification
+# Preconditions: App launched in unauthenticated state on Welcome screen.
+- launchApp
+- assertVisible: "Crear cuenta"
+- tapOn: "Crear cuenta"
+- assertVisible: "Registrate"
+# Note: Full end-to-end execution against staging requires test account configuration.
