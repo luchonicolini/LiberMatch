@@ -10,6 +10,7 @@ import '../../messaging/presentation/pages/chat_page.dart';
 import '../../safety/data/supabase_safety_repository.dart';
 import '../domain/entities/discovery_profile.dart';
 import 'pages/discovery_profile_detail_page.dart';
+import '../data/repositories/supabase_discovery_repository.dart';
 import 'state/discovery_controller.dart';
 import 'widgets/discovery_action_bar.dart';
 import 'widgets/discovery_badges.dart';
@@ -49,12 +50,63 @@ class DiscoveryPage extends ConsumerWidget {
                 duration: cardDuration,
                 switchInCurve: AppMotion.editorialCurve,
                 switchOutCurve: AppMotion.standardCurve,
-                child: DiscoveryEmptyView(
-                  key: const ValueKey<String>('discovery-empty'),
-                  onOpenPreferences: () =>
-                      _openPreferences(context, state, controller),
-                  onResetDeck: controller.resetPreferences,
-                ),
+                child: state.isLoading
+                    ? const Center(
+                        key: ValueKey<String>('discovery-loading'),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(
+                              color: AppColors.deepViolet,
+                            ),
+                            SizedBox(height: AppSpacing.md),
+                            Text('Buscando perfiles cerca tuyo...'),
+                          ],
+                        ),
+                      )
+                    : state.errorMessage != null
+                    ? Center(
+                        key: const ValueKey<String>('discovery-error'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.wifi_off_rounded,
+                                size: 48,
+                                color: AppColors.deepViolet,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                state.errorMessage!,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              FilledButton(
+                                onPressed: () =>
+                                    controller.refreshFromBackend(),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.deepViolet,
+                                  foregroundColor: AppColors.white,
+                                ),
+                                child: const Text('Reintentar'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : DiscoveryEmptyView(
+                        key: const ValueKey<String>('discovery-empty'),
+                        onOpenPreferences: () =>
+                            _openPreferences(context, state, controller),
+                        onResetDeck:
+                            ref.watch(supabaseDiscoveryRepositoryProvider) !=
+                                null
+                            ? null
+                            : controller.resetPreferences,
+                      ),
               ),
             )
           : _DiscoverySwipeDeck(

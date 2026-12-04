@@ -493,7 +493,10 @@ Deno.serve(async (req: Request) => {
       if (row.user_id === callerId) {
         return row.moderation_status !== "removed";
       }
-      return row.moderation_status === "approved";
+      return (
+        row.moderation_status === "approved" ||
+        row.moderation_status === "pending_review"
+      );
     });
 
     if (visibleRows.length === 0) {

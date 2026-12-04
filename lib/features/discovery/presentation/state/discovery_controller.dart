@@ -20,6 +20,8 @@ class DiscoveryState {
     required this.currentIndex,
     required this.currentPhotoIndex,
     required this.preferences,
+    this.isLoading = false,
+    this.errorMessage,
     this.lastDecision,
     this.lastProfileName,
     this.pendingMatch,
@@ -29,6 +31,8 @@ class DiscoveryState {
   final int currentIndex;
   final int currentPhotoIndex;
   final DiscoveryPreferences preferences;
+  final bool isLoading;
+  final String? errorMessage;
   final DiscoveryDecisionType? lastDecision;
   final String? lastProfileName;
   final ConnectionMatch? pendingMatch;
@@ -48,9 +52,12 @@ class DiscoveryState {
     int? currentIndex,
     int? currentPhotoIndex,
     DiscoveryPreferences? preferences,
+    bool? isLoading,
+    String? errorMessage,
     DiscoveryDecisionType? lastDecision,
     String? lastProfileName,
     ConnectionMatch? pendingMatch,
+    bool clearError = false,
     bool clearFeedback = false,
     bool clearPendingMatch = false,
   }) {
@@ -59,6 +66,8 @@ class DiscoveryState {
       currentIndex: currentIndex ?? this.currentIndex,
       currentPhotoIndex: currentPhotoIndex ?? this.currentPhotoIndex,
       preferences: preferences ?? this.preferences,
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       lastDecision: clearFeedback ? null : (lastDecision ?? this.lastDecision),
       lastProfileName: clearFeedback
           ? null
@@ -91,6 +100,7 @@ class DiscoveryController extends Notifier<DiscoveryState> {
         currentIndex: 0,
         currentPhotoIndex: 0,
         preferences: defaults,
+        isLoading: true,
       );
     }
 
@@ -110,6 +120,7 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     if (supabaseRepo == null) return;
 
     final targetPrefs = prefs ?? state.preferences;
+    state = state.copyWith(isLoading: true, clearError: true);
     try {
       final profiles = await supabaseRepo.fetchProfiles(targetPrefs);
       state = DiscoveryState(
@@ -117,12 +128,18 @@ class DiscoveryController extends Notifier<DiscoveryState> {
         currentIndex: 0,
         currentPhotoIndex: 0,
         preferences: targetPrefs,
+        isLoading: false,
       );
     } catch (error, stackTrace) {
       AppLogger.error(
         'Failed to load Discovery profiles from Supabase',
         error: error,
         stackTrace: stackTrace,
+      );
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'No pudimos cargar perfiles. Revisá tu conexión e intentá de nuevo.',
       );
     }
   }
@@ -147,9 +164,17 @@ class DiscoveryController extends Notifier<DiscoveryState> {
 
     final supabaseRepo = ref.read(supabaseDiscoveryRepositoryProvider);
     if (supabaseRepo != null) {
-      unawaited(_recordSwipeOnBackend(supabaseRepo, profile, decision));
+      final previousIndex = state.currentIndex;
+      unawaited(
+        _recordSwipeOnBackend(
+          supabaseRepo,
+          profile,
+          decision,
+          previousIndex: previousIndex,
+        ),
+      );
       state = state.copyWith(
-        currentIndex: state.currentIndex + 1,
+        currentIndex: previousIndex + 1,
         currentPhotoIndex: 0,
         lastDecision: decision,
         lastProfileName: profile.name,
@@ -176,8 +201,9 @@ class DiscoveryController extends Notifier<DiscoveryState> {
   Future<void> _recordSwipeOnBackend(
     SupabaseDiscoveryRepository repo,
     DiscoveryProfile profile,
-    DiscoveryDecisionType decision,
-  ) async {
+    DiscoveryDecisionType decision, {
+    required int previousIndex,
+  }) async {
     try {
       final matchId = await repo.recordSwipe(
         targetId: profile.id,
@@ -199,6 +225,14 @@ class DiscoveryController extends Notifier<DiscoveryState> {
         error: error,
         stackTrace: stackTrace,
       );
+      // Roll back optimistic advance so the user can retry.
+      if (state.currentIndex > previousIndex) {
+        state = state.copyWith(
+          currentIndex: previousIndex,
+          currentPhotoIndex: 0,
+          clearFeedback: true,
+        );
+      }
     }
   }
 

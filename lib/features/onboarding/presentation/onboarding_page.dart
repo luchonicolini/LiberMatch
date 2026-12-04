@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
@@ -246,7 +247,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final state = ref.watch(onboardingControllerProvider);
     final controller = ref.read(onboardingControllerProvider.notifier);
     final step = state.currentStep;
-    final progress = (step + 1) / OnboardingState.totalSteps;
     final stepLabel = (step + 1).toString().padLeft(2, '0');
     final totalLabel = OnboardingState.totalSteps.toString().padLeft(2, '0');
     final stepDuration = AppMotion.resolve(context, AppMotion.medium);
@@ -355,38 +355,22 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween<double>(end: progress),
-                    duration: stepDuration,
-                    curve: AppMotion.editorialCurve,
-                    builder: (context, animatedProgress, _) {
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: SizedBox(
-                          height: 6,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              ColoredBox(
-                                color: AppColors.lavender.withValues(
-                                  alpha: 0.25,
-                                ),
-                              ),
-                              FractionallySizedBox(
-                                alignment: Alignment.centerLeft,
-                                widthFactor: animatedProgress.clamp(0.0, 1.0),
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: AppColors.deepViolet,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
+                  Center(
+                    child: AnimatedSmoothIndicator(
+                      key: const ValueKey<String>('onboarding-step-indicator'),
+                      activeIndex: step,
+                      count: OnboardingState.totalSteps,
+                      duration: stepDuration,
+                      curve: AppMotion.editorialCurve,
+                      effect: ExpandingDotsEffect(
+                        dotHeight: 6,
+                        dotWidth: 6,
+                        spacing: 6,
+                        expansionFactor: 3.2,
+                        activeDotColor: AppColors.deepViolet,
+                        dotColor: AppColors.lavender.withValues(alpha: 0.45),
+                      ),
+                    ),
                   ),
                 ],
               ),

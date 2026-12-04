@@ -28,6 +28,12 @@ class _FakeAuthRepository implements AuthRepository {
       AccessState.authenticatedAdult(birthDate: DateTime(1995, 6, 12));
 
   @override
+  Future<OnboardingProfile?> fetchOnboardingProfile() async => null;
+
+  @override
+  Future<void> updateDiscoveryEnabled(bool enabled) async {}
+
+  @override
   Future<void> resendConfirmationEmail(String email) async {}
 
   @override

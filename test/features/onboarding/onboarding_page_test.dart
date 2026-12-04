@@ -313,6 +313,12 @@ class _FailingThenSucceedingAuthRepository implements AuthRepository {
       currentSessionAccessState();
 
   @override
+  Future<OnboardingProfile?> fetchOnboardingProfile() async => null;
+
+  @override
+  Future<void> updateDiscoveryEnabled(bool enabled) async {}
+
+  @override
   Future<void> resendConfirmationEmail(String email) async {}
 
   @override

@@ -123,6 +123,7 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
     final hour = now.hour.toString().padLeft(2, '0');
     final minute = now.minute.toString().padLeft(2, '0');
 
+    final optimisticId = 'msg-${now.microsecondsSinceEpoch}';
     state = [
       for (final match in state)
         if (match.id == matchId)
@@ -131,7 +132,7 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
             messages: [
               ...match.messages,
               ChatMessage(
-                id: 'msg-${now.microsecondsSinceEpoch}',
+                id: optimisticId,
                 text: text,
                 isFromMe: true,
                 timeLabel: '$hour:$minute',
@@ -154,6 +155,18 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
             error: error,
             stackTrace: stackTrace,
           );
+          // Roll back optimistic message so UI never shows an unsent message.
+          state = [
+            for (final match in state)
+              if (match.id == matchId)
+                match.copyWith(
+                  messages: match.messages
+                      .where((m) => m.id != optimisticId)
+                      .toList(),
+                )
+              else
+                match,
+          ];
         }),
       );
     }

@@ -8,12 +8,12 @@ import '../../../../shared/widgets/editorial_pressable.dart';
 class DiscoveryEmptyView extends StatelessWidget {
   const DiscoveryEmptyView({
     required this.onOpenPreferences,
-    required this.onResetDeck,
+    this.onResetDeck,
     super.key,
   });
 
   final VoidCallback onOpenPreferences;
-  final VoidCallback onResetDeck;
+  final VoidCallback? onResetDeck;
 
   @override
   Widget build(BuildContext context) {
@@ -74,26 +74,28 @@ class DiscoveryEmptyView extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Center(
-              child: EditorialPressable(
-                haptic: EditorialHaptic.selection,
-                minSize: const Size(48, 48),
-                onPressed: onResetDeck,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Text(
-                    'Volver a ver perfiles de prueba',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: AppColors.deepViolet,
+            if (onResetDeck != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Center(
+                child: EditorialPressable(
+                  haptic: EditorialHaptic.selection,
+                  minSize: const Size(48, 48),
+                  onPressed: onResetDeck,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Text(
+                      'Volver a ver perfiles de prueba',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: AppColors.deepViolet,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),

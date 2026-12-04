@@ -8,6 +8,7 @@ import 'package:libermatch/app/router/app_routes.dart';
 import 'package:libermatch/features/authentication/data/auth_repository.dart';
 import 'package:libermatch/features/authentication/domain/access_state.dart';
 import 'package:libermatch/features/authentication/presentation/state/access_controller.dart';
+import 'package:libermatch/features/onboarding/domain/entities/onboarding_profile.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeLifecycleAuthRepository implements AuthRepository {
@@ -29,6 +30,12 @@ class _FakeLifecycleAuthRepository implements AuthRepository {
 
   @override
   Future<AccessState> fetchCurrentUserAccessState() async => fetchedState;
+
+  @override
+  Future<OnboardingProfile?> fetchOnboardingProfile() async => null;
+
+  @override
+  Future<void> updateDiscoveryEnabled(bool enabled) async {}
 
   @override
   Future<AccessState> signInWithEmail(String email, String password) async =>
