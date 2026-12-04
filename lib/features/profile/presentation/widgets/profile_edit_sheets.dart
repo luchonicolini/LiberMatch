@@ -8,6 +8,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
+import '../../../authentication/data/auth_repository.dart';
 import '../../../authentication/presentation/state/access_controller.dart';
 import '../../../discovery/domain/entities/discovery_profile.dart';
 import '../../../discovery/presentation/state/discovery_controller.dart';
@@ -326,23 +327,48 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
                 .toList(),
           ),
           const SizedBox(height: AppSpacing.lg),
+          if (ref.watch(onboardingControllerProvider).saveError != null) ...[
+            Text(
+              ref.watch(onboardingControllerProvider).saveError!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           SizedBox(
             width: double.infinity,
             height: 50,
             child: FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: ref.watch(onboardingControllerProvider).isSaving
+                  ? null
+                  : () async {
+                      final ok = await controller.saveProfileEdits();
+                      if (ok && context.mounted) {
+                        Navigator.of(context).pop();
+                      }
+                    },
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.deepViolet,
                 foregroundColor: AppColors.white,
                 shape: const StadiumBorder(),
               ),
-              child: Text(
-                'Guardar cambios',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: AppColors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              child: ref.watch(onboardingControllerProvider).isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.white,
+                      ),
+                    )
+                  : Text(
+                      'Guardar cambios',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: AppColors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -421,10 +447,13 @@ class PrivacySettingsSheet extends ConsumerWidget {
             subtitle:
                 'Si lo desactivás, pausás tu visibilidad sin perder tus matches.',
             value: discoveryState.preferences.discoveryEnabled,
-            onChanged: (enabled) {
+            onChanged: (enabled) async {
               discoveryController.applyPreferences(
                 discoveryState.preferences.copyWith(discoveryEnabled: enabled),
               );
+              await ref
+                  .read(authRepositoryProvider)
+                  ?.updateDiscoveryEnabled(enabled);
             },
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -432,7 +461,10 @@ class PrivacySettingsSheet extends ConsumerWidget {
             title: 'Mostrar mi género en el perfil',
             subtitle: 'Podés ocultarlo cuando quieras.',
             value: profile.showGenderOnProfile,
-            onChanged: onboardingController.toggleShowGenderOnProfile,
+            onChanged: (value) async {
+              onboardingController.toggleShowGenderOnProfile(value);
+              await onboardingController.saveProfileEdits();
+            },
           ),
           const SizedBox(height: AppSpacing.sm),
           _SwitchCard(
@@ -440,7 +472,10 @@ class PrivacySettingsSheet extends ConsumerWidget {
             subtitle:
                 'Dato sensible: si lo desactivás, se borra de tu perfil visible.',
             value: profile.politicalAffinityConsent,
-            onChanged: onboardingController.setPoliticalAffinityConsent,
+            onChanged: (value) async {
+              onboardingController.setPoliticalAffinityConsent(value);
+              await onboardingController.saveProfileEdits();
+            },
           ),
           if (profile.politicalAffinityConsent) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -452,8 +487,10 @@ class PrivacySettingsSheet extends ConsumerWidget {
                     (label) => _SelectChip(
                       label: label,
                       selected: profile.politicalAffinityLabel == label,
-                      onTap: () =>
-                          onboardingController.selectPoliticalAffinity(label),
+                      onTap: () async {
+                        onboardingController.selectPoliticalAffinity(label);
+                        await onboardingController.saveProfileEdits();
+                      },
                     ),
                   )
                   .toList(),
@@ -489,6 +526,9 @@ class PrivacySettingsSheet extends ConsumerWidget {
               onboardingController.updateDistanceBand(
                 DistanceBand.values[value.round()],
               );
+            },
+            onChangeEnd: (_) async {
+              await onboardingController.saveProfileEdits();
             },
           ),
         ],

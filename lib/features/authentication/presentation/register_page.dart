@@ -4,6 +4,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
 import '../../safety/presentation/widgets/legal_document_sheet.dart';
+import '../data/auth_repository.dart';
 import 'widgets/auth_editorial_widgets.dart';
 
 /// Editorial registration screen (ACC-02) with deep-violet split header and
@@ -115,6 +116,8 @@ class _RegisterPageState extends State<RegisterPage> {
         return;
       }
       await onGoogleSignIn();
+    } on AuthCancelledException {
+      return;
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(

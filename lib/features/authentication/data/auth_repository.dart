@@ -11,14 +11,30 @@ import '../../onboarding/domain/entities/onboarding_profile.dart';
 import '../../profile/data/supabase_profile_photos_repository.dart';
 import '../domain/access_state.dart';
 
+/// Thrown when the user intentionally cancels an external OAuth flow.
+class AuthCancelledException implements Exception {
+  const AuthCancelledException();
+}
+
+/// Thrown when email login fails because the account email is not confirmed.
+class EmailNotConfirmedException implements Exception {
+  const EmailNotConfirmedException(this.email);
+  final String email;
+}
+
 /// Contract for authentication and server-side eligibility hydration.
 abstract interface class AuthRepository {
   AccessState currentSessionAccessState();
   Future<AccessState> fetchCurrentUserAccessState();
   Future<AccessState> signInWithEmail(String email, String password);
   Future<AccessState> signUpWithEmail(String email, String password);
+  Future<void> resendConfirmationEmail(String email);
+  Future<void> sendPasswordResetEmail(String email);
+  Future<AccessState> updatePassword(String newPassword);
   Future<AccessState> signInWithGoogle();
   Future<void> saveOnboardingProfile(OnboardingProfile profile);
+  Future<OnboardingProfile?> fetchOnboardingProfile();
+  Future<void> updateDiscoveryEnabled(bool enabled);
   Future<void> deleteAccount();
   Future<void> signOut();
   Stream<AuthChangeEvent> get authEvents;
@@ -38,6 +54,8 @@ final authRepositoryProvider = Provider<AuthRepository?>((ref) {
 });
 
 class SupabaseAuthRepository implements AuthRepository {
+  static const String authCallbackUrl = 'libermatch://login-callback';
+
   SupabaseAuthRepository({
     required this._client,
     required this._googleWebClientId,
@@ -57,7 +75,7 @@ class SupabaseAuthRepository implements AuthRepository {
     if (user == null) {
       return const AccessState.unauthenticated();
     }
-    return const AccessState(isAuthenticated: true, isAgeVerified18Plus: false);
+    return const AccessState.initializing();
   }
 
   @override
@@ -102,23 +120,60 @@ class SupabaseAuthRepository implements AuthRepository {
         error: error,
         stackTrace: stackTrace,
       );
-      return const AccessState(
-        isAuthenticated: true,
-        isAgeVerified18Plus: false,
-        isOnboardingComplete: false,
+      return const AccessState.profileFetchError(
+        message:
+            'No pudimos verificar tu perfil. Revisá tu conexión e intentá de nuevo.',
       );
     }
   }
 
   @override
   Future<AccessState> signInWithEmail(String email, String password) async {
-    await _client.auth.signInWithPassword(email: email, password: password);
-    return fetchCurrentUserAccessState();
+    try {
+      await _client.auth.signInWithPassword(email: email, password: password);
+      return fetchCurrentUserAccessState();
+    } on AuthException catch (error) {
+      if (error.code == 'email_not_confirmed' ||
+          error.message.toLowerCase().contains('email not confirmed')) {
+        throw EmailNotConfirmedException(email);
+      }
+      rethrow;
+    }
   }
 
   @override
   Future<AccessState> signUpWithEmail(String email, String password) async {
-    await _client.auth.signUp(email: email, password: password);
+    final response = await _client.auth.signUp(
+      email: email,
+      password: password,
+      emailRedirectTo: authCallbackUrl,
+    );
+    if (response.session == null) {
+      return AccessState.emailConfirmationPending(email: email);
+    }
+    return fetchCurrentUserAccessState();
+  }
+
+  @override
+  Future<void> resendConfirmationEmail(String email) async {
+    await _client.auth.resend(
+      type: OtpType.signup,
+      email: email,
+      emailRedirectTo: authCallbackUrl,
+    );
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: authCallbackUrl,
+    );
+  }
+
+  @override
+  Future<AccessState> updatePassword(String newPassword) async {
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
     return fetchCurrentUserAccessState();
   }
 
@@ -137,18 +192,25 @@ class SupabaseAuthRepository implements AuthRepository {
       _googleInitialized = true;
     }
 
-    final googleAccount = await GoogleSignIn.instance.authenticate();
-    final idToken = googleAccount.authentication.idToken;
-    if (idToken == null || idToken.isEmpty) {
-      throw StateError('Google Sign-In did not return an ID token.');
+    try {
+      final googleAccount = await GoogleSignIn.instance.authenticate();
+      final idToken = googleAccount.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw StateError('Google Sign-In did not return an ID token.');
+      }
+
+      await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+      );
+
+      return fetchCurrentUserAccessState();
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        throw const AuthCancelledException();
+      }
+      rethrow;
     }
-
-    await _client.auth.signInWithIdToken(
-      provider: OAuthProvider.google,
-      idToken: idToken,
-    );
-
-    return fetchCurrentUserAccessState();
   }
 
   @override
@@ -213,6 +275,138 @@ class SupabaseAuthRepository implements AuthRepository {
         }
       }
     }
+  }
+
+  @override
+  Future<OnboardingProfile?> fetchOnboardingProfile() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return null;
+
+    final row = await _client
+        .from('profiles')
+        .select(
+          'display_name, birth_date, gender, show_gender_on_profile, '
+          'looking_for, occupation, exercise_habit, pets_habit, drink_habit, '
+          'smoke_habit, prompt_question, prompt_answer, city, distance_band, '
+          'bio, intentions, interests, is_onboarding_complete',
+        )
+        .eq('id', user.id)
+        .maybeSingle();
+
+    if (row == null) return null;
+
+    final affinityRow = await _client
+        .from('profile_political_affinity')
+        .select('consent_granted, affinity_label, is_visible')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+    final photosRepo = SupabaseProfilePhotosRepository(client: _client);
+    List<SignedProfilePhoto> signedPhotos = const [];
+    try {
+      signedPhotos = await photosRepo.fetchOwnSignedPhotos();
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to fetch own signed photos during profile hydration',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final birthDateRaw = row['birth_date'] as String?;
+    final birthDate = birthDateRaw != null
+        ? DateTime.tryParse(birthDateRaw)
+        : null;
+
+    final genderName = row['gender'] as String?;
+    final gender = genderName == null
+        ? null
+        : GenderOption.values
+              .where((g) => g.name == genderName)
+              .firstOrNull;
+
+    final lookingForRaw = (row['looking_for'] as List<dynamic>?) ?? const [];
+    final lookingFor = lookingForRaw
+        .map(
+          (item) => LookingForOption.values
+              .where((o) => o.name == item.toString())
+              .firstOrNull,
+        )
+        .whereType<LookingForOption>()
+        .toSet();
+
+    final intentionsRaw = (row['intentions'] as List<dynamic>?) ?? const [];
+    final intentions = intentionsRaw
+        .map(
+          (item) => ConnectionIntention.values
+              .where((i) => i.name == item.toString())
+              .firstOrNull,
+        )
+        .whereType<ConnectionIntention>()
+        .toSet();
+
+    final interestsRaw = (row['interests'] as List<dynamic>?) ?? const [];
+    final interests = interestsRaw.map((e) => e.toString()).toList();
+
+    final distanceBandRaw = row['distance_band'] as String?;
+    final distanceBand = switch (distanceBandRaw) {
+      'under_5_km' => DistanceBand.under5Km,
+      'five_to_10_km' => DistanceBand.fiveTo10Km,
+      'ten_to_25_km' => DistanceBand.tenTo25Km,
+      _ => DistanceBand.fiveTo10Km,
+    };
+
+    final consentGranted =
+        (affinityRow?['consent_granted'] as bool?) ?? false;
+    final affinityLabel = affinityRow?['affinity_label'] as String?;
+
+    final photoSlots = signedPhotos
+        .map(
+          (p) => ProfilePhotoSlot(
+            position: p.position,
+            label: 'Foto ${p.position + 1}',
+            remoteId: p.id,
+            signedUrl: p.signedUrl,
+            moderationStatus: p.moderationStatus,
+          ),
+        )
+        .toList();
+
+    return OnboardingProfile(
+      acceptedRules: true,
+      name: (row['display_name'] as String?) ?? '',
+      birthDate: birthDate,
+      gender: gender,
+      showGenderOnProfile: (row['show_gender_on_profile'] as bool?) ?? true,
+      lookingFor: lookingFor,
+      educationOrOccupation: (row['occupation'] as String?) ?? '',
+      exerciseHabit: row['exercise_habit'] as String?,
+      petsHabit: row['pets_habit'] as String?,
+      drinkHabit: row['drink_habit'] as String?,
+      smokeHabit: row['smoke_habit'] as String?,
+      promptQuestion: (row['prompt_question'] as String?) ?? '',
+      promptAnswer: (row['prompt_answer'] as String?) ?? '',
+      city: (row['city'] as String?) ?? '',
+      distanceBand: distanceBand,
+      bio: (row['bio'] as String?) ?? '',
+      intentions: intentions,
+      interests: interests,
+      politicalAffinityConsent: consentGranted,
+      politicalAffinityLabel: consentGranted ? affinityLabel : null,
+      photoLabels: photoSlots.map((s) => s.label).toList(),
+      photoSlots: photoSlots,
+      isCompleted: (row['is_onboarding_complete'] as bool?) ?? false,
+    );
+  }
+
+  @override
+  Future<void> updateDiscoveryEnabled(bool enabled) async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+    await _client
+        .from('profiles')
+        .update({'is_discovery_enabled': enabled})
+        .eq('id', user.id);
   }
 
   @override

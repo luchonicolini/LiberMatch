@@ -1,11 +1,15 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/authentication/domain/access_state.dart';
 import '../../features/authentication/presentation/age_gate_page.dart';
+import '../../features/authentication/presentation/email_confirmation_page.dart';
+import '../../features/authentication/presentation/forgot_password_page.dart';
 import '../../features/authentication/presentation/login_page.dart';
+import '../../features/authentication/presentation/profile_error_page.dart';
 import '../../features/authentication/presentation/register_page.dart';
+import '../../features/authentication/presentation/reset_password_page.dart';
 import '../../features/authentication/presentation/state/access_controller.dart';
 import '../../features/authentication/presentation/welcome_page.dart';
 import '../../features/discovery/presentation/discovery_page.dart';
@@ -64,6 +68,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     onSignOut: () {
       ref.read(accessControllerProvider.notifier).signOut();
     },
+    onResendConfirmation: (email) => ref
+        .read(accessControllerProvider.notifier)
+        .resendConfirmationEmail(email),
+    onRetryProfileFetch: () =>
+        ref.read(accessControllerProvider.notifier).retryProfileFetch(),
+    onSendPasswordResetEmail: (email) => ref
+        .read(accessControllerProvider.notifier)
+        .sendPasswordResetEmail(email),
+    onUpdatePassword: (newPassword) =>
+        ref.read(accessControllerProvider.notifier).updatePassword(newPassword),
   );
 
   ref.onDispose(() {
@@ -90,6 +104,10 @@ GoRouter createAppRouter({
   Future<void> Function()? onGoogleSignIn,
   bool Function(DateTime birthDate)? onConfirmBirthDate,
   VoidCallback? onSignOut,
+  Future<void> Function(String email)? onResendConfirmation,
+  VoidCallback? onRetryProfileFetch,
+  Future<void> Function(String email)? onSendPasswordResetEmail,
+  Future<void> Function(String newPassword)? onUpdatePassword,
 }) {
   final getAccessState =
       readAccessState ?? () => const AccessState.unauthenticated();
@@ -104,11 +122,36 @@ GoRouter createAppRouter({
       final access = getAccessState();
       final location = state.matchedLocation;
 
+      if (access.status == AuthStatus.initializing) {
+        return location == AppRoutes.initializing
+            ? null
+            : AppRoutes.initializing;
+      }
+
+      if (access.status == AuthStatus.emailConfirmationPending) {
+        return location == AppRoutes.emailConfirmation
+            ? null
+            : AppRoutes.emailConfirmation;
+      }
+
+      if (access.status == AuthStatus.profileFetchError) {
+        return location == AppRoutes.profileError
+            ? null
+            : AppRoutes.profileError;
+      }
+
+      if (access.status == AuthStatus.passwordRecovery) {
+        return location == AppRoutes.resetPassword
+            ? null
+            : AppRoutes.resetPassword;
+      }
+
       if (!access.isAuthenticated) {
         final isAuthRoute =
             location == AppRoutes.welcome ||
             location == AppRoutes.login ||
-            location == AppRoutes.register;
+            location == AppRoutes.register ||
+            location == AppRoutes.forgotPassword;
         return isAuthRoute ? null : AppRoutes.welcome;
       }
 
@@ -131,6 +174,60 @@ GoRouter createAppRouter({
       return null;
     },
     routes: [
+      GoRoute(
+        path: AppRoutes.initializing,
+        name: AppRoutes.initializingName,
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(
+        path: AppRoutes.emailConfirmation,
+        name: AppRoutes.emailConfirmationName,
+        builder: (context, state) {
+          final email = getAccessState().pendingEmail ?? '';
+          return EmailConfirmationPage(
+            email: email,
+            onResendEmail: () =>
+                onResendConfirmation?.call(email) ?? Future.value(),
+            onBackToLogin: () {
+              onSignOut?.call();
+              context.goNamed(AppRoutes.loginName);
+            },
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.profileError,
+        name: AppRoutes.profileErrorName,
+        builder: (context, state) {
+          final message =
+              getAccessState().errorMessage ??
+              'No pudimos verificar tu perfil. Revisá tu conexión e intentá de nuevo.';
+          return ProfileErrorPage(
+            message: message,
+            onRetry: () => onRetryProfileFetch?.call(),
+            onSignOut: () => onSignOut?.call(),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        name: AppRoutes.forgotPasswordName,
+        builder: (context, state) => ForgotPasswordPage(
+          onSendResetEmail: (email) =>
+              onSendPasswordResetEmail?.call(email) ?? Future.value(),
+          onBackToLogin: () => context.goNamed(AppRoutes.loginName),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        name: AppRoutes.resetPasswordName,
+        builder: (context, state) => ResetPasswordPage(
+          onUpdatePassword: (newPassword) =>
+              onUpdatePassword?.call(newPassword) ?? Future.value(),
+          onCancel: () => onSignOut?.call(),
+        ),
+      ),
       GoRoute(
         path: AppRoutes.welcome,
         name: AppRoutes.welcomeName,
@@ -157,6 +254,8 @@ GoRouter createAppRouter({
             }
           },
           onCreateAccount: () => context.goNamed(AppRoutes.registerName),
+          onForgotPassword: () => context.goNamed(AppRoutes.forgotPasswordName),
+          onResendConfirmation: onResendConfirmation,
         ),
       ),
       GoRoute(

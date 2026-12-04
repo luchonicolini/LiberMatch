@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
+import '../data/auth_repository.dart';
 import 'widgets/auth_editorial_widgets.dart';
 
 /// Editorial login screen (ACC-04) with deep-violet split header and rounded
@@ -14,6 +15,7 @@ class LoginPage extends StatefulWidget {
     this.onGoogleSignIn,
     this.onForgotPassword,
     this.onCreateAccount,
+    this.onResendConfirmation,
     this.onBack,
     this.showPrototypeNote = false,
   });
@@ -26,6 +28,9 @@ class LoginPage extends StatefulWidget {
 
   /// Opens account recovery (ACC-05).
   final VoidCallback? onForgotPassword;
+
+  /// Called when an unconfirmed user requests a new confirmation email.
+  final Future<void> Function(String email)? onResendConfirmation;
 
   /// Opens account creation (ACC-02).
   final VoidCallback? onCreateAccount;
@@ -118,6 +123,8 @@ class _LoginPageState extends State<LoginPage> {
         return;
       }
       await onGoogleSignIn();
+    } on AuthCancelledException {
+      return;
     } catch (_) {
       if (!mounted) return;
       _showMessage('No pudimos continuar con Google. Intentá de nuevo.');
@@ -147,6 +154,37 @@ class _LoginPageState extends State<LoginPage> {
       }
 
       await onSubmit(_emailController.text.trim(), _passwordController.text);
+    } on EmailNotConfirmedException catch (error) {
+      if (!mounted) return;
+      final onResend = widget.onResendConfirmation;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Tu correo todavía no está confirmado. Revisá tu bandeja de entrada.',
+            ),
+            action: onResend == null
+                ? null
+                : SnackBarAction(
+                    label: 'Reenviar',
+                    onPressed: () async {
+                      try {
+                        await onResend(error.email);
+                        if (!mounted) return;
+                        _showMessage(
+                          'Te reenviamos el correo de confirmación.',
+                        );
+                      } catch (_) {
+                        if (!mounted) return;
+                        _showMessage(
+                          'No pudimos reenviar el correo. Intentá de nuevo.',
+                        );
+                      }
+                    },
+                  ),
+          ),
+        );
     } catch (_) {
       if (!mounted) return;
       _showMessage(

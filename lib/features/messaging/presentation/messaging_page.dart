@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
@@ -9,6 +10,8 @@ import '../../../shared/widgets/editorial_pressable.dart';
 import '../../connections/domain/entities/connection_match.dart';
 import '../../connections/presentation/state/connections_controller.dart';
 import '../../discovery/presentation/widgets/discovery_badges.dart';
+import '../../safety/data/supabase_safety_repository.dart';
+import '../../safety/presentation/widgets/block_profile_dialog.dart';
 import 'pages/chat_page.dart';
 
 /// Messages destination showing active mutual-match conversations.
@@ -30,106 +33,163 @@ class MessagingPage extends ConsumerWidget {
             ? _EmptyMessagingView(
                 onExplore: () => context.goNamed(AppRoutes.discoveryName),
               )
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                ),
-                children: [
-                  Text(
-                    'Mensajes',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: AppColors.ink,
-                    ),
+            : SlidableAutoCloseBehavior(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.xl,
                   ),
-                  if (waitingChats.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.md),
+                  children: [
                     Text(
-                      'Listos para saludar',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.65),
+                      'Mensajes',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    if (waitingChats.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Listos para saludar',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: AppColors.ink.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: waitingChats.map((match) {
+                          return EditorialPressable(
+                            haptic: EditorialHaptic.selection,
+                            borderRadius: BorderRadius.circular(999),
+                            onPressed: () => _openChat(context, match.id),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AppColors.ink.withValues(alpha: 0.08),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ClipOval(
+                                    child: SizedBox(
+                                      width: 32,
+                                      height: 32,
+                                      child: EditorialPortraitBackdrop(
+                                        photo: match.profile.photos.first,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    match.profile.name,
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      'Conversaciones',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: waitingChats.map((match) {
-                        return EditorialPressable(
-                          haptic: EditorialHaptic.selection,
-                          borderRadius: BorderRadius.circular(999),
-                          onPressed: () => _openChat(context, match.id),
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
-                            decoration: BoxDecoration(
-                              color: AppColors.white,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: AppColors.ink.withValues(alpha: 0.08),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ClipOval(
-                                  child: SizedBox(
-                                    width: 32,
-                                    height: 32,
-                                    child: EditorialPortraitBackdrop(
-                                      photo: match.profile.photos.first,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  match.profile.name,
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: AppColors.ink,
-                                  ),
-                                ),
-                              ],
-                            ),
+                    if (activeChats.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.ink.withValues(alpha: 0.06),
                           ),
-                        );
-                      }).toList(),
-                    ),
+                        ),
+                        child: Text(
+                          'Todavía no iniciaste ninguna charla. Tocá una conexión arriba para enviar el primer mensaje.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: AppColors.ink.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      )
+                    else
+                      for (final match in activeChats) ...[
+                        Slidable(
+                          key: ValueKey<String>('chat_slidable_${match.id}'),
+                          groupTag: 'messaging_chats',
+                          startActionPane: match.hasUnread
+                              ? ActionPane(
+                                  motion: const DrawerMotion(),
+                                  extentRatio: 0.28,
+                                  children: [
+                                    SlidableAction(
+                                      onPressed: (_) {
+                                        ref
+                                            .read(
+                                              connectionsControllerProvider
+                                                  .notifier,
+                                            )
+                                            .markAsRead(match.id);
+                                      },
+                                      backgroundColor: AppColors.deepViolet,
+                                      foregroundColor: AppColors.white,
+                                      icon: Icons.mark_chat_read_outlined,
+                                      label: 'Leído',
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                  ],
+                                )
+                              : null,
+                          endActionPane: ActionPane(
+                            motion: const DrawerMotion(),
+                            extentRatio: 0.48,
+                            children: [
+                              SlidableAction(
+                                onPressed: (_) =>
+                                    _confirmBlock(context, ref, match),
+                                backgroundColor: AppColors.ink,
+                                foregroundColor: AppColors.white,
+                                icon: Icons.block_rounded,
+                                label: 'Bloquear',
+                                borderRadius: const BorderRadius.horizontal(
+                                  left: Radius.circular(20),
+                                ),
+                              ),
+                              SlidableAction(
+                                onPressed: (_) =>
+                                    _confirmDeleteChat(context, ref, match),
+                                backgroundColor: AppColors.passCoral,
+                                foregroundColor: AppColors.white,
+                                icon: Icons.delete_outline_rounded,
+                                label: 'Borrar',
+                                borderRadius: const BorderRadius.horizontal(
+                                  right: Radius.circular(20),
+                                ),
+                              ),
+                            ],
+                          ),
+                          child: _ConversationRow(
+                            match: match,
+                            onTap: () => _openChat(context, match.id),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
                   ],
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    'Conversaciones',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (activeChats.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.ink.withValues(alpha: 0.06),
-                        ),
-                      ),
-                      child: Text(
-                        'Todavía no iniciaste ninguna charla. Tocá una conexión arriba para enviar el primer mensaje.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.ink.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    )
-                  else
-                    for (final match in activeChats) ...[
-                      _ConversationRow(
-                        match: match,
-                        onTap: () => _openChat(context, match.id),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                    ],
-                ],
+                ),
               ),
       ),
     );
@@ -138,6 +198,65 @@ class MessagingPage extends ConsumerWidget {
   void _openChat(BuildContext context, String matchId) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => ChatPage(matchId: matchId)),
+    );
+  }
+
+  Future<void> _confirmDeleteChat(
+    BuildContext context,
+    WidgetRef ref,
+    ConnectionMatch match,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('¿Borrar chat con ${match.profile.name}?'),
+        content: const Text(
+          'Se eliminará la conversación y el match de tu lista.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.passCoral,
+              foregroundColor: AppColors.white,
+            ),
+            child: const Text('Borrar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    ref.read(connectionsControllerProvider.notifier).removeConnection(match.id);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text('Se borró la conversación con ${match.profile.name}.'),
+      ),
+    );
+  }
+
+  Future<void> _confirmBlock(
+    BuildContext context,
+    WidgetRef ref,
+    ConnectionMatch match,
+  ) async {
+    final confirmed = await showBlockProfileDialog(
+      context,
+      profileName: match.profile.name,
+    );
+    if (confirmed != true || !context.mounted) return;
+    final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
+    if (safetyRepo != null) {
+      await safetyRepo.blockUser(match.profile.id);
+    }
+    if (!context.mounted) return;
+    ref.read(connectionsControllerProvider.notifier).removeConnection(match.id);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text('Bloqueaste a ${match.profile.name}.')),
     );
   }
 }

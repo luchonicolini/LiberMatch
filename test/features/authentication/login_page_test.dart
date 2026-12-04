@@ -3,27 +3,39 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libermatch/app/theme/app_theme.dart';
+import 'package:libermatch/features/authentication/data/auth_repository.dart';
 import 'package:libermatch/features/authentication/presentation/login_page.dart';
 
 void main() {
   Widget buildLogin({
     Future<void> Function(String email, String password)? onSubmit,
+    Future<void> Function(String email)? onResendConfirmation,
   }) {
     return MaterialApp(
       theme: AppTheme.light,
-      home: LoginPage(onSubmit: onSubmit, showPrototypeNote: true),
+      home: LoginPage(
+        onSubmit: onSubmit,
+        onResendConfirmation: onResendConfirmation,
+        showPrototypeNote: true,
+      ),
     );
   }
 
   Future<void> pumpLogin(
     WidgetTester tester, {
     Future<void> Function(String email, String password)? onSubmit,
+    Future<void> Function(String email)? onResendConfirmation,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(buildLogin(onSubmit: onSubmit));
+    await tester.pumpWidget(
+      buildLogin(
+        onSubmit: onSubmit,
+        onResendConfirmation: onResendConfirmation,
+      ),
+    );
   }
 
   testWidgets('shows required errors when submitting an empty form', (
@@ -170,5 +182,68 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(googleTapped, isTrue);
+  });
+
+  testWidgets(
+    'opens password recovery when the forgot-password link is tapped',
+    (tester) async {
+      var openedRecovery = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: LoginPage(
+            onForgotPassword: () {
+              openedRecovery = true;
+            },
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.text('¿Olvidaste tu contraseña?'));
+      await tester.tap(find.text('¿Olvidaste tu contraseña?'));
+      await tester.pump();
+
+      expect(openedRecovery, isTrue);
+    },
+  );
+
+  testWidgets('offers resend confirmation and uses the unconfirmed email', (
+    tester,
+  ) async {
+    String? resentEmail;
+
+    await pumpLogin(
+      tester,
+      onSubmit: (_, _) async {
+        throw const EmailNotConfirmedException('person@example.com');
+      },
+      onResendConfirmation: (email) async {
+        resentEmail = email;
+      },
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('login_email')),
+      'person@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login_password')),
+      'password123',
+    );
+    await tester.ensureVisible(find.byKey(const Key('login_submit')));
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reenviar'), findsOneWidget);
+
+    await tester.tap(find.text('Reenviar'));
+    await tester.pumpAndSettle();
+
+    expect(resentEmail, 'person@example.com');
+    expect(
+      find.text('Te reenviamos el correo de confirmación.'),
+      findsOneWidget,
+    );
   });
 }

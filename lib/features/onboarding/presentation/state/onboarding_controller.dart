@@ -90,12 +90,59 @@ class OnboardingController extends Notifier<OnboardingState> {
   @override
   OnboardingState build() {
     final hasSupabase = ref.watch(appConfigProvider).hasSupabaseConfig;
+    final authRepo = ref.watch(authRepositoryProvider);
+    if (authRepo != null) {
+      unawaited(hydrateFromBackend());
+    }
     return OnboardingState(
       currentStep: 0,
       profile: OnboardingProfile(
         photoLabels: hasSupabase ? const [] : const ['Foto principal'],
       ),
     );
+  }
+
+  /// Hydrates the profile from Supabase when an authenticated session exists.
+  Future<void> hydrateFromBackend() async {
+    final authRepo = ref.read(authRepositoryProvider);
+    if (authRepo == null) return;
+    try {
+      final loaded = await authRepo.fetchOnboardingProfile();
+      if (loaded != null) {
+        state = state.copyWith(profile: loaded);
+      }
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to hydrate profile from Supabase',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Persists the current profile edits (bio, interests, privacy, etc.) to
+  /// Supabase when configured. Returns `true` on success.
+  Future<bool> saveProfileEdits() async {
+    final authRepo = ref.read(authRepositoryProvider);
+    if (authRepo == null) return true;
+
+    state = state.copyWith(isSaving: true, clearSaveError: true);
+    try {
+      await authRepo.saveOnboardingProfile(state.profile);
+      state = state.copyWith(isSaving: false);
+      return true;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to save profile edits to Supabase',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      state = state.copyWith(
+        isSaving: false,
+        saveError: 'No pudimos guardar tus cambios. Intentá de nuevo.',
+      );
+      return false;
+    }
   }
 
   void acceptRules() {

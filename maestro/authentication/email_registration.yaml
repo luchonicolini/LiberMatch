@@ -1,0 +1,12 @@
+appId: com.libermatch.app
+---
+# TEST SPECIFICATION (NOT EXECUTED — Maestro CLI not installed)
+# Email Registration Flow
+# Preconditions: App launched in unauthenticated state on WelcomePage.
+- launchApp
+- assertVisible: "Crear cuenta"
+- tapOn: "Crear cuenta"
+# RegisterPage opens with title "Crear cuenta" and trailing action "Ingresar"
+- assertVisible: "Crear cuenta"
+- assertVisible: "Ingresar"
+# Note: Full end-to-end execution against staging requires Maestro CLI + test account.

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libermatch/app/configuration/app_config.dart';
 import 'package:libermatch/app/configuration/app_config_provider.dart';
+import 'package:libermatch/features/authentication/data/auth_repository.dart';
 import 'package:libermatch/app/theme/app_theme.dart';
 import 'package:libermatch/features/discovery/data/repositories/supabase_discovery_repository.dart';
 import 'package:libermatch/features/discovery/domain/entities/discovery_profile.dart';
@@ -77,6 +78,7 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             appConfigProvider.overrideWithValue(_supabaseEnabledConfig),
+            authRepositoryProvider.overrideWithValue(null),
             profilePhotosRepositoryProvider.overrideWithValue(fakeRepo),
           ],
         );
@@ -178,6 +180,7 @@ void main() {
           ProviderScope(
             overrides: [
               appConfigProvider.overrideWithValue(_supabaseEnabledConfig),
+              authRepositoryProvider.overrideWithValue(null),
               profilePhotosRepositoryProvider.overrideWithValue(fakeRepo),
             ],
             child: MaterialApp(
@@ -209,6 +212,7 @@ void main() {
             key: UniqueKey(),
             overrides: [
               appConfigProvider.overrideWithValue(_supabaseEnabledConfig),
+              authRepositoryProvider.overrideWithValue(null),
               profilePhotosRepositoryProvider.overrideWithValue(oversizeRepo),
             ],
             child: MediaQuery(
