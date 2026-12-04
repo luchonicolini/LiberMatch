@@ -132,6 +132,12 @@ class _LikesPageState extends ConsumerState<LikesPage> {
                                     'like-card-${profile.id}',
                                   ),
                                   profile: profile,
+                                  onPass: () => controller.passLike(profile.id),
+                                  onConnect: () => _acceptAndCelebrate(
+                                    context,
+                                    controller,
+                                    profile.id,
+                                  ),
                                   onTap: () => _openDetail(
                                     context,
                                     profile: profile,
@@ -347,12 +353,16 @@ class _ProfileGridCard extends StatelessWidget {
     required this.cardKey,
     required this.profile,
     required this.onTap,
+    this.onPass,
+    this.onConnect,
     this.topBadgeLabel,
   });
 
   final Key cardKey;
   final DiscoveryProfile profile;
   final VoidCallback onTap;
+  final VoidCallback? onPass;
+  final VoidCallback? onConnect;
   final String? topBadgeLabel;
 
   @override
@@ -420,25 +430,78 @@ class _ProfileGridCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '${profile.name} ${profile.age}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: AppColors.white,
-                            fontWeight: FontWeight.w700,
+                  Text(
+                    '${profile.name}, ${profile.age}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    profile.city,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                  if (onPass != null && onConnect != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: EditorialPressable(
+                            key: ValueKey<String>('like-pass-${profile.id}'),
+                            semanticLabel: 'Pasar a ${profile.name}',
+                            haptic: EditorialHaptic.selection,
+                            borderRadius: BorderRadius.circular(999),
+                            minSize: const Size(0, 40),
+                            onPressed: onPass,
+                            child: Container(
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: AppColors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AppColors.white.withValues(
+                                    alpha: 0.32,
+                                  ),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: AppColors.white,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                      if (profile.isVerified) ...[
-                        const SizedBox(width: 4),
-                        const VerifiedAccountBadge(onDarkBackground: true),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: EditorialPressable(
+                            key: ValueKey<String>('like-connect-${profile.id}'),
+                            semanticLabel: 'Conectar con ${profile.name}',
+                            haptic: EditorialHaptic.medium,
+                            borderRadius: BorderRadius.circular(999),
+                            minSize: const Size(0, 40),
+                            onPressed: onConnect,
+                            child: Container(
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: AppColors.deepViolet,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Center(
+                                child: ConnectMarkIcon(size: 16),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ],
               ),
             ),

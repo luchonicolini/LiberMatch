@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:libermatch/app/router/app_routes.dart';
 import 'package:libermatch/features/authentication/data/auth_repository.dart';
 import 'package:libermatch/features/authentication/domain/access_state.dart';
+import 'package:libermatch/features/authentication/presentation/state/access_controller.dart';
 import 'package:libermatch/features/discovery/domain/entities/discovery_profile.dart';
 import 'package:libermatch/features/onboarding/domain/entities/onboarding_profile.dart';
 import 'package:libermatch/features/onboarding/presentation/onboarding_page.dart';
@@ -131,6 +132,33 @@ void main() {
           container.read(onboardingControllerProvider).profile.isCompleted,
           isTrue,
         );
+      },
+    );
+
+    test(
+      'inherits birthDate from AccessController and skips duplicate birthdate step',
+      () {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        final confirmedDate = DateTime(1997, 8, 20);
+        container
+            .read(accessControllerProvider.notifier)
+            .confirmBirthDate(confirmedDate);
+
+        final notifier = container.read(onboardingControllerProvider.notifier);
+        expect(
+          container.read(onboardingControllerProvider).profile.birthDate,
+          confirmedDate,
+        );
+
+        expect(notifier.nextStep(), isTrue); // 0 -> 1
+        notifier.updateName('Luciano');
+        expect(notifier.nextStep(), isTrue); // 1 -> 3 (skips step 2)
+        expect(container.read(onboardingControllerProvider).currentStep, 3);
+
+        notifier.previousStep(); // 3 -> 1 (skips step 2)
+        expect(container.read(onboardingControllerProvider).currentStep, 1);
       },
     );
   });

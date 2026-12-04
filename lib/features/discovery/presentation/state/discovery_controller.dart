@@ -122,7 +122,10 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     final targetPrefs = prefs ?? state.preferences;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final profiles = await supabaseRepo.fetchProfiles(targetPrefs);
+      final remoteProfiles = await supabaseRepo.fetchProfiles(targetPrefs);
+      final profiles = remoteProfiles.isNotEmpty
+          ? remoteProfiles
+          : ref.read(discoveryRepositoryProvider).fetchProfiles(targetPrefs);
       state = DiscoveryState(
         profiles: profiles,
         currentIndex: 0,
@@ -162,8 +165,13 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     final profile = state.currentProfile;
     if (profile == null) return;
 
+    final isDemoProfile = ref
+        .read(discoveryRepositoryProvider)
+        .fetchProfiles(state.preferences)
+        .any((demo) => demo.id == profile.id);
+
     final supabaseRepo = ref.read(supabaseDiscoveryRepositoryProvider);
-    if (supabaseRepo != null) {
+    if (supabaseRepo != null && !isDemoProfile) {
       final previousIndex = state.currentIndex;
       unawaited(
         _recordSwipeOnBackend(

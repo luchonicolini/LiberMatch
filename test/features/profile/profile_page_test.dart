@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libermatch/app/theme/app_theme.dart';
+import 'package:libermatch/features/discovery/domain/entities/discovery_profile.dart';
+import 'package:libermatch/features/onboarding/domain/entities/onboarding_profile.dart';
+import 'package:libermatch/features/profile/domain/profile_completion.dart';
 import 'package:libermatch/features/profile/presentation/profile_page.dart';
 
 void main() {
@@ -29,10 +32,12 @@ void main() {
         find.bySemanticsLabel('Retrato de perfil de Valentina'),
         findsOneWidget,
       );
-      expect(find.text('Tu perfil'), findsOneWidget);
+      expect(find.text('Mi cuenta'), findsOneWidget);
+      expect(find.text('Seguridad'), findsWidgets);
+      await tester.scrollUntilVisible(find.text('Preferencias'), 200);
       expect(find.text('Preferencias'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Cuenta'), 200);
-      expect(find.text('Cuenta'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Soporte'), 200);
+      expect(find.text('Soporte'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('LiberMatch · v0.1.0 (1)'),
         200,
@@ -109,15 +114,34 @@ void main() {
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('profile_row_Ajustes')),
-      200,
-    );
-    await tester.tap(find.byKey(const Key('profile_row_Ajustes')));
+    await tester.tap(find.byKey(const Key('profile_settings')));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('settings_test_onboarding_button')),
       findsOneWidget,
     );
   });
+
+  test(
+    'ProfileCompletion calculates real percentage and ignores optional fields',
+    () {
+      const empty = OnboardingProfile(photoLabels: []);
+      final emptyEval = ProfileCompletion.evaluate(empty);
+      expect(emptyEval.isComplete, isFalse);
+      expect(emptyEval.percent, 17); // city defaults to Buenos Aires, CABA
+      expect(emptyEval.nextTarget, ProfileCompletionTarget.photos);
+
+      const complete = OnboardingProfile(
+        name: 'Valentina',
+        photoLabels: ['Foto principal'],
+        bio: 'Café y arquitectura.',
+        intentions: {ConnectionIntention.seriousRelationship},
+        city: 'Buenos Aires, CABA',
+        interests: ['Café', 'Lectura'],
+      );
+      final completeEval = ProfileCompletion.evaluate(complete);
+      expect(completeEval.isComplete, isTrue);
+      expect(completeEval.percent, 100);
+    },
+  );
 }

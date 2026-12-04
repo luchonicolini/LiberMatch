@@ -195,6 +195,30 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     super.dispose();
   }
 
+  InputDecoration _fieldDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: AppColors.warmPaper,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 14,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.ink.withValues(alpha: 0.1)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.ink.withValues(alpha: 0.1)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.deepViolet, width: 1.4),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -205,128 +229,206 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       title: 'Editar perfil',
       subtitle: 'Actualizá cómo te presentás en la comunidad.',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionLabel('Sobre mí'),
-          TextField(
-            controller: _bioController,
-            maxLines: 3,
-            maxLength: 240,
-            onChanged: controller.updateBio,
-            decoration: const InputDecoration(
-              hintText: 'Contá algo breve sobre vos...',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _SectionLabel('Estudios o actividad'),
-          TextField(
-            controller: _studyController,
-            onChanged: controller.updateEducationOrOccupation,
-            decoration: const InputDecoration(
-              hintText: 'Ej. Diseño gráfico / Economía UBA',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _SectionLabel('Pregunta destacada'),
-          DropdownButtonFormField<String>(
-            initialValue:
-                _profilePromptQuestions.contains(profile.promptQuestion)
-                ? profile.promptQuestion
-                : _profilePromptQuestions.first,
-            isExpanded: true,
-            items: _profilePromptQuestions
-                .map(
-                  (q) => DropdownMenuItem<String>(
-                    value: q,
-                    child: Text(q, overflow: TextOverflow.ellipsis),
-                  ),
-                )
-                .toList(),
-            onChanged: (value) {
-              if (value != null) controller.updatePromptQuestion(value);
-            },
-          ),
+          const _SectionLabel('Presentación'),
           const SizedBox(height: AppSpacing.xs),
-          TextField(
-            controller: _promptController,
-            maxLength: 140,
-            onChanged: controller.updatePromptAnswer,
-            decoration: const InputDecoration(hintText: 'Tu respuesta...'),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _SectionLabel('¿Qué estás buscando?'),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: ConnectionIntention.values.map((intention) {
-              return _SelectChip(
-                label: intention.label,
-                selected: profile.intentions.contains(intention),
-                onTap: () => controller.toggleIntention(intention),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _SectionLabel('Ejercicio'),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: _profileExerciseOptions
-                .map(
-                  (option) => _SelectChip(
-                    label: option,
-                    selected: profile.exerciseHabit == option,
-                    onTap: () => controller.setExerciseHabit(option),
+          _EditGroupCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Sobre mí',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
                   ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _SectionLabel('Bebida'),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: _profileDrinkOptions
-                .map(
-                  (option) => _SelectChip(
-                    label: option,
-                    selected: profile.drinkHabit == option,
-                    onTap: () => controller.setDrinkHabit(option),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _bioController,
+                  maxLines: 3,
+                  maxLength: 240,
+                  onChanged: controller.updateBio,
+                  decoration: _fieldDecoration('Contá algo breve sobre vos...'),
+                ),
+                const _EditDivider(),
+                Text(
+                  'Estudios o actividad',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
                   ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _SectionLabel('Tabaco'),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: _profileSmokeOptions
-                .map(
-                  (option) => _SelectChip(
-                    label: option,
-                    selected: profile.smokeHabit == option,
-                    onTap: () => controller.setSmokeHabit(option),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _studyController,
+                  onChanged: controller.updateEducationOrOccupation,
+                  decoration: _fieldDecoration(
+                    'Ej. Diseño gráfico / Economía UBA',
                   ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _SectionLabel('Intereses (${profile.interests.length}/6)'),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: _profileInterestOptions
-                .map(
-                  (interest) => _SelectChip(
-                    label: interest,
-                    selected: profile.interests.contains(interest),
-                    onTap: () => controller.toggleInterest(interest),
+                ),
+                const _EditDivider(),
+                Text(
+                  'Pregunta destacada',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
                   ),
-                )
-                .toList(),
+                ),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<String>(
+                  initialValue:
+                      _profilePromptQuestions.contains(profile.promptQuestion)
+                      ? profile.promptQuestion
+                      : _profilePromptQuestions.first,
+                  isExpanded: true,
+                  decoration: _fieldDecoration('Elegí una pregunta'),
+                  items: _profilePromptQuestions
+                      .map(
+                        (q) => DropdownMenuItem<String>(
+                          value: q,
+                          child: Text(q, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) controller.updatePromptQuestion(value);
+                  },
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: _promptController,
+                  maxLength: 140,
+                  onChanged: controller.updatePromptAnswer,
+                  decoration: _fieldDecoration('Tu respuesta...'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
+          const _SectionLabel('¿Qué estás buscando?'),
+          const SizedBox(height: AppSpacing.xs),
+          _EditGroupCard(
+            child: Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: ConnectionIntention.values.map((intention) {
+                return _SelectChip(
+                  label: intention.label,
+                  selected: profile.intentions.contains(intention),
+                  onTap: () => controller.toggleIntention(intention),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const _SectionLabel('Hábitos'),
+          const SizedBox(height: AppSpacing.xs),
+          _EditGroupCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ejercicio',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: _profileExerciseOptions
+                      .map(
+                        (option) => _SelectChip(
+                          label: option,
+                          selected: profile.exerciseHabit == option,
+                          onTap: () => controller.setExerciseHabit(option),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const _EditDivider(),
+                Text(
+                  'Bebida',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: _profileDrinkOptions
+                      .map(
+                        (option) => _SelectChip(
+                          label: option,
+                          selected: profile.drinkHabit == option,
+                          onTap: () => controller.setDrinkHabit(option),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const _EditDivider(),
+                Text(
+                  'Tabaco',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: _profileSmokeOptions
+                      .map(
+                        (option) => _SelectChip(
+                          label: option,
+                          selected: profile.smokeHabit == option,
+                          onTap: () => controller.setSmokeHabit(option),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const _SectionLabel('Intereses'),
+              Text(
+                '${profile.interests.length}/6',
+                style: AppTypography.mono(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.deepViolet,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          _EditGroupCard(
+            child: Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: _profileInterestOptions
+                  .map(
+                    (interest) => _SelectChip(
+                      label: interest,
+                      selected: profile.interests.contains(interest),
+                      onTap: () => controller.toggleInterest(interest),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
           if (ref.watch(onboardingControllerProvider).saveError != null) ...[
             Text(
               ref.watch(onboardingControllerProvider).saveError!,
@@ -338,7 +440,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
           ],
           SizedBox(
             width: double.infinity,
-            height: 50,
+            height: 52,
             child: FilledButton(
               onPressed: ref.watch(onboardingControllerProvider).isSaving
                   ? null
@@ -372,6 +474,42 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _EditGroupCard extends StatelessWidget {
+  const _EditGroupCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.ink.withValues(alpha: 0.06)),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _EditDivider extends StatelessWidget {
+  const _EditDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Divider(
+        height: 1,
+        thickness: 1,
+        color: AppColors.ink.withValues(alpha: 0.08),
       ),
     );
   }
@@ -767,43 +905,52 @@ class SecurityCenterSheet extends StatelessWidget {
   }
 }
 
-/// App settings including notification toggles and (in non-production) Onboarding test mode.
-class SettingsSheet extends ConsumerStatefulWidget {
+/// App settings (gear icon in Mi espacio): houses Privacy, Safety, Support,
+/// Tester Mode (non-production), app version, Sign Out, and Delete Account.
+class SettingsSheet extends ConsumerWidget {
   const SettingsSheet({super.key});
 
   @override
-  ConsumerState<SettingsSheet> createState() => _SettingsSheetState();
-}
-
-class _SettingsSheetState extends ConsumerState<SettingsSheet> {
-  bool _matchNotifications = true;
-  bool _messageNotifications = true;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isProduction = ref.watch(appConfigProvider).isProduction;
+    final hairline = AppColors.ink.withValues(alpha: 0.08);
 
     return _SheetScaffold(
       title: 'Ajustes',
-      subtitle: isProduction
-          ? 'Preferencias generales de notificaciones y cuenta.'
-          : 'Preferencias generales y herramientas de prueba.',
+      subtitle: 'Privacidad, seguridad, ayuda y control de tu cuenta.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SwitchCard(
-            title: 'Avisos de nuevos matches',
-            subtitle: 'Notificaciones cuando hay interés mutuo.',
-            value: _matchNotifications,
-            onChanged: (v) => setState(() => _matchNotifications = v),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _SwitchCard(
-            title: 'Avisos de mensajes',
-            subtitle: 'Alertas cuando te escriben en un chat activo.',
-            value: _messageNotifications,
-            onChanged: (v) => setState(() => _messageNotifications = v),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.ink.withValues(alpha: 0.06)),
+            ),
+            child: Column(
+              children: [
+                _SettingsNavRow(
+                  icon: Icons.visibility_outlined,
+                  label: 'Privacidad y visibilidad',
+                  onTap: () =>
+                      _openNested(context, const PrivacySettingsSheet()),
+                ),
+                Divider(height: 1, indent: 52, color: hairline),
+                _SettingsNavRow(
+                  icon: Icons.shield_outlined,
+                  label: 'Seguridad y normas',
+                  onTap: () =>
+                      _openNested(context, const SecurityCenterSheet()),
+                ),
+                Divider(height: 1, indent: 52, color: hairline),
+                _SettingsNavRow(
+                  icon: Icons.help_outline_rounded,
+                  label: 'Preguntas frecuentes y ayuda',
+                  onTap: () => _openNested(context, const SupportCenterSheet()),
+                ),
+              ],
+            ),
           ),
           if (!isProduction) ...[
             const SizedBox(height: AppSpacing.lg),
@@ -857,7 +1004,42 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
+          Divider(height: 1, thickness: 1, color: hairline),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton(
+            key: const Key('settings_sign_out_button'),
+            onPressed: () => _confirmSignOut(context, ref),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              shape: const StadiumBorder(),
+              side: BorderSide(color: AppColors.ink.withValues(alpha: 0.18)),
+            ),
+            child: Text(
+              'Cerrar sesión',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextButton(
+            key: const Key('settings_delete_account_button'),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              foregroundColor: AppColors.passCoral,
+            ),
+            onPressed: () => _confirmDeleteAccount(context, ref),
+            child: Text(
+              'Eliminar cuenta definitivamente',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: AppColors.passCoral,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Center(
             child: Text(
               'LiberMatch · Versión 0.1.0 (build 1)',
@@ -866,6 +1048,202 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
                 color: AppColors.ink.withValues(alpha: 0.48),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openNested(BuildContext context, Widget sheet) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => sheet,
+    );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Cerrar sesión?'),
+        content: const Text(
+          'Vas a salir de tu cuenta en este dispositivo. Tu perfil, tus fotos y tus conversaciones se mantienen guardados para cuando vuelvas a ingresar.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.deepViolet,
+              foregroundColor: AppColors.white,
+            ),
+            child: const Text('Cerrar sesión'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    final router = GoRouter.maybeOf(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    Navigator.of(context).pop();
+    await ref.read(accessControllerProvider.notifier).signOut();
+    router?.goNamed(AppRoutes.welcomeName);
+    messenger?.showSnackBar(const SnackBar(content: Text('Sesión cerrada.')));
+  }
+
+  Future<void> _confirmDeleteAccount(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final hasSupabase = ref.read(appConfigProvider).hasSupabaseConfig;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Eliminar cuenta definitivamente?'),
+        content: Text(
+          hasSupabase
+              ? 'Esta acción es permanente y no se puede deshacer.\n\n'
+                    '• Se eliminarán tu cuenta, perfil y afinidad política.\n'
+                    '• Se borrarán tus fotos privadas, matches y mensajes.\n'
+                    '• Si solo querés salir sin perder tus datos, usá "Cerrar sesión".'
+              : 'Esta acción borrará tu perfil local y tus preferencias de prueba.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.passCoral,
+              foregroundColor: AppColors.white,
+            ),
+            child: const Text('Eliminar definitivamente'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(accessControllerProvider.notifier).deleteAccount();
+      ref.read(onboardingControllerProvider.notifier).reset();
+      if (!context.mounted) return;
+      final router = GoRouter.maybeOf(context);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      Navigator.of(context).pop();
+      router?.goNamed(AppRoutes.welcomeName);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            hasSupabase
+                ? 'Tu cuenta y tus datos fueron eliminados.'
+                : 'Datos locales eliminados.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No pudimos eliminar la cuenta. Revisá tu conexión e intentá nuevamente.',
+          ),
+        ),
+      );
+    }
+  }
+}
+
+class _SettingsNavRow extends StatelessWidget {
+  const _SettingsNavRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return EditorialPressable(
+      haptic: EditorialHaptic.selection,
+      minSize: const Size(double.infinity, 54),
+      onPressed: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 12,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AppColors.deepViolet),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.ink.withValues(alpha: 0.45),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Editorial in-app FAQ and support guidance (`docs/MI_ESPACIO_IA.md` §2.F).
+class SupportCenterSheet extends StatelessWidget {
+  const SupportCenterSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const _SheetScaffold(
+      title: 'Preguntas frecuentes y ayuda',
+      subtitle: 'Respuestas claras sobre privacidad, +18, fotos y conexiones.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _InfoCard(
+            title: '¿Quién puede ver mis fotos?',
+            body:
+                'Solo personas mayores de 18 años con perfil activo en Descubrir o con quienes tengas un match mutuo. Las fotos nuevas pasan por revisión y se entregan con enlaces temporales.',
+          ),
+          SizedBox(height: AppSpacing.sm),
+          _InfoCard(
+            title: '¿Se comparte mi ubicación exacta?',
+            body:
+                'No. Mostramos únicamente tu ciudad o zona general y una banda amplia de distancia. Además limpiamos metadatos GPS/EXIF de tus fotos al subirlas.',
+          ),
+          SizedBox(height: AppSpacing.sm),
+          _InfoCard(
+            title: '¿Cómo bloqueo o reporto a alguien?',
+            body:
+                'Desde el menú de seguridad en cualquier perfil o conversación podés bloquear de inmediato o enviar un reporte.',
+          ),
+          SizedBox(height: AppSpacing.sm),
+          _InfoCard(
+            title: '¿Cómo elimino mi cuenta?',
+            body:
+                'En Mi espacio → Datos de acceso (o al pie de Mi espacio) podés cerrar sesión o eliminar tu cuenta y datos de forma permanente.',
           ),
         ],
       ),

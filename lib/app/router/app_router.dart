@@ -17,6 +17,7 @@ import '../../features/likes/presentation/likes_page.dart';
 import '../../features/messaging/presentation/messaging_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
 import '../configuration/app_config_provider.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -211,15 +212,6 @@ GoRouter createAppRouter({
         },
       ),
       GoRoute(
-        path: AppRoutes.forgotPassword,
-        name: AppRoutes.forgotPasswordName,
-        builder: (context, state) => ForgotPasswordPage(
-          onSendResetEmail: (email) =>
-              onSendPasswordResetEmail?.call(email) ?? Future.value(),
-          onBackToLogin: () => context.goNamed(AppRoutes.loginName),
-        ),
-      ),
-      GoRoute(
         path: AppRoutes.resetPassword,
         name: AppRoutes.resetPasswordName,
         builder: (context, state) => ResetPasswordPage(
@@ -333,6 +325,16 @@ GoRouter createAppRouter({
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        name: AppRoutes.settingsName,
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        name: AppRoutes.forgotPasswordName,
+        builder: (context, state) => const ForgotPasswordPage(),
       ),
     ],
   );

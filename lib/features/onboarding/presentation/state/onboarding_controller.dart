@@ -94,9 +94,13 @@ class OnboardingController extends Notifier<OnboardingState> {
     if (authRepo != null) {
       unawaited(hydrateFromBackend());
     }
+    final confirmedBirthDate = ref.watch(
+      accessControllerProvider.select((s) => s.birthDate),
+    );
     return OnboardingState(
       currentStep: 0,
       profile: OnboardingProfile(
+        birthDate: confirmedBirthDate,
         photoLabels: hasSupabase ? const [] : const ['Foto principal'],
       ),
     );
@@ -425,9 +429,18 @@ class OnboardingController extends Notifier<OnboardingState> {
     );
   }
 
+  bool get _hasConfirmedAgeGateBirthDate {
+    final birthDate = ref.read(accessControllerProvider).birthDate;
+    return birthDate != null && AccessState.isAtLeast18(birthDate);
+  }
+
   bool nextStep() {
     if (!state.canProceed || state.isLastStep) return false;
-    state = state.copyWith(currentStep: state.currentStep + 1);
+    var next = state.currentStep + 1;
+    if (next == 2 && _hasConfirmedAgeGateBirthDate) {
+      next = 3;
+    }
+    state = state.copyWith(currentStep: next);
     return true;
   }
 
@@ -438,7 +451,11 @@ class OnboardingController extends Notifier<OnboardingState> {
 
   void previousStep() {
     if (state.isFirstStep) return;
-    state = state.copyWith(currentStep: state.currentStep - 1);
+    var prev = state.currentStep - 1;
+    if (prev == 2 && _hasConfirmedAgeGateBirthDate) {
+      prev = 1;
+    }
+    state = state.copyWith(currentStep: prev);
   }
 
   Future<bool> completeOnboarding({bool skipAffinity = false}) async {

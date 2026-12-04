@@ -321,9 +321,7 @@ class SupabaseAuthRepository implements AuthRepository {
     final genderName = row['gender'] as String?;
     final gender = genderName == null
         ? null
-        : GenderOption.values
-              .where((g) => g.name == genderName)
-              .firstOrNull;
+        : GenderOption.values.where((g) => g.name == genderName).firstOrNull;
 
     final lookingForRaw = (row['looking_for'] as List<dynamic>?) ?? const [];
     final lookingFor = lookingForRaw
@@ -356,8 +354,7 @@ class SupabaseAuthRepository implements AuthRepository {
       _ => DistanceBand.fiveTo10Km,
     };
 
-    final consentGranted =
-        (affinityRow?['consent_granted'] as bool?) ?? false;
+    final consentGranted = (affinityRow?['consent_granted'] as bool?) ?? false;
     final affinityLabel = affinityRow?['affinity_label'] as String?;
 
     final photoSlots = signedPhotos
