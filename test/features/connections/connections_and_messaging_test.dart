@@ -59,7 +59,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.favorite_outline_rounded));
     await tester.pumpAndSettle();
 
-    expect(find.text('Lucía 26'), findsOneWidget);
+    expect(find.text('Lucía, 26'), findsOneWidget);
     final luciaCard = find.byKey(
       const ValueKey<String>('like-card-like-lucia'),
     );
@@ -93,9 +93,9 @@ void main() {
     await tester.tap(find.text('Vieron tu perfil (2)'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Julieta 25'), findsOneWidget);
+    expect(find.text('Julieta, 25'), findsOneWidget);
     expect(find.text('Hace 2 h'), findsOneWidget);
-    expect(find.text('Nicolás 30'), findsOneWidget);
+    expect(find.text('Nicolás, 30'), findsOneWidget);
   });
 
   testWidgets(

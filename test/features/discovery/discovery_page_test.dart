@@ -88,7 +88,8 @@ void main() {
     expect(find.text('Exploración'), findsOneWidget);
     expect(find.text('Rango de edad'), findsOneWidget);
     expect(find.text('Intenciones de conexión'), findsOneWidget);
-    expect(find.text('Nunca exacta'), findsOneWidget);
+    expect(find.text('Distancia máxima'), findsOneWidget);
+    expect(find.text('Activar exploración'), findsOneWidget);
     expect(find.text('Visibilidad y confianza'), findsOneWidget);
     expect(find.text('Solo perfiles verificados'), findsOneWidget);
     expect(find.text('Aplicar preferencias'), findsOneWidget);

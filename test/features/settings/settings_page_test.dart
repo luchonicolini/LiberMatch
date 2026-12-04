@@ -48,7 +48,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final signOutTile = find.byKey(const Key('settings_sign_out'));
-    await tester.ensureVisible(signOutTile);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(signOutTile);
     await tester.pumpAndSettle();
 

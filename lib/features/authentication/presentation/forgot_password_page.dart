@@ -207,9 +207,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         const SizedBox(height: AppSpacing.md),
         Text(
           'Revisá tu correo',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: AppColors.ink,
-          ),
+          style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.ink),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(

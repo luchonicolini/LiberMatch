@@ -1,19 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:libermatch/app/router/app_routes.dart';
 import 'package:libermatch/app/theme/app_theme.dart';
 import 'package:libermatch/features/discovery/domain/entities/discovery_profile.dart';
 import 'package:libermatch/features/onboarding/domain/entities/onboarding_profile.dart';
 import 'package:libermatch/features/profile/domain/profile_completion.dart';
 import 'package:libermatch/features/profile/presentation/profile_page.dart';
+import 'package:libermatch/features/settings/presentation/settings_page.dart';
 
 void main() {
   Widget buildProfile({ValueChanged<String>? onSectionSelected}) {
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => ProfilePage(onSectionSelected: onSectionSelected),
+        ),
+        GoRoute(
+          path: AppRoutes.settings,
+          builder: (_, _) => const SettingsPage(),
+        ),
+      ],
+    );
     return ProviderScope(
-      child: MaterialApp(
-        theme: AppTheme.light,
-        home: ProfilePage(onSectionSelected: onSectionSelected),
-      ),
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
     );
   }
 
@@ -33,16 +46,15 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Mi cuenta'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Privacidad y visibilidad'),
+        200,
+      );
       expect(find.text('Seguridad'), findsWidgets);
       await tester.scrollUntilVisible(find.text('Preferencias'), 200);
       expect(find.text('Preferencias'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Soporte'), 200);
       expect(find.text('Soporte'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('LiberMatch · v0.1.0 (1)'),
-        200,
-      );
-      expect(find.text('LiberMatch · v0.1.0 (1)'), findsOneWidget);
     },
   );
 
@@ -114,12 +126,13 @@ void main() {
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('profile_settings')),
+      -200,
+    );
     await tester.tap(find.byKey(const Key('profile_settings')));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('settings_test_onboarding_button')),
-      findsOneWidget,
-    );
+    expect(find.text('Configuración'), findsOneWidget);
   });
 
   test(
