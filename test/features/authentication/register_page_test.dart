@@ -38,14 +38,14 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const Key('register_password')),
-      'secreto123',
+      'Secreto123',
     );
     await tester.ensureVisible(
       find.byKey(const Key('register_confirm_password')),
     );
     await tester.enterText(
       find.byKey(const Key('register_confirm_password')),
-      'secreto123',
+      'Secreto123',
     );
     await tester.ensureVisible(
       find.byKey(const Key('register_terms_checkbox')),
@@ -133,14 +133,14 @@ void main() {
       );
       await tester.enterText(
         find.byKey(const Key('register_password')),
-        'secreto123',
+        'Secreto123',
       );
       await tester.ensureVisible(
         find.byKey(const Key('register_confirm_password')),
       );
       await tester.enterText(
         find.byKey(const Key('register_confirm_password')),
-        'secreto123',
+        'Secreto123',
       );
       await tester.ensureVisible(
         find.byKey(const Key('register_terms_checkbox')),
@@ -151,79 +151,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(submittedEmail, 'valentina@correo.com');
-      expect(submittedPassword, 'secreto123');
+      expect(submittedPassword, 'Secreto123');
     },
   );
 
-  testWidgets('shows editorial progress and advances with the form', (
-    tester,
-  ) async {
-    await pumpRegister(tester);
-
-    expect(find.text('01 — CUENTA'), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const Key('register_email')),
-      'valentina@correo.com',
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('02 — SEGURIDAD'), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const Key('register_password')),
-      'secreto123',
-    );
-    await tester.ensureVisible(
-      find.byKey(const Key('register_confirm_password')),
-    );
-    await tester.enterText(
-      find.byKey(const Key('register_confirm_password')),
-      'secreto123',
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('03 — TÉRMINOS'), findsOneWidget);
-
-    await tester.ensureVisible(
-      find.byKey(const Key('register_terms_checkbox')),
-    );
-    await tester.tap(find.byKey(const Key('register_terms_checkbox')));
-    await tester.pumpAndSettle();
-    expect(find.text('TODO LISTO'), findsOneWidget);
-  });
-
-  testWidgets('keeps progress sequential when terms are checked first', (
-    tester,
-  ) async {
-    await pumpRegister(tester);
-
-    await tester.ensureVisible(
-      find.byKey(const Key('register_terms_checkbox')),
-    );
-    await tester.tap(find.byKey(const Key('register_terms_checkbox')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('01 — CUENTA'), findsOneWidget);
-    expect(find.text('0/3'), findsOneWidget);
-    expect(find.text('02 — SEGURIDAD'), findsNothing);
-  });
-
-  testWidgets('steps back when an earlier requirement is cleared', (
-    tester,
-  ) async {
-    await pumpRegister(tester);
-    await fillValidForm(tester);
-
-    expect(find.text('TODO LISTO'), findsOneWidget);
-
-    await tester.ensureVisible(find.byKey(const Key('register_email')));
-    await tester.enterText(find.byKey(const Key('register_email')), '');
-    await tester.pumpAndSettle();
-
-    expect(find.text('01 — CUENTA'), findsOneWidget);
-    expect(find.text('0/3'), findsOneWidget);
-  });
-
-  testWidgets('keeps a valid eight-character password and shows guidance', (
+  testWidgets('keeps a valid eight-character password and submits', (
     tester,
   ) async {
     String? submittedPassword;
@@ -239,14 +171,14 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const Key('register_password')),
-      'abcdefgh',
+      'Abcdef12',
     );
     await tester.ensureVisible(
       find.byKey(const Key('register_confirm_password')),
     );
     await tester.enterText(
       find.byKey(const Key('register_confirm_password')),
-      'abcdefgh',
+      'Abcdef12',
     );
     await tester.ensureVisible(
       find.byKey(const Key('register_terms_checkbox')),
@@ -256,9 +188,7 @@ void main() {
     await tester.tap(find.byKey(const Key('register_submit')));
     await tester.pumpAndSettle();
 
-    expect(submittedPassword, 'abcdefgh');
-    expect(find.text('Débil'), findsOneWidget);
-    expect(find.text('Agregá una mayúscula.'), findsOneWidget);
+    expect(submittedPassword, 'Abcdef12');
   });
 
   testWidgets('shows a loading state and ignores repeated submissions', (

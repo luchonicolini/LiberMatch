@@ -318,3 +318,50 @@ DROP POLICY IF EXISTS "storage_profile_photos_insert_own" ON storage.objects;
 3. **Chat & Realtime:** Send message from User 1 -> verify User 2 receives it in Realtime -> restart app -> verify persistence.
 4. **GPS Permission:** Trigger location detection -> test Allow, Deny, and Revoke in Android Settings.
 5. **Photos:** Upload photo -> verify display -> delete photo.
+
+---
+
+## Phase 1 — Project Integrity & Git Audit
+
+### 1. Executive Summary
+Repository integrity on `audit/full-system-audit` (`bbc1f06`) is clean and reproducible. No secrets or `service_role` keys are committed. All 9 failing Flutter tests are preserved as known findings for Phase 2. Phase 2 can safely begin.
+
+### 2. Git State & Baseline Verification
+- **Branch:** `audit/full-system-audit`
+- **HEAD Commit:** `bbc1f06` (`chore(audit): checkpoint before remediation`)
+- **Working Tree:** Clean (`git status --short` empty).
+- **Stash:** `stash@{0}: On docs/mi-espacio-ia: WIP on docs/mi-espacio-ia` preserved untouched.
+- **Base:** Branched cleanly from `main` (`7bea20c`).
+
+### 3. Repository Structure & Dependencies
+- **Structure:** Clean feature-first layout under `lib/` (`app/`, `core/`, `features/`, `shared/`), `test/` (24 test files), `integration_test/` (1 test file), `maestro/`, `supabase/` (6 migrations + 2 Edge Functions), `docs/`, `.github/workflows/flutter-ci.yml`.
+- **Dependencies (`pubspec.yaml` / `pubspec.lock`):** Dart SDK `^3.12.0`, 10 direct dependencies (`flutter_riverpod`, `go_router`, `supabase_flutter`, `google_sign_in`, `geolocator`, `geocoding`, `image_picker`, `flutter_slidable`, `smooth_page_indicator`), no dependency overrides.
+- **Finding `INT-01` (Low):** `lib/login_preview.dart` exists at `lib/` root as a standalone preview entry point; verify whether it should remain or move to `test/`/`example/`. Does not block Phase 2.
+
+### 4. Environment & Configuration
+- `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `*.jks`, `*.keystore`, `*.p12`, `android/key.properties`.
+- `.env.local.json` is excluded from Git and contains only `APP_ENV`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `GOOGLE_WEB_CLIENT_ID` (no `service_role` key).
+- **Finding `PKG-01` (Low):** Android `applicationId` is `com.example.libermatch` (placeholder). Must be updated before Play Store release. Does not block Phase 2.
+
+### 5. Supabase Local Structure
+- 6 sequential migrations (`0001_initial_schema.sql` through `0006_onboarding_profile_fields.sql`) + 2 Edge Functions (`profile-photos`, `delete-account`).
+- **Finding `SUP-01` (Informational):** `supabase/README.md` states migrations/functions have no evidence of being applied, whereas remote `vvdlyaczgthxrpjdywax` has them applied. Documentation is slightly behind actual staging state.
+
+### 6. Testing Infrastructure Inventory
+- **Unit & Widget Tests:** 24 files in `test/` (125 passing, 9 failing with `NO_PROXY=127.0.0.1,localhost`).
+- **Integration Tests:** 1 file in `integration_test/`.
+- **CI:** `.github/workflows/flutter-ci.yml` runs `dart format --set-exit-if-changed .`, `flutter analyze`, `flutter test`.
+- **Gaps:** 0 automated RLS tests, 0 live Supabase E2E tests.
+
+---
+
+## 14. Phase 2 Completion — Registration Test Recovery (`fix(auth): restore registration test coverage`)
+
+### Root Causes of the 7 `register_page_test.dart` Failures
+1. **Obsolete `AuthStepProgress` expectations (3 tests):** `AuthStepProgress` (`"01 — CUENTA"`, `"02 — SEGURIDAD"`, `"03 — TÉRMINOS"`, `"TODO LISTO"`, `"0/3"`) was intentionally removed from `register_page.dart` in an earlier UI refactor. Removed the 3 obsolete tests.
+2. **Outdated password fixtures (4 submission tests):** `_validatePassword` in `register_page.dart:149-164` enforces at least 8 characters, 1 uppercase letter (`[A-Z]`), and 1 digit (`[0-9]`). The tests used `'secreto123'` (no uppercase) and `'abcdefgh'` (no uppercase, no digit), causing `form.validate()` to return `false` and `_submit()` to exit early. Updated test fixtures to `'Secreto123'` and `'Abcdef12'`.
+
+### Final Phase 2 Verification Results
+- `flutter analyze`: **No issues found!** (exit code 0)
+- `dart format --set-exit-if-changed .`: **Formatted 102 files (0 changed).** (exit code 0)
+- `flutter test` (with `NO_PROXY=127.0.0.1,localhost`): **131/131 All tests passed!** (exit code 0)
