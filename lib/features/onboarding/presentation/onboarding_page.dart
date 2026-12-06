@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
@@ -14,6 +15,7 @@ import '../../authentication/domain/access_state.dart';
 import '../../authentication/presentation/state/access_controller.dart';
 import '../../discovery/domain/entities/discovery_profile.dart';
 import '../../profile/presentation/widgets/profile_photo_grid.dart';
+import '../data/device_location_service.dart';
 import '../domain/entities/onboarding_profile.dart';
 import 'state/onboarding_controller.dart';
 
@@ -34,6 +36,52 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final TextEditingController _cityController = TextEditingController();
 
   bool _isMovingForward = true;
+  bool _isDetectingLocation = false;
+  String? _locationError;
+  bool _locationNeedsSettings = false;
+  bool _locationServiceDisabled = false;
+
+  Future<void> _requestDeviceLocation(OnboardingController controller) async {
+    if (_isDetectingLocation) return;
+    setState(() {
+      _isDetectingLocation = true;
+      _locationError = null;
+      _locationNeedsSettings = false;
+      _locationServiceDisabled = false;
+    });
+
+    final result = await const DeviceLocationService().detectLocation();
+    if (!mounted) return;
+
+    switch (result) {
+      case DeviceLocationSuccess(:final city):
+        _cityController.text = city;
+        controller.updateCity(city);
+        setState(() {
+          _isDetectingLocation = false;
+        });
+      case DeviceLocationServiceDisabled():
+        setState(() {
+          _isDetectingLocation = false;
+          _locationServiceDisabled = true;
+          _locationError =
+              'Activá el GPS del dispositivo para poder detectar tu zona.';
+        });
+      case DeviceLocationPermissionDenied(:final isPermanent):
+        setState(() {
+          _isDetectingLocation = false;
+          _locationNeedsSettings = isPermanent;
+          _locationError = isPermanent
+              ? 'El permiso de ubicación está bloqueado. Habilitalo desde Ajustes para continuar.'
+              : 'Necesitamos tu ubicación para mostrarte personas dentro de tu rango. Sin permiso no podés continuar.';
+        });
+      case DeviceLocationFailure(:final message):
+        setState(() {
+          _isDetectingLocation = false;
+          _locationError = message;
+        });
+    }
+  }
 
   static const List<String> _exerciseOptions = [
     'Todos los días',
@@ -511,7 +559,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                             ),
                     ),
                   ),
-                  if (state.isLastStep) ...[
+                  if (state.isLastStep && state.canProceed) ...[
                     const SizedBox(height: AppSpacing.xs),
                     EditorialPressable(
                       key: const ValueKey<String>('onboarding-skip-button'),
@@ -1001,50 +1049,162 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         );
       case 10:
       default:
-        const suggestedCities = [
-          'Buenos Aires, CABA',
-          'Córdoba, CBA',
-          'Rosario, SF',
-          'Mendoza, MZA',
-          'La Plata, PBA',
-        ];
-
         return _StepLayout(
           title: 'Ciudad y afinidad',
           subtitle:
-              'Elegí tu ciudad o zona general (nunca compartimos ubicación exacta) y decidí si querés mostrar tu afinidad.',
+              'Activá tu ubicación para calcular distancias reales (nunca mostramos tu dirección exacta) y decidí si querés mostrar tu afinidad.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextFormField(
-                key: const ValueKey<String>('onboarding-city-input'),
-                controller: _cityController,
-                textCapitalization: TextCapitalization.words,
-                decoration: _inputDecoration(
-                  'Ej: Palermo, CABA o Córdoba Capital',
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: profile.locationDetected
+                        ? AppColors.deepViolet.withValues(alpha: 0.35)
+                        : AppColors.ink.withValues(alpha: 0.12),
+                  ),
                 ),
-                onChanged: controller.updateCity,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final city in suggestedCities)
-                    _ChipOption(
-                      key: city == 'Buenos Aires, CABA'
-                          ? const ValueKey<String>('onboarding-detect-location')
-                          : null,
-                      label: city,
-                      selected:
-                          profile.locationDetected &&
-                          profile.city.trim() == city,
-                      onTap: () {
-                        _cityController.text = city;
-                        controller.updateCity(city);
-                      },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: profile.locationDetected
+                                ? AppColors.deepViolet.withValues(alpha: 0.12)
+                                : AppColors.terracotta.withValues(alpha: 0.16),
+                          ),
+                          child: Icon(
+                            profile.locationDetected
+                                ? Icons.location_on_rounded
+                                : Icons.my_location_rounded,
+                            color: profile.locationDetected
+                                ? AppColors.deepViolet
+                                : AppColors.ink,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                profile.locationDetected
+                                    ? profile.city
+                                    : 'Ubicación requerida',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                profile.locationDetected
+                                    ? 'Zona detectada por GPS · solo se muestra tu distancia aproximada.'
+                                    : 'Necesitamos tu permiso de GPS para ubicar tu zona y rango.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.ink.withValues(alpha: 0.68),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                ],
+                    if (_locationError != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        decoration: BoxDecoration(
+                          color: AppColors.passCoral.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _locationError!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.passCoral,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const ValueKey<String>(
+                          'onboarding-detect-location',
+                        ),
+                        onPressed: _isDetectingLocation
+                            ? null
+                            : () => _requestDeviceLocation(controller),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: profile.locationDetected
+                              ? AppColors.warmPaper
+                              : AppColors.deepViolet,
+                          foregroundColor: profile.locationDetected
+                              ? AppColors.deepViolet
+                              : AppColors.white,
+                          minimumSize: const Size.fromHeight(48),
+                          shape: const StadiumBorder(),
+                        ),
+                        icon: _isDetectingLocation
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(
+                                profile.locationDetected
+                                    ? Icons.refresh_rounded
+                                    : Icons.gps_fixed_rounded,
+                                size: 18,
+                              ),
+                        label: Text(
+                          _isDetectingLocation
+                              ? 'Detectando ubicación...'
+                              : profile.locationDetected
+                              ? 'Actualizar ubicación'
+                              : 'Activar ubicación',
+                        ),
+                      ),
+                    ),
+                    if (_locationNeedsSettings || _locationServiceDisabled) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Center(
+                        child: TextButton(
+                          onPressed: () {
+                            if (_locationServiceDisabled) {
+                              Geolocator.openLocationSettings();
+                            } else {
+                              Geolocator.openAppSettings();
+                            }
+                          },
+                          child: Text(
+                            _locationServiceDisabled
+                                ? 'Abrir ajustes de ubicación'
+                                : 'Abrir ajustes de la app',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: AppColors.deepViolet,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               Row(
@@ -1684,7 +1844,6 @@ class _SelectableOptionCard extends StatelessWidget {
 
 class _ChipOption extends StatelessWidget {
   const _ChipOption({
-    super.key,
     required this.label,
     required this.selected,
     required this.onTap,

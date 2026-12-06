@@ -238,6 +238,12 @@ GoRouter createAppRouter({
         builder: (context, state) => WelcomePage(
           onSignIn: () => context.goNamed(AppRoutes.loginName),
           onCreateAccount: () => context.goNamed(AppRoutes.registerName),
+          onGoogleSignIn: () async {
+            await onGoogleSignIn?.call();
+            if (!requireAuthGate && context.mounted) {
+              context.goNamed(AppRoutes.onboardingName);
+            }
+          },
         ),
       ),
       GoRoute(

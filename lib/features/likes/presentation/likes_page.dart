@@ -274,30 +274,64 @@ class _LikesSegmentedControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final duration = AppMotion.resolve(context, AppMotion.medium);
+    final isFirst = activeTab == _LikesTab.likedYou;
+
     return Container(
+      height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.ink.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.ink.withValues(alpha: 0.08)),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _SegmentButton(
-              label: 'Les gustaste ($likedCount)',
-              selected: activeTab == _LikesTab.likedYou,
-              onTap: () => onChanged(_LikesTab.likedYou),
-            ),
-          ),
-          Expanded(
-            child: _SegmentButton(
-              label: 'Vieron tu perfil ($viewedCount)',
-              selected: activeTab == _LikesTab.viewedYou,
-              onTap: () => onChanged(_LikesTab.viewedYou),
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final pillWidth = constraints.maxWidth / 2;
+          return Stack(
+            children: [
+              AnimatedAlign(
+                duration: duration,
+                curve: AppMotion.editorialCurve,
+                alignment: isFirst
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                child: Container(
+                  width: pillWidth,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.ink.withValues(alpha: 0.08),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: _SegmentButton(
+                      label: 'Les gustaste ($likedCount)',
+                      selected: isFirst,
+                      onTap: () => onChanged(_LikesTab.likedYou),
+                    ),
+                  ),
+                  Expanded(
+                    child: _SegmentButton(
+                      label: 'Vieron tu perfil ($viewedCount)',
+                      selected: !isFirst,
+                      onTap: () => onChanged(_LikesTab.viewedYou),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -316,31 +350,27 @@ class _SegmentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duration = AppMotion.resolve(context, AppMotion.fast);
-
     return EditorialPressable(
       haptic: EditorialHaptic.selection,
       selected: selected,
       borderRadius: BorderRadius.circular(999),
-      minSize: const Size(48, 44),
+      minSize: const Size(48, 40),
       onPressed: onTap,
-      child: AnimatedContainer(
-        duration: duration,
-        curve: AppMotion.standardCurve,
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.deepViolet : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            fontSize: 13,
-            color: selected ? AppColors.white : AppColors.ink,
-            fontWeight: FontWeight.w700,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontSize: 13,
+              color: selected
+                  ? AppColors.deepViolet
+                  : AppColors.ink.withValues(alpha: 0.65),
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -494,7 +524,11 @@ class _ProfileGridCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: const Center(
-                                child: ConnectMarkIcon(size: 16),
+                                child: Icon(
+                                  Icons.check_rounded,
+                                  size: 20,
+                                  color: AppColors.white,
+                                ),
                               ),
                             ),
                           ),

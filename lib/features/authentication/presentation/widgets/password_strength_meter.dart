@@ -84,8 +84,8 @@ class PasswordStrengthMeter extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (assessment.unmet.isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                    const SizedBox(height: 6),
+                    if (assessment.unmet.isNotEmpty)
                       for (final suggestion in assessment.unmet)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
@@ -93,7 +93,7 @@ class PasswordStrengthMeter extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Padding(
-                                padding: const EdgeInsets.only(top: 5),
+                                padding: const EdgeInsets.only(top: 4),
                                 child: Icon(
                                   Icons.circle_outlined,
                                   size: 12,
@@ -115,8 +115,29 @@ class PasswordStrengthMeter extends StatelessWidget {
                               ),
                             ],
                           ),
-                        ),
-                    ],
+                        )
+                    else
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            size: 14,
+                            color: AppColors.deepViolet,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Cumple todos los requisitos.',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: AppColors.deepViolet,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.35,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),

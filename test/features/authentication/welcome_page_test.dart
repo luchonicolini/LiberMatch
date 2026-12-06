@@ -39,9 +39,10 @@ void main() {
     await pumpWelcome(tester);
 
     expect(find.text('Conectar desde\nlo que nos une.'), findsOneWidget);
+    expect(find.byKey(const Key('welcome_google_sign_in')), findsOneWidget);
     expect(find.byKey(const Key('welcome_create_account')), findsOneWidget);
     expect(find.byKey(const Key('welcome_sign_in')), findsOneWidget);
-    expect(find.text('LIBERMATCH'), findsOneWidget);
+    expect(find.text('LIBERMATCH'), findsNothing);
     expect(find.text('BIENVENIDA'), findsOneWidget);
     expect(
       find.text('Conocé personas que comparten lo que te importa.'),

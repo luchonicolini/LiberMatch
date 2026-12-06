@@ -15,6 +15,7 @@ import 'state/discovery_controller.dart';
 import 'widgets/discovery_action_bar.dart';
 import 'widgets/discovery_badges.dart';
 import 'widgets/discovery_empty_view.dart';
+import 'widgets/discovery_loading_view.dart';
 import 'widgets/discovery_preferences_sheet.dart';
 import 'widgets/match_celebration_dialog.dart';
 
@@ -51,18 +52,8 @@ class DiscoveryPage extends ConsumerWidget {
                 switchInCurve: AppMotion.editorialCurve,
                 switchOutCurve: AppMotion.standardCurve,
                 child: state.isLoading
-                    ? const Center(
+                    ? const DiscoveryLoadingView(
                         key: ValueKey<String>('discovery-loading'),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircularProgressIndicator(
-                              color: AppColors.deepViolet,
-                            ),
-                            SizedBox(height: AppSpacing.md),
-                            Text('Buscando perfiles cerca tuyo...'),
-                          ],
-                        ),
                       )
                     : state.errorMessage != null
                     ? Center(

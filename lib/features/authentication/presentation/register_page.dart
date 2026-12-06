@@ -9,7 +9,6 @@ import '../domain/password_strength.dart';
 import 'widgets/auth_editorial_widgets.dart';
 import 'widgets/auth_inline_notice.dart';
 import 'widgets/auth_motion.dart';
-import 'widgets/auth_step_progress.dart';
 import 'widgets/password_strength_meter.dart';
 
 /// Editorial registration screen (ACC-02) with deep-violet split header and
@@ -62,7 +61,6 @@ class _RegisterPageState extends State<RegisterPage>
   late final AnimationController _entryController;
   late final Listenable _formListenable;
   late final Animation<double> _headerReveal;
-  late final Animation<double> _progressReveal;
   late final Animation<double> _emailReveal;
   late final Animation<double> _passwordReveal;
   late final Animation<double> _confirmReveal;
@@ -82,24 +80,6 @@ class _RegisterPageState extends State<RegisterPage>
 
   bool get _busy => _submitting || _googleSubmitting;
 
-  bool get _emailValid => _emailPattern.hasMatch(_emailController.text.trim());
-
-  bool get _passwordValid =>
-      _passwordController.text.length >= _minPasswordLength;
-
-  bool get _confirmMatches =>
-      _confirmController.text.isNotEmpty &&
-      _confirmController.text == _passwordController.text;
-
-  /// Sequential progress: a step only counts once every previous step is done.
-  /// This avoids lighting up "Cuenta" when only the terms box was checked.
-  int get _completedSteps {
-    if (!_emailValid) return 0;
-    if (!(_passwordValid && _confirmMatches)) return 1;
-    if (!_acceptedTerms) return 2;
-    return 3;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -116,7 +96,6 @@ class _RegisterPageState extends State<RegisterPage>
       _confirmController,
     ]);
     _headerReveal = _reveal(0, 0.42);
-    _progressReveal = _reveal(0.04, 0.46);
     _emailReveal = _reveal(0.08, 0.5);
     _passwordReveal = _reveal(0.16, 0.58);
     _confirmReveal = _reveal(0.24, 0.66);
@@ -174,6 +153,12 @@ class _RegisterPageState extends State<RegisterPage>
     }
     if (password.length < _minPasswordLength) {
       return 'Usá al menos $_minPasswordLength caracteres.';
+    }
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return 'Sumá al menos una letra mayúscula.';
+    }
+    if (!RegExp(r'[0-9]').hasMatch(password)) {
+      return 'Sumá al menos un número.';
     }
     return null;
   }
@@ -399,15 +384,6 @@ class _RegisterPageState extends State<RegisterPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AuthReveal(
-              animation: _progressReveal,
-              child: AnimatedBuilder(
-                animation: _formListenable,
-                builder: (context, _) =>
-                    AuthStepProgress(completedSteps: _completedSteps),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
             AuthReveal(
               animation: _emailReveal,
               child: Column(

@@ -42,7 +42,17 @@ class AccessController extends Notifier<AccessState> {
   Future<void> hydrateFromBackend() async {
     final repo = ref.read(authRepositoryProvider);
     if (repo == null) return;
-    state = await repo.fetchCurrentUserAccessState();
+    try {
+      state = await repo.fetchCurrentUserAccessState().timeout(
+        const Duration(seconds: 8),
+      );
+    } catch (_) {
+      state = state.copyWith(
+        status: AuthStatus.profileFetchError,
+        errorMessage:
+            'No pudimos cargar tu perfil. Revisá tu conexión e intentá nuevamente.',
+      );
+    }
   }
 
   Future<void> signInWithEmail(String email, String password) async {

@@ -93,6 +93,26 @@ class MessagingPage extends ConsumerWidget {
                                       color: AppColors.ink,
                                     ),
                                   ),
+                                  const SizedBox(width: 4),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () =>
+                                        _confirmDeleteChat(context, ref, match),
+                                    child: Semantics(
+                                      button: true,
+                                      label: 'Eliminar a ${match.profile.name}',
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          size: 16,
+                                          color: AppColors.ink.withValues(
+                                            alpha: 0.45,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
+import '../../authentication/presentation/state/access_controller.dart';
 import '../../discovery/presentation/state/discovery_controller.dart';
 import '../../profile/presentation/widgets/profile_edit_sheets.dart';
 
@@ -113,14 +114,6 @@ class SettingsPage extends ConsumerWidget {
                   subtitle: 'Bloqueos, reportes y recomendaciones',
                   onTap: () => _openSheet(context, const SecurityCenterSheet()),
                 ),
-                const _SettingsDivider(),
-                _SettingsTile(
-                  key: const Key('settings_account_access'),
-                  icon: Icons.lock_outline_rounded,
-                  title: 'Datos de acceso',
-                  subtitle: 'Correo y gestión de sesión',
-                  onTap: () => _openSheet(context, const AccountAccessSheet()),
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -144,8 +137,17 @@ class SettingsPage extends ConsumerWidget {
                   key: const Key('settings_sign_out'),
                   icon: Icons.logout_rounded,
                   title: 'Cerrar sesión',
+                  subtitle: 'Salí de tu cuenta en este dispositivo',
+                  onTap: () => _confirmSignOut(context, ref),
+                ),
+                const _SettingsDivider(),
+                _SettingsTile(
+                  key: const Key('settings_delete_account'),
+                  icon: Icons.delete_forever_outlined,
+                  title: 'Eliminar cuenta y datos',
+                  subtitle: 'Borra tu perfil, fotos, matches y mensajes',
                   isDestructive: true,
-                  onTap: () => _confirmSignOut(context),
+                  onTap: () => _confirmDeleteAccount(context, ref),
                 ),
               ],
             ),
@@ -164,7 +166,7 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirmSignOut(BuildContext context) async {
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -177,6 +179,10 @@ class SettingsPage extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.deepViolet,
+              foregroundColor: AppColors.white,
+            ),
             child: const Text('Cerrar sesión'),
           ),
         ],
@@ -186,9 +192,43 @@ class SettingsPage extends ConsumerWidget {
     if (confirmed == true) {
       if (onSignOut != null) {
         onSignOut!();
-      } else if (context.mounted) {
-        _openSheet(context, const AccountAccessSheet());
+      } else {
+        await ref.read(accessControllerProvider.notifier).signOut();
       }
+    }
+  }
+
+  Future<void> _confirmDeleteAccount(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eliminar cuenta y datos'),
+        content: const Text(
+          'Esta acción es permanente. Se borrarán tu cuenta, perfil, fotos, '
+          'matches y mensajes, y no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.passCoral,
+              foregroundColor: AppColors.white,
+            ),
+            child: const Text('Eliminar definitivamente'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref.read(accessControllerProvider.notifier).deleteAccount();
     }
   }
 }

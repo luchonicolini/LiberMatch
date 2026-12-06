@@ -8,6 +8,7 @@ import '../../../app/theme/app_typography.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
 import '../../../shared/widgets/libermatch_logo.dart';
 import '../../safety/presentation/widgets/legal_document_sheet.dart';
+import 'widgets/auth_editorial_widgets.dart';
 import 'widgets/auth_motion.dart';
 
 /// Editorial cover for ACC-01 (Bienvenida).
@@ -20,11 +21,13 @@ class WelcomePage extends StatefulWidget {
   const WelcomePage({
     required this.onSignIn,
     required this.onCreateAccount,
+    this.onGoogleSignIn,
     super.key,
   });
 
   final VoidCallback onSignIn;
   final VoidCallback onCreateAccount;
+  final VoidCallback? onGoogleSignIn;
 
   /// Interim visual. The layout is asset-agnostic: replace this single value
   /// with the approved editorial photograph when the licensed asset lands.
@@ -213,9 +216,15 @@ class _WelcomePageState extends State<WelcomePage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        GoogleSignInButton(
+          key: const Key('welcome_google_sign_in'),
+          loading: false,
+          onPressed: widget.onGoogleSignIn ?? widget.onSignIn,
+        ),
+        const SizedBox(height: AppSpacing.sm),
         AuthPrimaryButton(
           key: const Key('welcome_create_account'),
-          label: 'Crear cuenta',
+          label: 'Crear cuenta con correo',
           loadingLabel: 'Creando cuenta…',
           loading: false,
           onPressed: widget.onCreateAccount,
@@ -336,41 +345,6 @@ class _WelcomeCover extends StatelessWidget {
                       ],
                       stops: const [0, 0.66, 1],
                     ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      const LiberMatchLogo(size: 26, borderRadius: 7),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(
-                          'LIBERMATCH',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.mono(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 2.2,
-                            color: AppColors.ink.withValues(alpha: 0.82),
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),

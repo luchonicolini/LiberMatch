@@ -122,7 +122,9 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     final targetPrefs = prefs ?? state.preferences;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final remoteProfiles = await supabaseRepo.fetchProfiles(targetPrefs);
+      final remoteProfiles = await supabaseRepo
+          .fetchProfiles(targetPrefs)
+          .timeout(const Duration(seconds: 10));
       final profiles = remoteProfiles.isNotEmpty
           ? remoteProfiles
           : ref.read(discoveryRepositoryProvider).fetchProfiles(targetPrefs);
