@@ -22,39 +22,28 @@ class SupabaseDiscoveryRepository {
   final SupabaseClient _client;
 
   Future<List<DiscoveryProfile>> fetchProfiles(
-    DiscoveryPreferences preferences,
-  ) async {
+    DiscoveryPreferences preferences, {
+    String? afterId,
+  }) async {
     if (!preferences.discoveryEnabled) return const [];
 
     final uid = _client.auth.currentUser?.id;
     if (uid == null) return const [];
 
-    final swipedRows = await _client
-        .from('swipes')
-        .select('target_id')
-        .eq('actor_id', uid);
-    final swipedIds = swipedRows
-        .map((r) => r['target_id'] as String?)
-        .whereType<String>()
-        .toSet();
-
     final rawRows = await _client.rpc(
-      'get_community_profiles',
-      params: {'p_limit': 40},
+      'get_discovery_profiles',
+      params: {
+        'p_verified_only': preferences.verifiedOnly,
+        'p_limit': 40,
+        'p_after_id': ?afterId,
+      },
     );
-    final rows = (rawRows as List<dynamic>)
+    final candidateRows = (rawRows as List<dynamic>)
         .whereType<Map<String, dynamic>>()
         .toList();
-    final candidateRows = <Map<String, dynamic>>[];
-    final candidateIds = <String>[];
-
-    for (final row in rows) {
-      final id = row['id'] as String;
-      if (swipedIds.contains(id)) continue;
-      if (preferences.verifiedOnly && row['is_verified'] != true) continue;
-      candidateRows.add(row);
-      candidateIds.add(id);
-    }
+    final candidateIds = candidateRows
+        .map((row) => row['id'] as String)
+        .toList();
 
     final photosRepo = SupabaseProfilePhotosRepository(client: _client);
     final signedByUser = candidateIds.isEmpty
