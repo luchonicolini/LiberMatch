@@ -19,6 +19,15 @@ class _FakeLifecycleAuthRepository implements AuthRepository {
     email: 'new@example.com',
   );
   bool cancelGoogle = false;
+  bool refreshResult = false;
+  int refreshCalls = 0;
+  bool throwOnDelete = false;
+
+  @override
+  Future<bool> refreshSession() async {
+    refreshCalls++;
+    return refreshResult;
+  }
 
   @override
   Stream<AuthChangeEvent> get authEvents => _eventsController.stream;

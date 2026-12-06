@@ -17,6 +17,9 @@ class _FakeAuthRepository implements AuthRepository {
   int deleteAccountCalls = 0;
 
   @override
+  Future<bool> refreshSession() async => false;
+
+  @override
   Stream<AuthChangeEvent> get authEvents => const Stream.empty();
 
   @override

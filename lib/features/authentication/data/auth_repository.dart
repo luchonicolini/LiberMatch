@@ -26,6 +26,7 @@ class EmailNotConfirmedException implements Exception {
 abstract interface class AuthRepository {
   AccessState currentSessionAccessState();
   Future<AccessState> fetchCurrentUserAccessState();
+  Future<bool> refreshSession();
   Future<AccessState> signInWithEmail(String email, String password);
   Future<AccessState> signUpWithEmail(String email, String password);
   Future<void> resendConfirmationEmail(String email);
@@ -68,6 +69,17 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Stream<AuthChangeEvent> get authEvents =>
       _client.auth.onAuthStateChange.map((state) => state.event);
+
+  @override
+  Future<bool> refreshSession() async {
+    try {
+      final response = await _client.auth.refreshSession();
+      final user = response.user ?? _client.auth.currentUser;
+      return user != null && user.emailConfirmedAt != null;
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   AccessState currentSessionAccessState() {

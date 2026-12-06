@@ -347,6 +347,9 @@ class _FailingThenSucceedingAuthRepository implements AuthRepository {
   bool shouldFail = true;
 
   @override
+  Future<bool> refreshSession() async => false;
+
+  @override
   Stream<AuthChangeEvent> get authEvents => const Stream.empty();
 
   @override

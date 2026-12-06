@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/logging/app_logger.dart';
+import '../../../connections/presentation/state/connections_controller.dart';
+import '../../../discovery/presentation/state/discovery_controller.dart';
+import '../../../likes/presentation/state/likes_controller.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/access_state.dart';
 
@@ -14,6 +17,7 @@ import '../../domain/access_state.dart';
 /// eligibility from `public.profiles`. Otherwise operates in local preview mode.
 class AccessController extends Notifier<AccessState> {
   StreamSubscription<AuthChangeEvent>? _authSubscription;
+  bool _checkingConfirmation = false;
 
   @override
   AccessState build() {
@@ -141,29 +145,34 @@ class AccessController extends Notifier<AccessState> {
     if (repo != null) {
       await repo.deleteAccount();
     }
+    _invalidateUserScopedProviders();
     state = const AccessState.unauthenticated();
   }
 
   /// Checks whether a pending email confirmation already produced a session.
   ///
-  /// Returns `false` without changing the pending state when no session exists,
-  /// so the confirmation screen can stay visible and offer help.
+  /// Refreshes the session first so confirmations completed on another device
+  /// or browser are detected, while guarding against concurrent checks.
   Future<bool> checkEmailConfirmation() async {
+    if (_checkingConfirmation) return false;
     final repo = ref.read(authRepositoryProvider);
     if (repo == null) return false;
-    final session = repo.currentSessionAccessState();
-    if (session.status == AuthStatus.unauthenticated) return false;
-    await hydrateFromBackend();
-    return true;
+    _checkingConfirmation = true;
+    try {
+      await repo.refreshSession();
+      final session = repo.currentSessionAccessState();
+      if (session.status == AuthStatus.unauthenticated) return false;
+      await hydrateFromBackend();
+      return true;
+    } finally {
+      _checkingConfirmation = false;
+    }
   }
 
-  /// Clears session and eligibility state.
-  ///
-  /// Local state is cleared before the remote call so navigation away from a
-  /// pending screen never waits on the network. The remote sign-out still runs
-  /// and its failure is logged instead of trapping the person in the flow.
+  /// Clears session, user-scoped providers, and eligibility state.
   Future<void> signOut() async {
     final repo = ref.read(authRepositoryProvider);
+    _invalidateUserScopedProviders();
     state = const AccessState.unauthenticated();
     if (repo == null) return;
 
@@ -176,6 +185,12 @@ class AccessController extends Notifier<AccessState> {
         stackTrace: stackTrace,
       );
     }
+  }
+
+  void _invalidateUserScopedProviders() {
+    ref.invalidate(discoveryControllerProvider);
+    ref.invalidate(connectionsControllerProvider);
+    ref.invalidate(likesControllerProvider);
   }
 }
 
