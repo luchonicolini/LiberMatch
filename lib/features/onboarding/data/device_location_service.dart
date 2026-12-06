@@ -1,5 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geolocator/geolocator.dart';
+
+final deviceLocationServiceProvider = Provider<DeviceLocationService>(
+  (ref) => const DeviceLocationService(),
+);
 
 sealed class DeviceLocationResult {
   const DeviceLocationResult();

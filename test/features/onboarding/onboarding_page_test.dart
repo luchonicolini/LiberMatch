@@ -7,6 +7,7 @@ import 'package:libermatch/features/authentication/data/auth_repository.dart';
 import 'package:libermatch/features/authentication/domain/access_state.dart';
 import 'package:libermatch/features/authentication/presentation/state/access_controller.dart';
 import 'package:libermatch/features/discovery/domain/entities/discovery_profile.dart';
+import 'package:libermatch/features/onboarding/data/device_location_service.dart';
 import 'package:libermatch/features/onboarding/domain/entities/onboarding_profile.dart';
 import 'package:libermatch/features/onboarding/presentation/onboarding_page.dart';
 import 'package:libermatch/features/onboarding/presentation/state/onboarding_controller.dart';
@@ -186,6 +187,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          deviceLocationServiceProvider.overrideWithValue(
+            const _FakeDeviceLocationService(),
+          ),
           onboardingControllerProvider.overrideWith(
             () => _PreSeededAdultOnboardingController(),
           ),
@@ -311,6 +315,19 @@ void main() {
 
     expect(find.text('Discovery Home'), findsOneWidget);
   });
+}
+
+class _FakeDeviceLocationService extends DeviceLocationService {
+  const _FakeDeviceLocationService();
+
+  @override
+  Future<DeviceLocationResult> detectLocation() async {
+    return const DeviceLocationSuccess(
+      city: 'Palermo, CABA',
+      latitude: -34.58,
+      longitude: -58.42,
+    );
+  }
 }
 
 class _PreSeededAdultOnboardingController extends OnboardingController {

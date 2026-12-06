@@ -17,7 +17,7 @@ void main() {
       expect(find.text('Mostrar mi perfil en Descubrimiento'), findsOneWidget);
       expect(find.text('Privacidad y visibilidad'), findsOneWidget);
       expect(find.text('Centro de seguridad'), findsOneWidget);
-      expect(find.text('Datos de acceso'), findsOneWidget);
+      expect(find.text('Cuenta'), findsOneWidget);
       expect(find.text('Preguntas frecuentes y ayuda'), findsOneWidget);
       expect(find.text('Cerrar sesión'), findsOneWidget);
 

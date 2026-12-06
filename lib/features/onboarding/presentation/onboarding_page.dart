@@ -50,7 +50,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       _locationServiceDisabled = false;
     });
 
-    final result = await const DeviceLocationService().detectLocation();
+    final result = await ref
+        .read(deviceLocationServiceProvider)
+        .detectLocation();
     if (!mounted) return;
 
     switch (result) {
