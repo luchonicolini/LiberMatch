@@ -378,8 +378,8 @@ Repository integrity on `audit/full-system-audit` (`bbc1f06`) is clean and repro
 | 4 | Authentication and session lifecycle | `VERIFYING` (automated done; device pending) | `fbe47a3` |
 | 5 | Supabase security and RLS | `READY FOR FINAL REVIEW` (with accepted Free-plan limitation) | `0007` + `0008` applied; 15/15 SQL/RLS + 4/4 `SECURITY DEFINER` + HTTP photo/EXIF/access + 900s URL expiry `PASS`; `auth_leaked_password_protection` `ACCEPTED PLAN LIMITATION — DEFERRED` |
 | 6 | Backend and data model | `COMPLETED AND VERIFIED` | `0009` applied on staging; `SupabaseDiscoveryRepository` updated; `131/131` tests passing (awaiting commit) |
-| 7 | Onboarding and profiles | `NOT STARTED` | — |
-| 8 | Geolocation and Discovery | `NOT STARTED` | — |
+| 7 | Onboarding and profiles | `AUDITING` | `docs/audits/PHASE_7_ONBOARDING_PROFILES_AUDIT.md` (read-only audit complete; awaiting approval) |
+| 8 | Geolocation and Discovery | `VERIFYING` (automated & staging SQL done; device GPS pending) | `0010` + `0011` applied on staging; `131/131` tests passing |
 | 9 | Likes, matches and connections | `NOT STARTED` | — |
 | 10 | Messaging and realtime | `NOT STARTED` | — |
 | 11 | Privacy, security and complete UX | `NOT STARTED` | — |

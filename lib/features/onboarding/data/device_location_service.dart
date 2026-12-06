@@ -15,11 +15,13 @@ final class DeviceLocationSuccess extends DeviceLocationResult {
     required this.city,
     required this.latitude,
     required this.longitude,
+    this.accuracyMeters,
   });
 
   final String city;
   final double latitude;
   final double longitude;
+  final double? accuracyMeters;
 }
 
 final class DeviceLocationServiceDisabled extends DeviceLocationResult {
@@ -78,6 +80,7 @@ class DeviceLocationService {
         city: city,
         latitude: position.latitude,
         longitude: position.longitude,
+        accuracyMeters: position.accuracy,
       );
     } catch (_) {
       return const DeviceLocationFailure(

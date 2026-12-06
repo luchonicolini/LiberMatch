@@ -21,9 +21,38 @@ class SupabaseDiscoveryRepository {
 
   final SupabaseClient _client;
 
+  Future<DateTime?> upsertMyLocation({
+    required double latitude,
+    required double longitude,
+    double? accuracyMeters,
+  }) async {
+    final result = await _client.rpc(
+      'upsert_my_location',
+      params: {
+        'p_lat': latitude,
+        'p_lng': longitude,
+        'p_accuracy_meters': ?accuracyMeters,
+      },
+    );
+    return result is String ? DateTime.tryParse(result) : null;
+  }
+
+  Future<void> updateDiscoveryRadiusKm(int radiusKm) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) return;
+    final clamped = radiusKm.clamp(1, 100);
+    await _client
+        .from('profiles')
+        .update({'discovery_radius_km': clamped})
+        .eq('id', uid);
+  }
+
   Future<List<DiscoveryProfile>> fetchProfiles(
     DiscoveryPreferences preferences, {
+    double? afterDistanceM,
     String? afterId,
+    DateTime? locationUpdatedAt,
+    int? radiusKm,
   }) async {
     if (!preferences.discoveryEnabled) return const [];
 
@@ -35,7 +64,11 @@ class SupabaseDiscoveryRepository {
       params: {
         'p_verified_only': preferences.verifiedOnly,
         'p_limit': 40,
+        'p_after_distance_m': ?afterDistanceM,
         'p_after_id': ?afterId,
+        if (locationUpdatedAt != null)
+          'p_location_updated_at': locationUpdatedAt.toUtc().toIso8601String(),
+        'p_radius_km': ?radiusKm,
       },
     );
     final candidateRows = (rawRows as List<dynamic>)
