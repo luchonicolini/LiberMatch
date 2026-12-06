@@ -38,29 +38,20 @@ class SupabaseDiscoveryRepository {
         .whereType<String>()
         .toSet();
 
-    var query = _client
-        .from('profiles')
-        .select(
-          'id, display_name, birth_date, city, distance_band, bio, '
-          'occupation, exercise_habit, pets_habit, drink_habit, smoke_habit, '
-          'prompt_question, prompt_answer, '
-          'intentions, interests, is_verified, is_founder_gold, founder_gold_visible',
-        )
-        .neq('id', uid)
-        .eq('is_onboarding_complete', true)
-        .eq('is_discovery_enabled', true);
-
-    if (preferences.verifiedOnly) {
-      query = query.eq('is_verified', true);
-    }
-
-    final rows = await query.limit(40);
+    final rawRows = await _client.rpc(
+      'get_community_profiles',
+      params: {'p_limit': 40},
+    );
+    final rows = (rawRows as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .toList();
     final candidateRows = <Map<String, dynamic>>[];
     final candidateIds = <String>[];
 
     for (final row in rows) {
       final id = row['id'] as String;
       if (swipedIds.contains(id)) continue;
+      if (preferences.verifiedOnly && row['is_verified'] != true) continue;
       candidateRows.add(row);
       candidateIds.add(id);
     }
@@ -122,14 +113,22 @@ class SupabaseDiscoveryRepository {
   }) {
     final id = row['id'] as String?;
     final name = row['display_name'] as String?;
-    final rawBirthDate = row['birth_date'] as String?;
-    final birthDate = rawBirthDate != null
-        ? DateTime.tryParse(rawBirthDate)
-        : null;
-    if (id == null || name == null || birthDate == null) return null;
+    final ageYears = row['age_years'] as int?;
+    int? resolvedAge = ageYears;
+    if (resolvedAge == null) {
+      final rawBirthDate = row['birth_date'] as String?;
+      final birthDate = rawBirthDate != null
+          ? DateTime.tryParse(rawBirthDate)
+          : null;
+      if (birthDate != null && AccessState.isAtLeast18(birthDate)) {
+        resolvedAge = _ageYears(birthDate);
+      }
+    }
+    if (id == null || name == null || resolvedAge == null || resolvedAge < 18) {
+      return null;
+    }
 
-    final age = _ageYears(birthDate);
-    if (!AccessState.isAtLeast18(birthDate)) return null;
+    final age = resolvedAge;
 
     final distanceBand = _parseDistanceBand(row['distance_band'] as String?);
     final intentionsRaw = (row['intentions'] as List<dynamic>? ?? const [])

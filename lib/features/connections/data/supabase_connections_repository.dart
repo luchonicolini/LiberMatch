@@ -37,15 +37,15 @@ class SupabaseConnectionsRepository {
       partnerIds.add(userA == uid ? userB : userA);
     }
 
-    final profileRows = await _client
-        .from('profiles')
-        .select(
-          'id, display_name, birth_date, city, distance_band, bio, '
-          'occupation, exercise_habit, pets_habit, drink_habit, smoke_habit, '
-          'prompt_question, prompt_answer, '
-          'intentions, interests, is_verified, is_founder_gold, founder_gold_visible',
-        )
-        .inFilter('id', partnerIds.toList());
+    final rawProfileRows = partnerIds.isEmpty
+        ? const <dynamic>[]
+        : await _client.rpc(
+            'get_community_profiles',
+            params: {'p_ids': partnerIds.toList(), 'p_limit': 100},
+          );
+    final profileRows = (rawProfileRows as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .toList();
 
     final profilesById = <String, Map<String, dynamic>>{
       for (final p in profileRows) p['id'] as String: p,

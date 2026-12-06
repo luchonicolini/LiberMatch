@@ -365,3 +365,22 @@ Repository integrity on `audit/full-system-audit` (`bbc1f06`) is clean and repro
 - `flutter analyze`: **No issues found!** (exit code 0)
 - `dart format --set-exit-if-changed .`: **Formatted 102 files (0 changed).** (exit code 0)
 - `flutter test` (with `NO_PROXY=127.0.0.1,localhost`): **131/131 All tests passed!** (exit code 0)
+
+---
+
+## 15. 12-Phase Master Audit & Remediation Tracker
+
+| Phase | Name | Status | Commit / Evidence |
+|---|---|---|---|
+| 1 | Project integrity and Git | `COMPLETED AND VERIFIED` | `bbc1f06` |
+| 2 | Test recovery | `COMPLETED AND VERIFIED` | `df4f895`, `52f209b` (`131/131` passing) |
+| 3 | Flutter code quality and architecture | `COMPLETED AND VERIFIED` | `docs/audits/PHASE_3_ARCHITECTURE_AUDIT.md` |
+| 4 | Authentication and session lifecycle | `VERIFYING` (automated done; device pending) | `fbe47a3` |
+| 5 | Supabase security and RLS | `READY FOR FINAL REVIEW` (with accepted Free-plan limitation) | `0007` + `0008` applied; 15/15 SQL/RLS + 4/4 `SECURITY DEFINER` + HTTP photo/EXIF/access + 900s URL expiry `PASS`; `auth_leaked_password_protection` `ACCEPTED PLAN LIMITATION — DEFERRED` |
+| 6 | Backend and data model | `AUDIT COMPLETED — PRELIMINARY / IMPLEMENTATION NOT STARTED` | `docs/audits/PHASE_6_BACKEND_DATA_MODEL_AUDIT.md` (frozen until Phase 5 closes) |
+| 7 | Onboarding and profiles | `NOT STARTED` | — |
+| 8 | Geolocation and Discovery | `NOT STARTED` | — |
+| 9 | Likes, matches and connections | `NOT STARTED` | — |
+| 10 | Messaging and realtime | `NOT STARTED` | — |
+| 11 | Privacy, security and complete UX | `NOT STARTED` | — |
+| 12 | Final audit and beta readiness | `NOT STARTED` | — |
