@@ -519,32 +519,32 @@ Convención: **P** = pantalla completa, **S** = hoja inferior, **D** = diálogo,
 
 ```text
 ┌──────────────────────────────────────────────┐
+│  ◉ LIBERMATCH                                │  ← wordmark sobre la foto
 │                                              │
-│  ┌────────────────────────────────────────┐  │
-│  │                                        │  │
-│  │        [FOTOGRAFÍA EDITORIAL]          │  │
-│  │        dos personas, gesto natural     │  │
-│  │                                        │  │
-│  └────────────────────────────────────────┘  │
+│        [FOTOGRAFÍA EDITORIAL A SANGRE]       │
+│        dos personas, gesto natural           │
+│        recorte asimétrico hacia un borde     │
+│                                              │
+│  01 ─── BIENVENIDA                           │
 │                                              │
 │  Conectar desde                              │
 │  lo que nos une.                             │
 │                                              │
-│  Una comunidad para conocer personas         │
-│  con afinidades compartidas.                 │
+│  Conocé personas que comparten               │
+│  lo que te importa.                          │
 │                                              │
 │  ┌────────────────────────────────────────┐  │
 │  │  Crear cuenta                          │  │
 │  └────────────────────────────────────────┘  │
-│  ┌────────────────────────────────────────┐  │
-│  │  Ya tengo cuenta                       │  │
-│  └────────────────────────────────────────┘  │
+│  ¿Ya tenés cuenta?  Ingresá                  │
 │                                              │
-│  Términos   ·   Privacidad                   │
+│  +18 · Términos · Privacidad                 │
 └──────────────────────────────────────────────┘
 ```
 
-**Notas:** sin carrusel de beneficios ni promesas de matches. La foto ocupa el tercio superior con recorte asimétrico; el titular es el elemento de marca.
+**Notas:** sin carrusel de beneficios ni promesas de matches. La foto ocupa el 42 % superior, sangra hasta el borde y se disuelve en el papel; el wordmark y el índice monoespaciado dan identidad y hermanan la pantalla con Registro (`01 — CUENTA`). El titular es el elemento de marca.
+
+**Implementación actual (diciembre 2026):** portada editorial con imagen a sangre, wordmark, índice `01 — BIENVENIDA`, titular, subtítulo afinado, CTA primario compartido con el resto del auth, ingreso secundario y pie legal con chip `+18`. Entrada escalonada con `AuthReveal` y respeto a movimiento reducido; 200 % de texto sin desbordes. El asset actual es la ilustración provisional: el layout es agnóstico y se reemplaza por la fotografía editorial aprobada cambiando `WelcomePage.coverAsset`.
 
 ### 7.3 ACC-02 — Crear cuenta
 
@@ -580,6 +580,105 @@ Convención: **P** = pantalla completa, **S** = hoja inferior, **D** = diálogo,
 ```
 
 **Estados:** campo con error (borde + mensaje bajo el campo), CTA deshabilitada, carga en el botón, error de red como aviso superior. La variante por teléfono reemplaza correo/contraseña por número + código (Q-01).
+
+**Implementación actual (diciembre 2026):** el registro se mantiene en una sola pantalla desplazable para no romper autofill ni gestores de contraseñas. Se agregó un indicador editorial de progreso secuencial (01 Cuenta → 02 Seguridad → 03 Términos), revelado escalonado de secciones, un medidor de seguridad de contraseña informativo (la regla dura sigue siendo 8 caracteres) y transiciones animadas de CTA/errores que respetan la preferencia de movimiento reducido. Un paso solo avanza cuando el anterior está completo, para no marcar “Cuenta” si solo se aceptaron los términos. Cada campo tiene etiqueta visible para conservar su significado al escribir, los errores de envío se muestran en línea (no como aviso transitorio) y el pie ofrece “¿Ya tenés cuenta? Ingresá”. Se conserva la confirmación de contraseña. El registro por teléfono sigue pendiente de Q-01.
+
+### 7.3.1 ACC-03 — Confirmar correo
+
+```text
+┌──────────────────────────────────────────────┐
+│  ←                                   Ingresar│
+│  Confirmá tu correo                          │
+│  Activá tu cuenta en un solo paso.           │
+│  ╭──────────────────────────────────────────╮│
+│  │  [sobre ✓]                               ││
+│  │  CORREO ENVIADO                          ││
+│  │  Revisá tu bandeja de entrada            ││
+│  │  Enviamos un enlace de confirmación a:   ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │ @ valentina@correo.com             │  ││
+│  │  └────────────────────────────────────┘  ││
+│  │  [inbox]  Buscá el correo de LiberMatch  ││
+│  │  [folder] Revisá spam, promociones o     ││
+│  │           actualizaciones                ││
+│  │  [reloj]  El enlace es personal y vence  ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │  Ya confirmé mi correo             │  ││
+│  │  └────────────────────────────────────┘  ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │  Reenviar correo                   │  ││
+│  │  └────────────────────────────────────┘  ││
+│  │  ¿Usaste otro correo?  Cambiar correo    ││
+│  │  Volver a ingresar                       ││
+│  ╰──────────────────────────────────────────╯│
+└──────────────────────────────────────────────┘
+```
+
+**Estados:** envío inicial confirmado con el correo destino visible; reenvío con carga y espera de 60 s; confirmación detectada o pendiente con mensaje en línea; error de red recuperable; cambio de correo y vuelta a Ingresar siempre disponibles.
+
+**Implementación actual (diciembre 2026):** la confirmación pendiente reutiliza el encabezado violeta partido y la hoja warm paper de Login/Registro. Muestra el correo destino, explica dónde buscar el mensaje (bandeja, spam/promociones), aclara que el enlace es personal y vence, permite reenviar con espera de 60 s, verificar si la confirmación ya llegó y volver a Ingresar o cambiar el correo (Registro vuelve con la dirección precargada para editarla). La flecha de volver, “Cambiar correo” y “Volver a ingresar” cierran la sesión pendiente y navegan de forma explícita; el cierre local se completa aunque falle la red. Respeta movimiento reducido y 200 % de texto.
+
+### 7.3.2 ACC-04 — Ingresar
+
+```text
+┌──────────────────────────────────────────────┐
+│  ←                              Crear cuenta │
+│  Ingresar                                    │
+│  Nos alegra verte de nuevo.                  │
+│  ╭──────────────────────────────────────────╮│
+│  │  Correo electrónico                      ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │ nombre@correo.com                  │  ││
+│  │  └────────────────────────────────────┘  ││
+│  │  Contraseña                              ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │ ••••••••••                    ver  │  ││
+│  │  └────────────────────────────────────┘  ││
+│  │             ¿Olvidaste tu contraseña?    ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │  Ingresar                          │  ││
+│  │  └────────────────────────────────────┘  ││
+│  │  ─────────── o continuá con ───────────  ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │  [G]  Ingresar con Google          │  ││
+│  │  └────────────────────────────────────┘  ││
+│  │  ¿No tenés cuenta?  Creá una             ││
+│  ╰──────────────────────────────────────────╯│
+└──────────────────────────────────────────────┘
+```
+
+**Estados:** validación en línea, carga en el CTA, error de ingreso en línea, correo sin confirmar con acción “Reenviar”, error de Google en línea y movimiento reducido. Google queda como opción secundaria después del formulario para que el correo y la contraseña sean el camino principal.
+
+**Implementación actual (diciembre 2026):** reutiliza el encabezado violeta partido, la hoja warm paper, las etiquetas de campo, los avisos en línea y el lenguaje de movimiento de Registro y Recuperar acceso. El formulario aparece primero; Google se ubica debajo del divisor “o continuá con”. Incluye mostrar/ocultar contraseña, recuperación, pie “¿No tenés cuenta? Creá una” y reenvío de confirmación sin perder el aviso. Respeta movimiento reducido y 200 % de texto.
+
+### 7.3.3 ACC-05 — Recuperar acceso
+
+```text
+┌──────────────────────────────────────────────┐
+│  ←                                           │
+│  Recuperar acceso                            │
+│  No te preocupes: te ayudamos a volver.      │
+│  ╭──────────────────────────────────────────╮│
+│  │  [llave]  RECUPERACIÓN SEGURA            ││
+│  │           Un enlace, no tu contraseña.   ││
+│  │                                          ││
+│  │  Escribí el correo con el que te         ││
+│  │  registraste y te enviaremos un enlace.  ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │ Correo electrónico                 │  ││
+│  │  └────────────────────────────────────┘  ││
+│  │  🔒 Por seguridad, no confirmamos si el  ││
+│  │     correo existe.                       ││
+│  │  ┌────────────────────────────────────┐  ││
+│  │  │  Enviar enlace                     │  ││
+│  │  └────────────────────────────────────┘  ││
+│  ╰──────────────────────────────────────────╯│
+└──────────────────────────────────────────────┘
+```
+
+**Estados:** validación en línea, carga en el CTA, error de red recuperable en línea, y aviso modal de éxito con el correo ingresado, instrucciones para revisar la bandeja de entrada y spam/promociones, vigencia y privacidad del enlace, y acciones para cerrar o volver al ingreso. La pantalla nunca confirma si el correo existe.
+
+**Implementación actual (diciembre 2026):** reutiliza el encabezado violeta partido y la hoja warm paper de Login/Registro, con un bloque editorial de recuperación, revelado escalonado y transición animada al estado de éxito. Al enviar, se abre una hoja modal inferior con el detalle del envío (correo destino, revisión de spam, vencimiento y privacidad del enlace) y acciones “Entendido” / “Volver al inicio de sesión”. El botón de volver y las acciones del aviso usan un callback explícito del router; si la pantalla se abre por deep link, vuelven a Ingresar. La solicitud se envía al backend y no se simula el éxito cuando no hay conexión. Respeta movimiento reducido y 200 % de texto.
 
 ### 7.4 ONB-00 — Introducción al onboarding
 

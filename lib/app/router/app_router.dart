@@ -66,12 +66,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           .read(accessControllerProvider.notifier)
           .confirmBirthDate(birthDate);
     },
-    onSignOut: () {
-      ref.read(accessControllerProvider.notifier).signOut();
-    },
+    onSignOut: () => ref.read(accessControllerProvider.notifier).signOut(),
     onResendConfirmation: (email) => ref
         .read(accessControllerProvider.notifier)
         .resendConfirmationEmail(email),
+    onCheckEmailConfirmation: () =>
+        ref.read(accessControllerProvider.notifier).checkEmailConfirmation(),
     onRetryProfileFetch: () =>
         ref.read(accessControllerProvider.notifier).retryProfileFetch(),
     onSendPasswordResetEmail: (email) => ref
@@ -104,8 +104,9 @@ GoRouter createAppRouter({
   Future<void> Function(String email, String password)? onEmailSignUp,
   Future<void> Function()? onGoogleSignIn,
   bool Function(DateTime birthDate)? onConfirmBirthDate,
-  VoidCallback? onSignOut,
+  Future<void> Function()? onSignOut,
   Future<void> Function(String email)? onResendConfirmation,
+  Future<bool> Function()? onCheckEmailConfirmation,
   VoidCallback? onRetryProfileFetch,
   Future<void> Function(String email)? onSendPasswordResetEmail,
   Future<void> Function(String newPassword)? onUpdatePassword,
@@ -186,14 +187,25 @@ GoRouter createAppRouter({
         name: AppRoutes.emailConfirmationName,
         builder: (context, state) {
           final email = getAccessState().pendingEmail ?? '';
+
+          Future<void> leaveTo(String routeName, {Object? extra}) async {
+            final signOut = onSignOut?.call() ?? Future<void>.value();
+            if (context.mounted) {
+              context.goNamed(routeName, extra: extra);
+            }
+            await signOut;
+          }
+
           return EmailConfirmationPage(
             email: email,
             onResendEmail: () =>
                 onResendConfirmation?.call(email) ?? Future.value(),
-            onBackToLogin: () {
-              onSignOut?.call();
-              context.goNamed(AppRoutes.loginName);
-            },
+            onCheckConfirmation: () =>
+                onCheckEmailConfirmation?.call() ?? Future.value(false),
+            onBackToLogin: () => leaveTo(AppRoutes.loginName),
+            onUseAnotherEmail: () =>
+                leaveTo(AppRoutes.registerName, extra: email),
+            onBack: () => leaveTo(AppRoutes.loginName),
           );
         },
       ),
@@ -246,7 +258,8 @@ GoRouter createAppRouter({
             }
           },
           onCreateAccount: () => context.goNamed(AppRoutes.registerName),
-          onForgotPassword: () => context.goNamed(AppRoutes.forgotPasswordName),
+          onForgotPassword: () =>
+              context.pushNamed(AppRoutes.forgotPasswordName),
           onResendConfirmation: onResendConfirmation,
         ),
       ),
@@ -254,6 +267,7 @@ GoRouter createAppRouter({
         path: AppRoutes.register,
         name: AppRoutes.registerName,
         builder: (context, state) => RegisterPage(
+          initialEmail: state.extra is String ? state.extra as String : null,
           onSubmit: (email, password) async {
             await onEmailSignUp?.call(email, password);
             if (!requireAuthGate && context.mounted) {
@@ -334,7 +348,16 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.forgotPassword,
         name: AppRoutes.forgotPasswordName,
-        builder: (context, state) => const ForgotPasswordPage(),
+        builder: (context, state) => ForgotPasswordPage(
+          onSubmit: onSendPasswordResetEmail,
+          onBack: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.goNamed(AppRoutes.loginName);
+            }
+          },
+        ),
       ),
     ],
   );

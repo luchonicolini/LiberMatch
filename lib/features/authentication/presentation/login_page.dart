@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../shared/widgets/editorial_pressable.dart';
 import '../data/auth_repository.dart';
 import 'widgets/auth_editorial_widgets.dart';
+import 'widgets/auth_inline_notice.dart';
+import 'widgets/auth_motion.dart';
 
-/// Editorial login screen (ACC-04) with deep-violet split header and rounded
-/// warm-paper form sheet, supporting email/password and Google Sign-In.
+/// Editorial login screen (ACC-04).
+///
+/// Email and password are the primary path, so the form comes first and Google
+/// Sign-In sits below a divider as a secondary option. The screen shares the
+/// split deep-violet header, warm-paper sheet, field labels, inline notices and
+/// motion language used by Register and Password Recovery.
 class LoginPage extends StatefulWidget {
   const LoginPage({
     super.key,
@@ -48,7 +53,8 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends State<LoginPage>
+    with SingleTickerProviderStateMixin {
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   final _formKey = GlobalKey<FormState>();
@@ -56,15 +62,58 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   final _passwordFocus = FocusNode();
 
+  late final AnimationController _entryController;
+  late final Animation<double> _headerReveal;
+  late final Animation<double> _formReveal;
+  late final Animation<double> _googleReveal;
+
+  bool _entryStarted = false;
   bool _obscurePassword = true;
   bool _autovalidate = false;
   bool _submitting = false;
   bool _googleSubmitting = false;
+  bool _resendingConfirmation = false;
 
-  bool get _busy => _submitting || _googleSubmitting;
+  String? _errorMessage;
+  AuthInlineNoticeTone _noticeTone = AuthInlineNoticeTone.error;
+  String? _unconfirmedEmail;
+
+  bool get _busy => _submitting || _googleSubmitting || _resendingConfirmation;
+
+  @override
+  void initState() {
+    super.initState();
+    _entryController = AnimationController(
+      vsync: this,
+      duration: AppMotion.pageTransition,
+    );
+    _headerReveal = _reveal(0, 0.42);
+    _formReveal = _reveal(0.1, 0.7);
+    _googleReveal = _reveal(0.28, 0.92);
+  }
+
+  Animation<double> _reveal(double begin, double end) {
+    return CurvedAnimation(
+      parent: _entryController,
+      curve: Interval(begin, end, curve: AppMotion.editorialCurve),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_entryStarted) return;
+    _entryStarted = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _entryController.value = 1;
+    } else {
+      _entryController.forward();
+    }
+  }
 
   @override
   void dispose() {
+    _entryController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _passwordFocus.dispose();
@@ -96,6 +145,26 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  void _setNotice(
+    String message,
+    AuthInlineNoticeTone tone, {
+    String? unconfirmedEmail,
+  }) {
+    setState(() {
+      _errorMessage = message;
+      _noticeTone = tone;
+      _unconfirmedEmail = unconfirmedEmail;
+    });
+  }
+
+  void _clearNotice() {
+    if (_errorMessage == null && _unconfirmedEmail == null) return;
+    setState(() {
+      _errorMessage = null;
+      _unconfirmedEmail = null;
+    });
+  }
+
   void _handleForgotPassword() {
     final onForgotPassword = widget.onForgotPassword;
     if (onForgotPassword != null) {
@@ -106,7 +175,10 @@ class _LoginPageState extends State<LoginPage> {
       context.push(AppRoutes.forgotPassword);
       return;
     }
-    _showMessage('Recuperación de acceso: disponible al conectar el backend.');
+    _setNotice(
+      'La recuperación de acceso no está disponible en este entorno.',
+      AuthInlineNoticeTone.info,
+    );
   }
 
   void _handleCreateAccount() {
@@ -115,18 +187,28 @@ class _LoginPageState extends State<LoginPage> {
       onCreateAccount();
       return;
     }
-    _showMessage('Creación de cuenta disponible al conectar el flujo.');
+    _setNotice(
+      'La creación de cuenta no está disponible en este entorno.',
+      AuthInlineNoticeTone.info,
+    );
   }
 
   Future<void> _handleGoogleSignIn() async {
     if (_busy) return;
-    setState(() => _googleSubmitting = true);
+    setState(() {
+      _googleSubmitting = true;
+      _errorMessage = null;
+      _unconfirmedEmail = null;
+    });
 
     try {
       final onGoogleSignIn = widget.onGoogleSignIn;
       if (onGoogleSignIn == null) {
         if (!mounted) return;
-        _showMessage('Google Auth: listo para conectar con Supabase.');
+        _setNotice(
+          'Google no está disponible en este entorno. Usá tu correo.',
+          AuthInlineNoticeTone.info,
+        );
         return;
       }
       await onGoogleSignIn();
@@ -134,7 +216,10 @@ class _LoginPageState extends State<LoginPage> {
       return;
     } catch (_) {
       if (!mounted) return;
-      _showMessage('No pudimos continuar con Google. Intentá de nuevo.');
+      _setNotice(
+        'No pudimos continuar con Google. Intentá de nuevo o usá tu correo.',
+        AuthInlineNoticeTone.error,
+      );
     } finally {
       if (mounted) {
         setState(() => _googleSubmitting = false);
@@ -142,10 +227,42 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _handleResendConfirmation() async {
+    final email = _unconfirmedEmail;
+    final onResend = widget.onResendConfirmation;
+    if (email == null || onResend == null || _busy) return;
+
+    setState(() => _resendingConfirmation = true);
+
+    try {
+      await onResend(email);
+      if (!mounted) return;
+      _setNotice(
+        'Te reenviamos el correo de confirmación.',
+        AuthInlineNoticeTone.success,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _setNotice(
+        'No pudimos reenviar el correo. Intentá de nuevo.',
+        AuthInlineNoticeTone.error,
+        unconfirmedEmail: email,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _resendingConfirmation = false);
+      }
+    }
+  }
+
   Future<void> _submit() async {
     if (_busy) return;
 
-    setState(() => _autovalidate = true);
+    setState(() {
+      _autovalidate = true;
+      _errorMessage = null;
+      _unconfirmedEmail = null;
+    });
     final form = _formKey.currentState;
     if (form == null || !form.validate()) return;
 
@@ -156,58 +273,32 @@ class _LoginPageState extends State<LoginPage> {
       final onSubmit = widget.onSubmit;
       if (onSubmit == null) {
         if (!mounted) return;
-        _showMessage('Prototipo: la autenticación todavía no está conectada.');
+        _setNotice(
+          'El ingreso no está disponible en este entorno. Intentá más tarde.',
+          AuthInlineNoticeTone.info,
+        );
         return;
       }
 
       await onSubmit(_emailController.text.trim(), _passwordController.text);
     } on EmailNotConfirmedException catch (error) {
       if (!mounted) return;
-      final onResend = widget.onResendConfirmation;
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Tu correo todavía no está confirmado. Revisá tu bandeja de entrada.',
-            ),
-            action: onResend == null
-                ? null
-                : SnackBarAction(
-                    label: 'Reenviar',
-                    onPressed: () async {
-                      try {
-                        await onResend(error.email);
-                        if (!mounted) return;
-                        _showMessage(
-                          'Te reenviamos el correo de confirmación.',
-                        );
-                      } catch (_) {
-                        if (!mounted) return;
-                        _showMessage(
-                          'No pudimos reenviar el correo. Intentá de nuevo.',
-                        );
-                      }
-                    },
-                  ),
-          ),
-        );
+      _setNotice(
+        'Tu correo todavía no está confirmado. Revisá tu bandeja de entrada.',
+        AuthInlineNoticeTone.info,
+        unconfirmedEmail: error.email,
+      );
     } catch (_) {
       if (!mounted) return;
-      _showMessage(
-        'No pudimos ingresar. Revisá tu conexión e intentá de nuevo.',
+      _setNotice(
+        'No pudimos ingresar. Revisá tu correo y tu contraseña, o intentá de nuevo.',
+        AuthInlineNoticeTone.error,
       );
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
       }
     }
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -225,14 +316,17 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AuthSplitHeader(
-                    title: 'Ingresar',
-                    subtitle:
-                        'Volvé a conectar con tu comunidad y retomá tus conversaciones.',
-                    onBack: widget.onBack,
-                    trailingActionLabel: 'Crear cuenta',
-                    trailingActionKey: const Key('login_create_account'),
-                    onTrailingAction: _busy ? null : _handleCreateAccount,
+                  AuthReveal(
+                    animation: _headerReveal,
+                    child: AuthSplitHeader(
+                      title: 'Ingresar',
+                      subtitle:
+                          'Nos alegra verte de nuevo. Entrá para retomar tus conversaciones.',
+                      onBack: widget.onBack,
+                      trailingActionLabel: 'Crear cuenta',
+                      trailingActionKey: const Key('login_create_account'),
+                      onTrailingAction: _busy ? null : _handleCreateAccount,
+                    ),
                   ),
                   Container(
                     height: 28,
@@ -261,16 +355,15 @@ class _LoginPageState extends State<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        GoogleSignInButton(
-                          key: const Key('login_google_button'),
-                          label: 'Ingresar con Google',
-                          loading: _googleSubmitting,
-                          onPressed: _busy ? null : _handleGoogleSignIn,
+                        AuthReveal(
+                          animation: _formReveal,
+                          child: _buildForm(context),
                         ),
                         const SizedBox(height: AppSpacing.lg),
-                        const AuthSectionDivider(label: 'o con correo'),
-                        const SizedBox(height: AppSpacing.lg),
-                        _buildForm(context),
+                        AuthReveal(
+                          animation: _googleReveal,
+                          child: _buildGoogleSection(context),
+                        ),
                         if (widget.showPrototypeNote) ...[
                           const SizedBox(height: AppSpacing.md),
                           Text(
@@ -294,6 +387,53 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  Widget _buildGoogleSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AuthSectionDivider(label: 'o continuá con'),
+        const SizedBox(height: AppSpacing.lg),
+        GoogleSignInButton(
+          key: const Key('login_google_button'),
+          label: 'Ingresar con Google',
+          loading: _googleSubmitting,
+          onPressed: _busy ? null : _handleGoogleSignIn,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _buildFooter(context),
+      ],
+    );
+  }
+
+  Widget _buildFooter(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          '¿No tenés cuenta?',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.ink.withValues(alpha: 0.62),
+          ),
+        ),
+        TextButton(
+          key: const Key('login_footer_create_account'),
+          onPressed: _busy ? null : _handleCreateAccount,
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.deepViolet,
+            minimumSize: const Size(48, 44),
+            textStyle: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          child: const Text('Creá una'),
+        ),
+      ],
+    );
+  }
+
   Widget _buildForm(BuildContext context) {
     final theme = Theme.of(context);
 
@@ -306,6 +446,7 @@ class _LoginPageState extends State<LoginPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const AuthFieldLabel('Correo electrónico'),
             TextFormField(
               key: const Key('login_email'),
               controller: _emailController,
@@ -318,12 +459,14 @@ class _LoginPageState extends State<LoginPage> {
               style: theme.textTheme.bodyLarge,
               decoration: authInputDecoration(
                 context,
-                hintText: 'Correo electrónico',
+                hintText: 'nombre@correo.com',
               ),
               validator: _validateEmail,
+              onChanged: (_) => _clearNotice(),
               onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
             ),
             const SizedBox(height: AppSpacing.md),
+            const AuthFieldLabel('Contraseña'),
             TextFormField(
               key: const Key('login_password'),
               controller: _passwordController,
@@ -333,8 +476,11 @@ class _LoginPageState extends State<LoginPage> {
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
               style: theme.textTheme.bodyLarge,
-              decoration: authInputDecoration(context, hintText: 'Contraseña')
-                  .copyWith(
+              decoration:
+                  authInputDecoration(
+                    context,
+                    hintText: 'Tu contraseña',
+                  ).copyWith(
                     suffixIcon: IconButton(
                       onPressed: _busy ? null : _togglePasswordVisibility,
                       tooltip: _obscurePassword
@@ -350,6 +496,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
               validator: _validatePassword,
+              onChanged: (_) => _clearNotice(),
               onFieldSubmitted: (_) => _submit(),
             ),
             Align(
@@ -358,7 +505,7 @@ class _LoginPageState extends State<LoginPage> {
                 onPressed: _busy ? null : _handleForgotPassword,
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.deepViolet,
-                  minimumSize: const Size(0, 44),
+                  minimumSize: const Size(48, 44),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 4,
                     vertical: 8,
@@ -367,55 +514,48 @@ class _LoginPageState extends State<LoginPage> {
                 child: const Text('¿Olvidaste tu contraseña?'),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            EditorialPressable(
-              key: const Key('login_submit'),
-              haptic: EditorialHaptic.medium,
-              borderRadius: BorderRadius.circular(999),
-              minSize: const Size(double.infinity, 54),
-              onPressed: _busy ? null : _submit,
-              child: Container(
-                width: double.infinity,
-                constraints: const BoxConstraints(minHeight: 54),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 12,
-                ),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.deepViolet,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: _submitting
-                    ? const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
+            if (_errorMessage != null) ...[
+              AuthInlineNotice(
+                key: const Key('login_error'),
+                message: _errorMessage!,
+                tone: _noticeTone,
+              ),
+              if (_unconfirmedEmail != null &&
+                  widget.onResendConfirmation != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('login_resend_confirmation'),
+                    onPressed: _busy ? null : _handleResendConfirmation,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.deepViolet,
+                      minimumSize: const Size(48, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                    ),
+                    icon: _resendingConfirmation
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.white,
+                              color: AppColors.deepViolet,
                             ),
-                          ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Ingresando…',
-                            style: TextStyle(
-                              color: AppColors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        'Ingresar',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: AppColors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-              ),
+                          )
+                        : const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(
+                      _resendingConfirmation ? 'Reenviando…' : 'Reenviar',
+                    ),
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            AuthPrimaryButton(
+              key: const Key('login_submit'),
+              loading: _submitting,
+              label: 'Ingresar',
+              loadingLabel: 'Ingresando…',
+              onPressed: _busy ? null : _submit,
             ),
           ],
         ),

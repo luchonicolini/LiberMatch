@@ -105,6 +105,29 @@ void main() {
     );
 
     testWidgets(
+      'opens password recovery and returns to login with the back button',
+      (tester) async {
+        await tester.pumpWidget(const ProviderScope(child: LiberMatchApp()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('welcome_sign_in')));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('¿Olvidaste tu contraseña?'));
+        await tester.tap(find.text('¿Olvidaste tu contraseña?'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Recuperar acceso'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('forgot_password_back')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('login_submit')), findsOneWidget);
+        expect(find.text('Recuperar acceso'), findsNothing);
+      },
+    );
+
+    testWidgets(
       'starts on /welcome and blocks /discovery when unauthenticated and gate enabled',
       (tester) async {
         await tester.pumpWidget(

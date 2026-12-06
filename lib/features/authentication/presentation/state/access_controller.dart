@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/logging/app_logger.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/access_state.dart';
 
@@ -133,13 +134,38 @@ class AccessController extends Notifier<AccessState> {
     state = const AccessState.unauthenticated();
   }
 
+  /// Checks whether a pending email confirmation already produced a session.
+  ///
+  /// Returns `false` without changing the pending state when no session exists,
+  /// so the confirmation screen can stay visible and offer help.
+  Future<bool> checkEmailConfirmation() async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) return false;
+    final session = repo.currentSessionAccessState();
+    if (session.status == AuthStatus.unauthenticated) return false;
+    await hydrateFromBackend();
+    return true;
+  }
+
   /// Clears session and eligibility state.
+  ///
+  /// Local state is cleared before the remote call so navigation away from a
+  /// pending screen never waits on the network. The remote sign-out still runs
+  /// and its failure is logged instead of trapping the person in the flow.
   Future<void> signOut() async {
     final repo = ref.read(authRepositoryProvider);
-    if (repo != null) {
-      await repo.signOut();
-    }
     state = const AccessState.unauthenticated();
+    if (repo == null) return;
+
+    try {
+      await repo.signOut();
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to sign out from Supabase',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 }
 

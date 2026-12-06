@@ -13,6 +13,7 @@ class AuthSplitHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.onBack,
+    this.backKey = const Key('auth_back_button'),
     this.trailingActionLabel,
     this.trailingActionKey,
     this.onTrailingAction,
@@ -22,6 +23,10 @@ class AuthSplitHeader extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback? onBack;
+
+  /// Key for the circular back control, so each screen keeps its own test key.
+  final Key backKey;
+
   final String? trailingActionLabel;
   final Key? trailingActionKey;
   final VoidCallback? onTrailingAction;
@@ -46,7 +51,7 @@ class AuthSplitHeader extends StatelessWidget {
               children: [
                 if (onBack != null)
                   EditorialPressable(
-                    key: const Key('auth_back_button'),
+                    key: backKey,
                     semanticLabel: 'Volver',
                     haptic: EditorialHaptic.selection,
                     borderRadius: BorderRadius.circular(999),
@@ -219,6 +224,28 @@ class AuthSectionDivider extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Small editorial label shown above auth fields so the control keeps its
+/// meaning after the placeholder disappears.
+class AuthFieldLabel extends StatelessWidget {
+  const AuthFieldLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 6),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: AppColors.ink.withValues(alpha: 0.8),
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }

@@ -88,6 +88,49 @@ void main() {
       expect(state.pendingEmail, 'new@example.com');
     });
 
+    test(
+      'checkEmailConfirmation keeps the pending state without a session',
+      () async {
+        final repo = _FakeLifecycleAuthRepository();
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(accessControllerProvider.notifier);
+        await controller.signUpWithEmail('new@example.com', 'password123');
+
+        final confirmed = await controller.checkEmailConfirmation();
+
+        expect(confirmed, isFalse);
+        expect(
+          container.read(accessControllerProvider).status,
+          AuthStatus.emailConfirmationPending,
+        );
+      },
+    );
+
+    test('checkEmailConfirmation hydrates when a session now exists', () async {
+      final repo = _FakeLifecycleAuthRepository()
+        ..sessionState = const AccessState.initializing()
+        ..fetchedState = const AccessState.authenticatedAdult();
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(accessControllerProvider.notifier);
+      await controller.signUpWithEmail('new@example.com', 'password123');
+
+      final confirmed = await controller.checkEmailConfirmation();
+
+      expect(confirmed, isTrue);
+      expect(
+        container.read(accessControllerProvider).status,
+        AuthStatus.authenticated,
+      );
+    });
+
     test('recovery actions fail when Supabase is not configured', () async {
       final container = ProviderContainer(
         overrides: [authRepositoryProvider.overrideWithValue(null)],
@@ -145,6 +188,81 @@ void main() {
       );
       expect(find.text('Nueva contraseña'), findsWidgets);
     });
+
+    testWidgets(
+      'email confirmation back leaves the pending state and returns to login',
+      (tester) async {
+        var state = const AccessState.emailConfirmationPending(
+          email: 'nueva@correo.com',
+        );
+        final notifier = ValueNotifier<AccessState>(state);
+        final router = createAppRouter(
+          requireAuthGate: true,
+          initialLocation: AppRoutes.emailConfirmation,
+          readAccessState: () => state,
+          refreshListenable: notifier,
+          onSignOut: () async {
+            state = const AccessState.unauthenticated();
+            notifier.value = state;
+          },
+        );
+        addTearDown(() {
+          router.dispose();
+          notifier.dispose();
+        });
+
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+
+        expect(find.text('nueva@correo.com'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('email_confirmation_back')));
+        await tester.pumpAndSettle();
+
+        expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+      },
+    );
+
+    testWidgets(
+      'email confirmation can change the address and register again',
+      (tester) async {
+        var state = const AccessState.emailConfirmationPending(
+          email: 'nueva@correo.com',
+        );
+        final notifier = ValueNotifier<AccessState>(state);
+        final router = createAppRouter(
+          requireAuthGate: true,
+          initialLocation: AppRoutes.emailConfirmation,
+          readAccessState: () => state,
+          refreshListenable: notifier,
+          onSignOut: () async {
+            state = const AccessState.unauthenticated();
+            notifier.value = state;
+          },
+        );
+        addTearDown(() {
+          router.dispose();
+          notifier.dispose();
+        });
+
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(
+          find.byKey(const Key('email_confirmation_change_email')),
+        );
+        await tester.tap(
+          find.byKey(const Key('email_confirmation_change_email')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          AppRoutes.register,
+        );
+        expect(find.text('nueva@correo.com'), findsOneWidget);
+      },
+    );
 
     testWidgets('does not allow unauthenticated access to resetPassword', (
       tester,

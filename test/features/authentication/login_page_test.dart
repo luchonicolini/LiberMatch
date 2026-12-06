@@ -10,12 +10,16 @@ void main() {
   Widget buildLogin({
     Future<void> Function(String email, String password)? onSubmit,
     Future<void> Function(String email)? onResendConfirmation,
+    Future<void> Function()? onGoogleSignIn,
+    VoidCallback? onBack,
   }) {
     return MaterialApp(
       theme: AppTheme.light,
       home: LoginPage(
         onSubmit: onSubmit,
         onResendConfirmation: onResendConfirmation,
+        onGoogleSignIn: onGoogleSignIn,
+        onBack: onBack,
         showPrototypeNote: true,
       ),
     );
@@ -25,6 +29,8 @@ void main() {
     WidgetTester tester, {
     Future<void> Function(String email, String password)? onSubmit,
     Future<void> Function(String email)? onResendConfirmation,
+    Future<void> Function()? onGoogleSignIn,
+    VoidCallback? onBack,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -34,8 +40,11 @@ void main() {
       buildLogin(
         onSubmit: onSubmit,
         onResendConfirmation: onResendConfirmation,
+        onGoogleSignIn: onGoogleSignIn,
+        onBack: onBack,
       ),
     );
+    await tester.pumpAndSettle();
   }
 
   testWidgets('shows required errors when submitting an empty form', (
@@ -207,6 +216,95 @@ void main() {
       expect(openedRecovery, isTrue);
     },
   );
+
+  testWidgets('shows labels and places Google below the email form', (
+    tester,
+  ) async {
+    await pumpLogin(tester);
+
+    expect(find.text('Correo electrónico'), findsOneWidget);
+    expect(find.text('Contraseña'), findsOneWidget);
+    expect(find.text('¿No tenés cuenta?'), findsOneWidget);
+    expect(
+      find.byKey(const Key('login_footer_create_account')),
+      findsOneWidget,
+    );
+
+    final emailTop = tester.getTopLeft(find.byKey(const Key('login_email'))).dy;
+    final googleTop = tester
+        .getTopLeft(find.byKey(const Key('login_google_button')))
+        .dy;
+    expect(googleTop, greaterThan(emailTop));
+  });
+
+  testWidgets('shows an inline error when login is not connected', (
+    tester,
+  ) async {
+    await pumpLogin(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('login_email')),
+      'valentina@correo.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login_password')),
+      'secreto123',
+    );
+    await tester.ensureVisible(find.byKey(const Key('login_submit')));
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('login_error')), findsOneWidget);
+    expect(
+      find.text(
+        'El ingreso no está disponible en este entorno. Intentá más tarde.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows an inline error when Google fails', (tester) async {
+    await pumpLogin(
+      tester,
+      onGoogleSignIn: () async => throw StateError('offline'),
+    );
+
+    await tester.ensureVisible(find.byKey(const Key('login_google_button')));
+    await tester.tap(find.byKey(const Key('login_google_button')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('No pudimos continuar con Google.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('back leaves login through onBack', (tester) async {
+    var backCalls = 0;
+
+    await pumpLogin(tester, onBack: () => backCalls++);
+
+    await tester.tap(find.byKey(const Key('auth_back_button')));
+    await tester.pumpAndSettle();
+
+    expect(backCalls, 1);
+  });
+
+  testWidgets('respects reduced motion', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: LoginPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('login_email')), findsOneWidget);
+  });
 
   testWidgets('offers resend confirmation and uses the unconfirmed email', (
     tester,

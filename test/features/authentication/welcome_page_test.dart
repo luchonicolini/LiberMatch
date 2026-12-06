@@ -30,6 +30,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
   }
 
   testWidgets('presents the brand headline with two account paths', (
@@ -40,10 +41,10 @@ void main() {
     expect(find.text('Conectar desde\nlo que nos une.'), findsOneWidget);
     expect(find.byKey(const Key('welcome_create_account')), findsOneWidget);
     expect(find.byKey(const Key('welcome_sign_in')), findsOneWidget);
+    expect(find.text('LIBERMATCH'), findsOneWidget);
+    expect(find.text('BIENVENIDA'), findsOneWidget);
     expect(
-      find.text(
-        'Una comunidad para conocer personas con afinidades compartidas.',
-      ),
+      find.text('Conocé personas que comparten lo que te importa.'),
       findsOneWidget,
     );
   });
@@ -70,6 +71,7 @@ void main() {
   ) async {
     await pumpWelcome(tester);
 
+    await tester.ensureVisible(find.byKey(const Key('welcome_terms')));
     await tester.tap(find.byKey(const Key('welcome_terms')));
     await tester.pumpAndSettle();
     expect(find.text('Términos de uso'), findsOneWidget);
@@ -77,6 +79,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Cerrar Términos de uso'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('welcome_privacy')));
     await tester.tap(find.byKey(const Key('welcome_privacy')));
     await tester.pumpAndSettle();
     expect(find.text('Política de privacidad'), findsOneWidget);
@@ -90,5 +93,26 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('welcome_create_account')), findsOneWidget);
     expect(find.byKey(const Key('welcome_sign_in')), findsOneWidget);
+  });
+
+  testWidgets('respects reduced motion', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: WelcomePage(onSignIn: () {}, onCreateAccount: () {}),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('welcome_create_account')), findsOneWidget);
+    expect(find.text('Conectar desde\nlo que nos une.'), findsOneWidget);
   });
 }
