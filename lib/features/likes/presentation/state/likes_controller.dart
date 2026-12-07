@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../app/configuration/app_config_provider.dart';
 import '../../../connections/domain/entities/connection_match.dart';
 import '../../../connections/presentation/state/connections_controller.dart';
+import '../../../discovery/data/repositories/supabase_discovery_repository.dart';
 import '../../../discovery/domain/entities/discovery_profile.dart';
+import '../../../profile/data/supabase_profile_photos_repository.dart';
 
 /// Recent profile visit entry shown in the "Vieron tu perfil" demo tab.
 @immutable
@@ -41,6 +47,12 @@ final likesControllerProvider = NotifierProvider<LikesController, LikesState>(
 class LikesController extends Notifier<LikesState> {
   @override
   LikesState build() {
+    final config = ref.watch(appConfigProvider);
+    if (config.hasSupabaseConfig) {
+      unawaited(_loadFromSupabase());
+      return const LikesState(incomingLikes: [], profileViews: []);
+    }
+
     return const LikesState(
       incomingLikes: [
         DiscoveryProfile(
@@ -208,5 +220,37 @@ class LikesController extends Notifier<LikesState> {
     return ref
         .read(connectionsControllerProvider.notifier)
         .addMatchFromProfile(profile);
+  }
+
+  Future<void> _loadFromSupabase() async {
+    try {
+      final client = Supabase.instance.client;
+      final rawRows = await client.rpc(
+        'get_incoming_likes',
+        params: {'p_limit': 40},
+      );
+      final rows = (rawRows as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      if (rows.isEmpty) return;
+
+      final ids = rows.map((r) => r['id'] as String).toList();
+      final photosRepo = SupabaseProfilePhotosRepository(client: client);
+      final signedByUser = await photosRepo.fetchSignedPhotosForUsers(ids);
+
+      final profiles = rows
+          .map(
+            (row) => SupabaseDiscoveryRepository.mapRowToDiscoveryProfile(
+              row,
+              signedPhotos: signedByUser[row['id'] as String],
+            ),
+          )
+          .whereType<DiscoveryProfile>()
+          .toList();
+
+      state = state.copyWith(incomingLikes: profiles);
+    } catch (_) {
+      // Keep empty state on error; never fall back to hardcoded demo profiles.
+    }
   }
 }

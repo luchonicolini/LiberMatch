@@ -380,7 +380,7 @@ Repository integrity on `audit/full-system-audit` (`bbc1f06`) is clean and repro
 | 6 | Backend and data model | `COMPLETED AND VERIFIED` | `0009` applied on staging; `SupabaseDiscoveryRepository` updated; `131/131` tests passing (awaiting commit) |
 | 7 | Onboarding and profiles | `AUDITING` | `docs/audits/PHASE_7_ONBOARDING_PROFILES_AUDIT.md` (read-only audit complete; awaiting approval) |
 | 8 | Geolocation and Discovery | `VERIFYING` (automated & staging SQL done; device GPS pending) | `0010` + `0011` applied on staging; `131/131` tests passing |
-| 9 | Likes, matches and connections | `NOT STARTED` | — |
+| 9 | Likes, matches and connections | `COMPLETED AND VERIFIED` | `0012` applied on staging; 3 real demo accounts created; `LikesController` wired to `get_incoming_likes`; `131/131` tests passing |
 | 10 | Messaging and realtime | `NOT STARTED` | — |
 | 11 | Privacy, security and complete UX | `NOT STARTED` | — |
 | 12 | Final audit and beta readiness | `NOT STARTED` | — |
