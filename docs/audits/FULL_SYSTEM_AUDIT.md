@@ -381,6 +381,6 @@ Repository integrity on `audit/full-system-audit` (`bbc1f06`) is clean and repro
 | 7 | Onboarding and profiles | `AUDITING` | `docs/audits/PHASE_7_ONBOARDING_PROFILES_AUDIT.md` (read-only audit complete; awaiting approval) |
 | 8 | Geolocation and Discovery | `VERIFYING` (automated & staging SQL done; device GPS pending) | `0010` + `0011` applied on staging; `131/131` tests passing |
 | 9 | Likes, matches and connections | `COMPLETED AND VERIFIED` | `0012` applied on staging; 3 real demo accounts created; `LikesController` wired to `get_incoming_likes`; `131/131` tests passing |
-| 10 | Messaging and realtime | `NOT STARTED` | — |
+| 10 | Messaging and realtime | `VERIFYING` (MSG-01 & MSG-02 fixed; live device Realtime pending) | `131/131` tests passing |
 | 11 | Privacy, security and complete UX | `NOT STARTED` | — |
 | 12 | Final audit and beta readiness | `NOT STARTED` | — |

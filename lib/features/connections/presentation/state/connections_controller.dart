@@ -25,8 +25,11 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
     _messagesChannel = null;
 
     if (supabaseRepo != null) {
-      _messagesChannel = supabaseRepo.subscribeToMessages(() {
-        unawaited(refresh());
+      _messagesChannel = supabaseRepo.subscribeToMessages((newRecord) {
+        _applyRealtimeMessage(
+          newRecord,
+          currentUserId: supabaseRepo.currentUserId,
+        );
       });
       ref.onDispose(() {
         _messagesChannel?.unsubscribe();
@@ -216,5 +219,42 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
         }),
       );
     }
+  }
+
+  void _applyRealtimeMessage(
+    Map<String, dynamic> record, {
+    required String? currentUserId,
+  }) {
+    final matchId = record['match_id'] as String?;
+    final msgId = record['id'] as String?;
+    final senderId = record['sender_id'] as String?;
+    final body = record['body'] as String?;
+    if (matchId == null || msgId == null || body == null) return;
+
+    final isFromMe = currentUserId != null && senderId == currentUserId;
+    final createdAt = DateTime.tryParse(record['created_at'] as String? ?? '');
+    final timeLabel = createdAt != null
+        ? '${createdAt.toLocal().hour.toString().padLeft(2, '0')}:'
+              '${createdAt.toLocal().minute.toString().padLeft(2, '0')}'
+        : '';
+
+    state = [
+      for (final match in state)
+        if (match.id == matchId && !match.messages.any((m) => m.id == msgId))
+          match.copyWith(
+            hasUnread: isFromMe ? match.hasUnread : true,
+            messages: [
+              ...match.messages,
+              ChatMessage(
+                id: msgId,
+                text: body,
+                isFromMe: isFromMe,
+                timeLabel: timeLabel,
+              ),
+            ],
+          )
+        else
+          match,
+    ];
   }
 }

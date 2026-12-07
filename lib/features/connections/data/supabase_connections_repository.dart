@@ -57,11 +57,14 @@ class SupabaseConnectionsRepository {
         : await photosRepo.fetchSignedPhotosForUsers(partnerIds.toList());
 
     final matchIds = matchRows.map((m) => m['id'] as String).toList();
-    final messageRows = await _client
+    final messageLimit = (matchIds.length * 50).clamp(50, 1000);
+    final rawMessageRows = await _client
         .from('messages')
         .select('id, match_id, sender_id, body, read_at, created_at')
         .inFilter('match_id', matchIds)
-        .order('created_at', ascending: true);
+        .order('created_at', ascending: false)
+        .limit(messageLimit);
+    final messageRows = rawMessageRows.reversed.toList();
 
     final messagesByMatch = <String, List<ChatMessage>>{};
     final unreadMatches = <String>{};
@@ -143,14 +146,18 @@ class SupabaseConnectionsRepository {
     await _client.from('matches').delete().eq('id', matchId);
   }
 
-  RealtimeChannel subscribeToMessages(void Function() onMessageInserted) {
+  String? get currentUserId => _client.auth.currentUser?.id;
+
+  RealtimeChannel subscribeToMessages(
+    void Function(Map<String, dynamic> newRecord) onMessageInserted,
+  ) {
     return _client
         .channel('public:messages')
         .onPostgresChanges(
           event: PostgresChangeEvent.insert,
           schema: 'public',
           table: 'messages',
-          callback: (_) => onMessageInserted(),
+          callback: (payload) => onMessageInserted(payload.newRecord),
         )
         .subscribe();
   }
