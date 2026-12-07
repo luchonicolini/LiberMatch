@@ -35,3 +35,6 @@ Messaging (`messages` table, `mark_messages_read` RPC, `SupabaseConnectionsRepos
 - **`MSG-02` (`ConnectionsController` + `subscribeToMessages`):** `subscribeToMessages` now passes `payload.newRecord` to `_applyRealtimeMessage`, which appends the new message in-memory (deduplicated by `id`, setting `hasUnread = true` only when `sender_id != currentUserId`) without triggering a full `refresh()`.
 - **Verification:** `dart format --set-exit-if-changed .` (`102 files, 0 changed`), `flutter analyze` (`No issues found!`), `flutter test` (`131/131 All tests passed!`).
 - **Pending:** Live 2-user Realtime delivery on `SM A146M` (`MSG-03`).
+
+## Phase 11.1 Update (`PRIV-01`)
+- `SupabaseConnectionsRepository.fetchMatches()` now fetches the latest 50 messages **per `matchId`** (`Future.wait` over `matchIds` with `.eq('match_id', matchId).order('created_at', ascending: false).limit(50)`), preventing high-volume conversations from starving less-active conversations.

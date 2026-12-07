@@ -382,5 +382,9 @@ Repository integrity on `audit/full-system-audit` (`bbc1f06`) is clean and repro
 | 8 | Geolocation and Discovery | `VERIFYING` (automated & staging SQL done; device GPS pending) | `0010` + `0011` applied on staging; `131/131` tests passing |
 | 9 | Likes, matches and connections | `COMPLETED AND VERIFIED` | `0012` applied on staging; 3 real demo accounts created; `LikesController` wired to `get_incoming_likes`; `131/131` tests passing |
 | 10 | Messaging and realtime | `VERIFYING` (MSG-01 & MSG-02 fixed; live device Realtime pending) | `131/131` tests passing |
-| 11 | Privacy, security and complete UX | `NOT STARTED` | — |
+| 11 | Privacy, security and complete UX | `AUDITING` (audit complete; remediation not started) | `docs/audits/PHASE_11_PRIVACY_SECURITY_UX_AUDIT.md` |
 | 12 | Final audit and beta readiness | `NOT STARTED` | — |
+
+### Phase 11.1 — Messaging Reliability & Photo Moderation Planning
+- **`PRIV-01`:** Fixed in `lib/features/connections/data/supabase_connections_repository.dart` (`fetchMatches()` fetches up to 50 latest messages per `matchId`) with regression test in `test/features/connections/priv01_per_conversation_messages_test.dart`.
+- **`PRIV-02`:** Minimum viable photo moderation proposal documented in `docs/audits/PHASE_11_1_PHOTO_MODERATION_PROPOSAL.md`.

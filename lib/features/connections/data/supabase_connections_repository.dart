@@ -57,14 +57,19 @@ class SupabaseConnectionsRepository {
         : await photosRepo.fetchSignedPhotosForUsers(partnerIds.toList());
 
     final matchIds = matchRows.map((m) => m['id'] as String).toList();
-    final messageLimit = (matchIds.length * 50).clamp(50, 1000);
-    final rawMessageRows = await _client
-        .from('messages')
-        .select('id, match_id, sender_id, body, read_at, created_at')
-        .inFilter('match_id', matchIds)
-        .order('created_at', ascending: false)
-        .limit(messageLimit);
-    final messageRows = rawMessageRows.reversed.toList();
+    final perMatchMessageRows = await Future.wait(
+      matchIds.map(
+        (matchId) => _client
+            .from('messages')
+            .select('id, match_id, sender_id, body, read_at, created_at')
+            .eq('match_id', matchId)
+            .order('created_at', ascending: false)
+            .limit(50),
+      ),
+    );
+    final messageRows = <dynamic>[
+      for (final rows in perMatchMessageRows) ...rows.reversed,
+    ];
 
     final messagesByMatch = <String, List<ChatMessage>>{};
     final unreadMatches = <String>{};
