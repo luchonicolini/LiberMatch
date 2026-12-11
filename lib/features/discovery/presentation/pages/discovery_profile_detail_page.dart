@@ -23,11 +23,13 @@ class DiscoveryProfileDetailPage extends StatefulWidget {
     this.onBlock,
     this.onReport,
     this.initialPhotoIndex = 0,
+    this.isPreview = false,
     super.key,
   });
 
   final DiscoveryProfile profile;
   final int initialPhotoIndex;
+  final bool isPreview;
   final VoidCallback onPass;
   final VoidCallback onConnect;
   final Future<void> Function()? onBlock;
@@ -545,25 +547,26 @@ class _DiscoveryProfileDetailPageState
               ),
             ],
           ),
-          Positioned(
-            left: AppSpacing.md,
-            right: AppSpacing.md,
-            bottom: AppSpacing.md,
-            child: SafeArea(
-              top: false,
-              child: DiscoveryActionBar(
-                variant: DiscoveryActionBarVariant.floatingSheet,
-                onPass: () {
-                  Navigator.of(context).pop();
-                  widget.onPass();
-                },
-                onConnect: () {
-                  Navigator.of(context).pop();
-                  widget.onConnect();
-                },
+          if (!widget.isPreview)
+            Positioned(
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              bottom: AppSpacing.md,
+              child: SafeArea(
+                top: false,
+                child: DiscoveryActionBar(
+                  variant: DiscoveryActionBarVariant.floatingSheet,
+                  onPass: () {
+                    Navigator.of(context).pop();
+                    widget.onPass();
+                  },
+                  onConnect: () {
+                    Navigator.of(context).pop();
+                    widget.onConnect();
+                  },
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

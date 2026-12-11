@@ -198,21 +198,43 @@ class OnboardingController extends Notifier<OnboardingState> {
   }
 
   void setExerciseHabit(String value) {
+    final isSame = state.profile.exerciseHabit == value;
     state = state.copyWith(
-      profile: state.profile.copyWith(exerciseHabit: value),
+      profile: state.profile.copyWith(
+        exerciseHabit: isSame ? null : value,
+        clearExerciseHabit: isSame,
+      ),
     );
   }
 
   void setPetsHabit(String value) {
-    state = state.copyWith(profile: state.profile.copyWith(petsHabit: value));
+    final isSame = state.profile.petsHabit == value;
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        petsHabit: isSame ? null : value,
+        clearPetsHabit: isSame,
+      ),
+    );
   }
 
   void setDrinkHabit(String value) {
-    state = state.copyWith(profile: state.profile.copyWith(drinkHabit: value));
+    final isSame = state.profile.drinkHabit == value;
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        drinkHabit: isSame ? null : value,
+        clearDrinkHabit: isSame,
+      ),
+    );
   }
 
   void setSmokeHabit(String value) {
-    state = state.copyWith(profile: state.profile.copyWith(smokeHabit: value));
+    final isSame = state.profile.smokeHabit == value;
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        smokeHabit: isSame ? null : value,
+        clearSmokeHabit: isSame,
+      ),
+    );
   }
 
   void addDemoPhotoSlot() {
@@ -303,6 +325,28 @@ class OnboardingController extends Notifier<OnboardingState> {
   }
 
   /// Deletes a photo slot from server Storage (when uploaded) and local state.
+  Future<void> reorderPhotoSlot(int fromIndex, int toIndex) async {
+    if (fromIndex == toIndex) return;
+    final slots = [...state.profile.photoSlots];
+    if (fromIndex < 0 ||
+        fromIndex >= slots.length ||
+        toIndex < 0 ||
+        toIndex >= slots.length) {
+      return;
+    }
+
+    final moved = slots.removeAt(fromIndex);
+    slots.insert(toIndex, moved);
+    final reindexed = _reindexSlotLabels(slots);
+
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        photoSlots: reindexed,
+        photoLabels: reindexed.map((s) => s.label).toList(),
+      ),
+    );
+  }
+
   Future<void> removePhotoSlotAt(int index) async {
     final photosRepo = ref.read(profilePhotosRepositoryProvider);
     if (photosRepo == null || state.profile.photoSlots.isEmpty) {
@@ -329,9 +373,17 @@ class OnboardingController extends Notifier<OnboardingState> {
 
   /// Hydrates the user's own uploaded photos (with fresh short-lived signed URLs)
   /// from the `profile-photos` Edge Function.
-  Future<void> refreshOwnRemotePhotos() async {
+  Future<void> refreshOwnRemotePhotos({bool force = false}) async {
     final photosRepo = ref.read(profilePhotosRepositoryProvider);
     if (photosRepo == null) return;
+
+    if (!force &&
+        state.profile.photoSlots.isNotEmpty &&
+        state.profile.photoSlots.every(
+          (s) => s.signedUrl != null && s.signedUrl!.isNotEmpty,
+        )) {
+      return;
+    }
 
     try {
       final remote = await photosRepo.fetchOwnSignedPhotos();

@@ -40,7 +40,7 @@ void main() {
       expect(find.text('Valentina, 29'), findsOneWidget);
       expect(find.text('Palermo, CABA'), findsOneWidget);
       expect(find.text('Perfil completo'), findsOneWidget);
-      expect(find.text('Ver cómo me ven'), findsOneWidget);
+      expect(find.text('Tu perfil está listo para destacar'), findsOneWidget);
       expect(
         find.bySemanticsLabel('Retrato de perfil de Valentina'),
         findsOneWidget,
@@ -112,8 +112,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('profile_preview')));
     await tester.pumpAndSettle();
-    expect(find.text('Así te ven en LiberMatch'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byTooltip('Volver'));
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(
@@ -121,7 +120,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('profile_row_Editar perfil')));
     await tester.pumpAndSettle();
-    expect(find.text('Guardar cambios'), findsOneWidget);
+    expect(find.text('Guardar'), findsOneWidget);
     await tester.ensureVisible(find.text('Guardar cambios'));
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();

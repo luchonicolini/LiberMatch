@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/router/app_routes.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/editorial_entrance.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
 import '../../discovery/presentation/state/discovery_controller.dart';
 import '../../discovery/presentation/widgets/discovery_preferences_sheet.dart';
 import '../../onboarding/domain/entities/onboarding_profile.dart';
 import '../../onboarding/presentation/state/onboarding_controller.dart';
 import '../domain/profile_completion.dart';
+import 'edit_profile_page.dart';
 import 'widgets/profile_edit_sheets.dart';
 import 'widgets/profile_preview_sheet.dart';
 
@@ -26,10 +29,15 @@ class ProfilePage extends ConsumerWidget {
   /// Called with the selected section label when provided (e.g. in tests).
   final ValueChanged<String>? onSectionSelected;
 
-  static List<_SpaceSection> _buildSections(int photoCount) => <_SpaceSection>[
+  static List<_SpaceSection> _buildSections(
+    int photoCount, {
+    String? email,
+  }) => <_SpaceSection>[
     _SpaceSection(
       title: 'Mi cuenta',
       items: [
+        if (email != null && email.isNotEmpty)
+          _SpaceItem('Email', icon: Icons.mail_outline_rounded, meta: email),
         const _SpaceItem('Editar perfil', icon: Icons.edit_outlined),
         _SpaceItem(
           'Fotos',
@@ -37,13 +45,6 @@ class ProfilePage extends ConsumerWidget {
           meta: '$photoCount',
         ),
         const _SpaceItem('Ver mi perfil', icon: Icons.person_outline_rounded),
-      ],
-    ),
-    const _SpaceSection(
-      title: 'Seguridad',
-      items: [
-        _SpaceItem('Privacidad y visibilidad', icon: Icons.visibility_outlined),
-        _SpaceItem('Seguridad', icon: Icons.shield_outlined),
       ],
     ),
     const _SpaceSection(
@@ -61,13 +62,24 @@ class ProfilePage extends ConsumerWidget {
     ),
   ];
 
+  String? _currentUserEmail() {
+    try {
+      return Supabase.instance.client.auth.currentUser?.email;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(onboardingControllerProvider).profile;
     final discoveryEnabled = ref.watch(
       discoveryControllerProvider.select((s) => s.preferences.discoveryEnabled),
     );
-    final sections = _buildSections(profile.photoLabels.length);
+    final sections = _buildSections(
+      profile.photoLabels.length,
+      email: _currentUserEmail(),
+    );
 
     final completion = ProfileCompletion.evaluate(profile);
 
@@ -83,13 +95,34 @@ class ProfilePage extends ConsumerWidget {
             AppSpacing.xl,
           ),
           children: [
-            _buildHeader(context, ref),
+            EditorialEntrance(index: 0, child: _buildHeader(context, ref)),
             const SizedBox(height: AppSpacing.md),
-            _buildIdentityCard(context, ref, profile, discoveryEnabled),
+            EditorialEntrance(
+              index: 1,
+              child: _buildIdentityCard(
+                context,
+                ref,
+                profile,
+                discoveryEnabled,
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
-            _buildCompletionBlock(context, ref, completion),
-            for (final section in sections)
-              _buildSection(context, ref, section),
+            EditorialEntrance(
+              index: 2,
+              child: AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 280),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: _buildCompletionBlock(context, ref, completion),
+              ),
+            ),
+            for (var i = 0; i < sections.length; i++)
+              EditorialEntrance(
+                index: 3 + i,
+                child: _buildSection(context, ref, sections[i]),
+              ),
           ],
         ),
       ),
@@ -251,40 +284,6 @@ class ProfilePage extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          EditorialPressable(
-            key: const Key('profile_preview'),
-            haptic: EditorialHaptic.medium,
-            borderRadius: BorderRadius.circular(999),
-            minSize: const Size(double.infinity, 48),
-            onPressed: () =>
-                _handleAction(context, ref, 'Vista previa del perfil'),
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.deepViolet,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Ver cómo me ven',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 16,
-                    color: AppColors.white,
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -326,50 +325,130 @@ class ProfilePage extends ConsumerWidget {
     ProfileCompletion completion,
   ) {
     final theme = Theme.of(context);
-    final hairline = AppColors.ink.withValues(alpha: 0.1);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     if (completion.isComplete) {
       return Container(
         key: const Key('profile_completion_quiet'),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: 14,
-        ),
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: hairline),
-            bottom: BorderSide(color: hairline),
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.ink, AppColors.deepViolet],
           ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.check_circle_outline_rounded,
-              size: 18,
-              color: AppColors.deepViolet,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                'Perfil completo · Tus datos principales están listos',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.72),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            Text(
-              '100%',
-              style: AppTypography.mono(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.deepViolet,
-              ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.deepViolet.withValues(alpha: 0.18),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: const Key('profile_preview'),
+            onTap: () => _handleAction(context, ref, 'Vista previa del perfil'),
+            borderRadius: BorderRadius.circular(22),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 54,
+                    height: 54,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0.0, end: 1.0),
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 650),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, _) {
+                        return Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CircularProgressIndicator(
+                              value: value,
+                              strokeWidth: 4.5,
+                              strokeCap: StrokeCap.round,
+                              backgroundColor: AppColors.white.withValues(
+                                alpha: 0.14,
+                              ),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.lavender,
+                              ),
+                            ),
+                            Center(
+                              child: Icon(
+                                Icons.check_rounded,
+                                size: 22,
+                                color: AppColors.white,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '100% COMPLETO',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.lavender,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Tu perfil está listo para destacar',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Tocá para ver cómo te ven en Descubrir.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.white.withValues(alpha: 0.76),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: AppColors.white.withValues(alpha: 0.72),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
     }
+
+    final progress = completion.totalCount > 0
+        ? (completion.completedCount / completion.totalCount).clamp(0.0, 1.0)
+        : 0.0;
 
     return Container(
       key: const Key('profile_completion_card'),
@@ -384,68 +463,113 @@ class ProfilePage extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Completá tu perfil',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
+              SizedBox(
+                width: 56,
+                height: 56,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: progress),
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 500),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, animatedValue, _) {
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CircularProgressIndicator(
+                          value: animatedValue,
+                          strokeWidth: 5,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: AppColors.lavender.withValues(
+                            alpha: 0.25,
+                          ),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppColors.deepViolet,
+                          ),
+                        ),
+                        Center(
+                          child: Text(
+                            '${completion.percent}%',
+                            style: AppTypography.mono(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.deepViolet,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
-              Text(
-                '${completion.percent}%',
-                style: AppTypography.mono(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.deepViolet,
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.lavender.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'ESTADO DEL PERFIL',
+                        style: AppTypography.mono(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.deepViolet,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Completá tu perfil',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${completion.completedCount} de ${completion.totalCount} pasos listos',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.ink.withValues(alpha: 0.65),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: completion.completedCount / completion.totalCount,
-              minHeight: 5,
-              backgroundColor: AppColors.lavender.withValues(alpha: 0.25),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.deepViolet,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           Text(
             completion.missingHint ??
                 'Un perfil completo genera más confianza en la comunidad.',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppColors.ink.withValues(alpha: 0.72),
+              color: AppColors.ink.withValues(alpha: 0.74),
+              height: 1.4,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const Key('profile_complete_button'),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-              ),
-              onPressed: () {
-                final target =
-                    completion.nextTarget == ProfileCompletionTarget.photos
-                    ? 'Fotos'
-                    : 'Editar perfil';
-                _handleAction(context, ref, target);
-              },
-              child: Text(
-                'Completar perfil →',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: AppColors.deepViolet,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+          const SizedBox(height: AppSpacing.md),
+          FilledButton.icon(
+            key: const Key('profile_complete_button'),
+            onPressed: () {
+              final target =
+                  completion.nextTarget == ProfileCompletionTarget.photos
+                  ? 'Fotos'
+                  : 'Editar perfil';
+              _handleAction(context, ref, target);
+            },
+            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+            label: const Text('Completar perfil'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.deepViolet,
+              foregroundColor: AppColors.white,
+              minimumSize: const Size.fromHeight(44),
             ),
           ),
         ],
@@ -508,30 +632,36 @@ class ProfilePage extends ConsumerWidget {
 
   Widget _buildRow(BuildContext context, WidgetRef ref, _SpaceItem item) {
     final theme = Theme.of(context);
+    final isEmailRow = item.label == 'Email' && item.meta != null;
 
-    return EditorialPressable(
-      key: Key('profile_row_${item.label}'),
-      haptic: EditorialHaptic.selection,
-      borderRadius: BorderRadius.circular(16),
-      minSize: const Size(double.infinity, 54),
-      onPressed: () => _handleAction(context, ref, item.label),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: 12,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.warmPaper,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(item.icon, size: 19, color: AppColors.deepViolet),
+    final rowContent = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 12,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.warmPaper,
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: AppSpacing.sm),
+            child: Icon(item.icon, size: 19, color: AppColors.deepViolet),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          if (isEmailRow)
+            Expanded(
+              child: Text(
+                item.meta!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.ink.withValues(alpha: 0.78),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            )
+          else ...[
             Expanded(
               child: Text(
                 item.label,
@@ -564,8 +694,25 @@ class ProfilePage extends ConsumerWidget {
               color: AppColors.ink.withValues(alpha: 0.45),
             ),
           ],
-        ),
+        ],
       ),
+    );
+
+    if (isEmailRow) {
+      return SizedBox(
+        key: Key('profile_row_${item.label}'),
+        width: double.infinity,
+        child: rowContent,
+      );
+    }
+
+    return EditorialPressable(
+      key: Key('profile_row_${item.label}'),
+      haptic: EditorialHaptic.selection,
+      borderRadius: BorderRadius.circular(16),
+      minSize: const Size(double.infinity, 54),
+      onPressed: () => _handleAction(context, ref, item.label),
+      child: rowContent,
     );
   }
 
@@ -582,7 +729,9 @@ class ProfilePage extends ConsumerWidget {
         final profile = ref.read(onboardingControllerProvider).profile;
         _openSheet(context, ProfilePreviewSheet(profile: profile));
       case 'Editar perfil':
-        _openSheet(context, const EditProfileSheet());
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const EditProfilePage()),
+        );
       case 'Fotos':
         _openSheet(context, const EditPhotosSheet());
       case 'Quién quiero conocer':
@@ -598,12 +747,8 @@ class ProfilePage extends ConsumerWidget {
             onReset: discoveryController.resetPreferences,
           ),
         );
-      case 'Privacidad y visibilidad':
-        _openSheet(context, const PrivacySettingsSheet());
       case 'Datos de acceso':
         _openSheet(context, const AccountAccessSheet());
-      case 'Seguridad':
-        _openSheet(context, const SecurityCenterSheet());
       case 'Preguntas frecuentes y ayuda':
         _openSheet(context, const SupportCenterSheet());
       case 'Ajustes':
