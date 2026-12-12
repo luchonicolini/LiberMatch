@@ -259,7 +259,7 @@ class _DiscoverySwipeDeckState extends State<_DiscoverySwipeDeck> {
     final next = widget.nextProfile;
     final backScale = 0.955 + (0.045 * _dragProgress);
     final backOffsetY = 10.0 * (1.0 - _dragProgress);
-    final blurFactor = 1.0 - ((_dragProgress - 0.70) / 0.30).clamp(0.0, 1.0);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -276,29 +276,50 @@ class _DiscoverySwipeDeckState extends State<_DiscoverySwipeDeck> {
                     child: _DiscoveryBackgroundCard(
                       key: ValueKey<String>('discovery-next-${next.id}'),
                       profile: next,
-                      blurFactor: blurFactor,
+                      blurFactor: 1.0,
                     ),
                   ),
                 ),
               ),
             ),
-          _DiscoveryProfileCard(
-            key: ValueKey<String>('discovery-card-${widget.profile.id}'),
-            profile: widget.profile,
-            photoIndex: widget.photoIndex,
-            hapticsEnabled: widget.hapticsEnabled,
-            onPreviousPhoto: widget.onPreviousPhoto,
-            onNextPhoto: widget.onNextPhoto,
-            onOpenPreferences: widget.onOpenPreferences,
-            onOpenDetail: widget.onOpenDetail,
-            onPass: widget.onPass,
-            onConnect: widget.onConnect,
-            onRewind: widget.onRewind,
-            onDragProgressChanged: (progress) {
-              if ((_dragProgress - progress).abs() > 0.01) {
-                setState(() => _dragProgress = progress);
-              }
+          TweenAnimationBuilder<double>(
+            key: ValueKey<String>('discovery-reveal-${widget.profile.id}'),
+            tween: Tween<double>(begin: 1.0, end: 0.0),
+            duration: disableAnimations
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            builder: (context, revealBlur, child) {
+              if (revealBlur <= 0.01) return child!;
+              final sigma = 18.0 * revealBlur;
+              return ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(28),
+                ),
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                  child: child,
+                ),
+              );
             },
+            child: _DiscoveryProfileCard(
+              key: ValueKey<String>('discovery-card-${widget.profile.id}'),
+              profile: widget.profile,
+              photoIndex: widget.photoIndex,
+              hapticsEnabled: widget.hapticsEnabled,
+              onPreviousPhoto: widget.onPreviousPhoto,
+              onNextPhoto: widget.onNextPhoto,
+              onOpenPreferences: widget.onOpenPreferences,
+              onOpenDetail: widget.onOpenDetail,
+              onPass: widget.onPass,
+              onConnect: widget.onConnect,
+              onRewind: widget.onRewind,
+              onDragProgressChanged: (progress) {
+                if ((_dragProgress - progress).abs() > 0.01) {
+                  setState(() => _dragProgress = progress);
+                }
+              },
+            ),
           ),
         ],
       ),
