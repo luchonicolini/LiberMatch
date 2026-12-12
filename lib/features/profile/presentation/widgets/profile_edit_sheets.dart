@@ -12,6 +12,7 @@ import '../../../authentication/data/auth_repository.dart';
 import '../../../authentication/presentation/state/access_controller.dart';
 import '../../../discovery/domain/entities/discovery_profile.dart';
 import '../../../discovery/presentation/state/discovery_controller.dart';
+import '../../../onboarding/domain/entities/lifestyle_options.dart';
 import '../../../onboarding/presentation/state/onboarding_controller.dart';
 import '../../../safety/presentation/widgets/legal_document_sheet.dart';
 import 'profile_photo_grid.dart';
@@ -30,26 +31,6 @@ const List<String> _profileDrinkOptions = [
 ];
 
 const List<String> _profileSmokeOptions = ['No fumo', 'Ocasionalmente', 'Fumo'];
-
-const List<String> _profilePromptQuestions = [
-  'Mi fin de semana ideal incluye...',
-  'No son vacaciones si no...',
-  'Un plan simple que siempre mejora la semana...',
-  'Algo que valoro mucho en otra persona...',
-];
-
-const List<String> _profileInterestOptions = [
-  'Lectura',
-  'Economía',
-  'Café',
-  'Cine',
-  'Debate',
-  'Running',
-  'Música en vivo',
-  'Viajes',
-  'Emprender',
-  'Filosofía',
-];
 
 const List<String> _profileAffinityOptions = [
   'Liberal clásico',
@@ -75,88 +56,89 @@ class _SheetScaffold extends StatelessWidget {
     final theme = Theme.of(context);
     return SafeArea(
       top: false,
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        ),
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        decoration: const BoxDecoration(
-          color: AppColors.warmPaper,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.ink.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(999),
+      child: Material(
+        color: AppColors.warmPaper,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+          ),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.ink.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.xs,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: AppColors.ink,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            subtitle!,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: AppColors.ink.withValues(alpha: 0.68),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  EditorialPressable(
-                    semanticLabel: 'Cerrar',
-                    haptic: EditorialHaptic.selection,
-                    borderRadius: BorderRadius.circular(999),
-                    minSize: const Size(48, 48),
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
+              Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.xs,
                 ),
-                child: child,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              subtitle!,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: AppColors.ink.withValues(alpha: 0.68),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    EditorialPressable(
+                      semanticLabel: 'Cerrar',
+                      haptic: EditorialHaptic.selection,
+                      borderRadius: BorderRadius.circular(999),
+                      minSize: const Size(48, 48),
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.xl,
+                  ),
+                  child: child,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -279,12 +261,14 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   initialValue:
-                      _profilePromptQuestions.contains(profile.promptQuestion)
+                      LifestyleOptions.promptQuestions.contains(
+                        profile.promptQuestion,
+                      )
                       ? profile.promptQuestion
-                      : _profilePromptQuestions.first,
+                      : LifestyleOptions.promptQuestions.first,
                   isExpanded: true,
                   decoration: _fieldDecoration('Elegí una pregunta'),
-                  items: _profilePromptQuestions
+                  items: LifestyleOptions.promptQuestions
                       .map(
                         (q) => DropdownMenuItem<String>(
                           value: q,
@@ -417,7 +401,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             child: Wrap(
               spacing: AppSpacing.xs,
               runSpacing: AppSpacing.xs,
-              children: _profileInterestOptions
+              children: LifestyleOptions.allInterests
                   .map(
                     (interest) => _SelectChip(
                       label: interest,

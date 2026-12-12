@@ -219,7 +219,7 @@ void main() {
         await tester.tap(find.byKey(const Key('age_gate_submit')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Paso 01 / 11'), findsOneWidget);
+        expect(find.text('Paso 01 / 12'), findsOneWidget);
         expect(find.text('Bienvenido a LiberMatch'), findsOneWidget);
       },
     );
@@ -247,7 +247,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.person_outline));
       await tester.pumpAndSettle();
-      expect(find.text('Ver cómo me ven'), findsOneWidget);
+      expect(find.text('Ver mi perfil'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.explore_outlined));
       await tester.pumpAndSettle();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:libermatch/app/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -165,7 +166,10 @@ GoRouter createAppRouter({
         return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;
       }
 
-      if (location == AppRoutes.welcome ||
+      if (location == AppRoutes.initializing ||
+          location == AppRoutes.profileError ||
+          location == AppRoutes.emailConfirmation ||
+          location == AppRoutes.welcome ||
           location == AppRoutes.login ||
           location == AppRoutes.register ||
           location == AppRoutes.ageGate ||
@@ -179,8 +183,7 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.initializing,
         name: AppRoutes.initializingName,
-        builder: (context, state) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        builder: (context, state) => const _EditorialInitializingView(),
       ),
       GoRoute(
         path: AppRoutes.emailConfirmation,
@@ -367,4 +370,49 @@ GoRouter createAppRouter({
       ),
     ],
   );
+}
+
+class _EditorialInitializingView extends StatelessWidget {
+  const _EditorialInitializingView();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      backgroundColor: AppColors.warmPaper,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 140,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      minHeight: 4,
+                      color: AppColors.deepViolet,
+                      backgroundColor: AppColors.lavender.withValues(
+                        alpha: 0.28,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Preparando tu espacio...',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.ink.withValues(alpha: 0.68),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

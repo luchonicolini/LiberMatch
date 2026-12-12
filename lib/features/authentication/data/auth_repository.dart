@@ -256,6 +256,8 @@ class SupabaseAuthRepository implements AuthRepository {
       'pets_habit': profile.petsHabit,
       'drink_habit': profile.drinkHabit,
       'smoke_habit': profile.smokeHabit,
+      'children_preference': profile.childrenPreference,
+      'zodiac_sign': profile.zodiacSign,
       'prompt_question': promptQuestion.isEmpty ? null : promptQuestion,
       'prompt_answer': promptAnswer.isEmpty ? null : promptAnswer,
       'city': profile.city.trim(),
@@ -299,7 +301,7 @@ class SupabaseAuthRepository implements AuthRepository {
         .select(
           'display_name, birth_date, gender, show_gender_on_profile, '
           'looking_for, occupation, exercise_habit, pets_habit, drink_habit, '
-          'smoke_habit, prompt_question, prompt_answer, city, distance_band, '
+          'smoke_habit, children_preference, zodiac_sign, prompt_question, prompt_answer, city, distance_band, '
           'bio, intentions, interests, is_onboarding_complete',
         )
         .eq('id', user.id)
@@ -393,6 +395,8 @@ class SupabaseAuthRepository implements AuthRepository {
       petsHabit: row['pets_habit'] as String?,
       drinkHabit: row['drink_habit'] as String?,
       smokeHabit: row['smoke_habit'] as String?,
+      childrenPreference: row['children_preference'] as String?,
+      zodiacSign: row['zodiac_sign'] as String?,
       promptQuestion: (row['prompt_question'] as String?) ?? '',
       promptAnswer: (row['prompt_answer'] as String?) ?? '',
       city: (row['city'] as String?) ?? '',

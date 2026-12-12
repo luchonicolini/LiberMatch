@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +19,7 @@ import 'widgets/discovery_action_bar.dart';
 import 'widgets/discovery_badges.dart';
 import 'widgets/discovery_empty_view.dart';
 import 'widgets/discovery_loading_view.dart';
+import 'widgets/discovery_not_found_view.dart';
 import 'widgets/discovery_preferences_sheet.dart';
 import 'widgets/match_celebration_dialog.dart';
 
@@ -56,37 +60,12 @@ class DiscoveryPage extends ConsumerWidget {
                         key: ValueKey<String>('discovery-loading'),
                       )
                     : state.errorMessage != null
-                    ? Center(
+                    ? DiscoveryNotFoundView(
                         key: const ValueKey<String>('discovery-error'),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.wifi_off_rounded,
-                                size: 48,
-                                color: AppColors.deepViolet,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                state.errorMessage!,
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.bodyLarge,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              FilledButton(
-                                onPressed: () =>
-                                    controller.refreshFromBackend(),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.deepViolet,
-                                  foregroundColor: AppColors.white,
-                                ),
-                                child: const Text('Reintentar'),
-                              ),
-                            ],
-                          ),
-                        ),
+                        message: state.errorMessage!,
+                        onRetry: () => controller.refreshFromBackend(),
+                        onOpenPreferences: () =>
+                            _openPreferences(context, state, controller),
                       )
                     : DiscoveryEmptyView(
                         key: const ValueKey<String>('discovery-empty'),
@@ -125,8 +104,12 @@ class DiscoveryPage extends ConsumerWidget {
   }
 
   void _showMatchDialog(BuildContext context, ConnectionMatch match) {
-    showDialog<void>(
+    showModal<void>(
       context: context,
+      configuration: FadeScaleTransitionConfiguration(
+        transitionDuration: AppMotion.resolve(context, AppMotion.medium),
+        reverseTransitionDuration: AppMotion.resolve(context, AppMotion.fast),
+      ),
       builder: (dialogContext) => MatchCelebrationDialog(
         match: match,
         onSendMessage: () {
@@ -183,17 +166,30 @@ class DiscoveryPage extends ConsumerWidget {
               initialPhotoIndex: photoIndex,
               onPass: onPass,
               onConnect: onConnect,
-              onBlock: safetyRepo == null
-                  ? null
-                  : () => safetyRepo.blockUser(profile.id),
-              onReport: safetyRepo == null
-                  ? null
-                  : (submission) => safetyRepo.submitReport(
-                      targetUserId: profile.id,
-                      reason: submission.reason,
-                      details: submission.details,
-                      alsoBlock: submission.alsoBlock,
-                    ),
+              onBlock: () async {
+                if (!SupabaseSafetyRepository.isUuid(profile.id)) {
+                  ref
+                      .read(localBlockedProfilesProvider.notifier)
+                      .block(profile.id, profile.name);
+                  return;
+                }
+                await safetyRepo?.blockUser(profile.id);
+              },
+              onReport: (submission) async {
+                if (submission.alsoBlock &&
+                    !SupabaseSafetyRepository.isUuid(profile.id)) {
+                  ref
+                      .read(localBlockedProfilesProvider.notifier)
+                      .block(profile.id, profile.name);
+                  return;
+                }
+                await safetyRepo?.submitReport(
+                  targetUserId: profile.id,
+                  reason: submission.reason,
+                  details: submission.details,
+                  alsoBlock: submission.alsoBlock,
+                );
+              },
             ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           if (reduceMotion) return child;
@@ -263,6 +259,7 @@ class _DiscoverySwipeDeckState extends State<_DiscoverySwipeDeck> {
     final next = widget.nextProfile;
     final backScale = 0.955 + (0.045 * _dragProgress);
     final backOffsetY = 10.0 * (1.0 - _dragProgress);
+    final blurFactor = 1.0 - ((_dragProgress - 0.70) / 0.30).clamp(0.0, 1.0);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -279,6 +276,7 @@ class _DiscoverySwipeDeckState extends State<_DiscoverySwipeDeck> {
                     child: _DiscoveryBackgroundCard(
                       key: ValueKey<String>('discovery-next-${next.id}'),
                       profile: next,
+                      blurFactor: blurFactor,
                     ),
                   ),
                 ),
@@ -309,13 +307,19 @@ class _DiscoverySwipeDeckState extends State<_DiscoverySwipeDeck> {
 }
 
 class _DiscoveryBackgroundCard extends StatelessWidget {
-  const _DiscoveryBackgroundCard({required this.profile, super.key});
+  const _DiscoveryBackgroundCard({
+    required this.profile,
+    required this.blurFactor,
+    super.key,
+  });
 
   final DiscoveryProfile profile;
+  final double blurFactor;
 
   @override
   Widget build(BuildContext context) {
     final photo = profile.photos.first;
+    final sigma = 26.0 * blurFactor;
     return Container(
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
@@ -329,7 +333,21 @@ class _DiscoveryBackgroundCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-        child: EditorialPortraitBackdrop(photo: photo),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+              child: EditorialPortraitBackdrop(photo: photo),
+            ),
+            if (blurFactor > 0.01)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.ink.withValues(alpha: 0.24 * blurFactor),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

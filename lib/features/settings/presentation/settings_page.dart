@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,12 +7,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../shared/widgets/editorial_entrance.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
 import '../../authentication/presentation/state/access_controller.dart';
 import '../../discovery/presentation/state/discovery_controller.dart';
 import '../../onboarding/presentation/state/onboarding_controller.dart';
 import '../../profile/presentation/widgets/profile_edit_sheets.dart';
+import '../../safety/data/supabase_safety_repository.dart';
 
 /// Dedicated Settings & Privacy destination (`settings`).
 ///
@@ -167,17 +170,6 @@ class SettingsPage extends ConsumerWidget {
                           );
                           await onboardingController.saveProfileEdits();
                         },
-                      ),
-                      const _SettingsDivider(),
-                      _SettingsTile(
-                        key: const Key('settings_identity_preferences'),
-                        icon: Icons.tune_rounded,
-                        title: 'Identidad y preferencias',
-                        subtitle: 'Elegí tu género y a quién querés conocer',
-                        onTap: () => _openSheet(
-                          context,
-                          const _IdentityAndPreferencesSheet(),
-                        ),
                       ),
                       const _SettingsDivider(),
                       _SettingsTile(
@@ -501,297 +493,6 @@ class _SettingsTile extends StatelessWidget {
   }
 }
 
-class _IdentityAndPreferencesSheet extends ConsumerStatefulWidget {
-  const _IdentityAndPreferencesSheet();
-
-  @override
-  ConsumerState<_IdentityAndPreferencesSheet> createState() =>
-      _IdentityAndPreferencesSheetState();
-}
-
-class _IdentityAndPreferencesSheetState
-    extends ConsumerState<_IdentityAndPreferencesSheet> {
-  String _gender = 'man';
-  String _lookingFor = 'everyone';
-  bool _showGenderOnProfile = true;
-  bool _loading = true;
-  bool _saving = false;
-  String? _error;
-
-  static const _genderOptions = <(String, String)>[
-    ('man', 'Hombre'),
-    ('woman', 'Mujer'),
-    ('non_binary', 'No binario'),
-  ];
-
-  static const _lookingForOptions = <(String, String)>[
-    ('women', 'Mujeres'),
-    ('men', 'Hombres'),
-    ('everyone', 'Todos'),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCurrent();
-  }
-
-  Future<void> _loadCurrent() async {
-    try {
-      final client = Supabase.instance.client;
-      final uid = client.auth.currentUser?.id;
-      if (uid != null) {
-        final row = await client
-            .from('profiles')
-            .select('gender, looking_for, show_gender_on_profile')
-            .eq('id', uid)
-            .maybeSingle();
-        if (row != null && mounted) {
-          final g = row['gender'] as String?;
-          final lf = (row['looking_for'] as List<dynamic>?)?.cast<String>();
-          final showGender = row['show_gender_on_profile'] as bool?;
-          setState(() {
-            if (g != null && _genderOptions.any((e) => e.$1 == g)) {
-              _gender = g;
-            }
-            if (lf != null && lf.isNotEmpty) {
-              final first = lf.first;
-              if (_lookingForOptions.any((e) => e.$1 == first)) {
-                _lookingFor = first;
-              }
-            }
-            if (showGender != null) {
-              _showGenderOnProfile = showGender;
-            }
-          });
-        }
-      }
-    } catch (_) {
-      // Keep defaults when Supabase is not initialized (e.g. preview/test).
-    } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
-    }
-  }
-
-  Future<void> _save() async {
-    if (_saving) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-
-    try {
-      final client = Supabase.instance.client;
-      final uid = client.auth.currentUser?.id;
-      if (uid != null) {
-        await client
-            .from('profiles')
-            .update({
-              'gender': _gender,
-              'looking_for': <String>[_lookingFor],
-              'show_gender_on_profile': _showGenderOnProfile,
-            })
-            .eq('id', uid);
-      }
-      await ref.read(discoveryControllerProvider.notifier).refreshFromBackend();
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Preferencias actualizadas')),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = 'No pudimos guardar tus preferencias. Intentá de nuevo.';
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.lg,
-        ),
-        child: _loading
-            ? const SizedBox(
-                height: 180,
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.deepViolet),
-                ),
-              )
-            : SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.ink.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Identidad y preferencias',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: AppColors.ink,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Cerrar',
-                          onPressed: _saving
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Estos ajustes definen cómo te ven y qué perfiles aparecen en Descubrimiento.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.68),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      'Tu género',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: _genderOptions.map((option) {
-                        final selected = _gender == option.$1;
-                        return ChoiceChip(
-                          label: Text(option.$2),
-                          selected: selected,
-                          selectedColor: AppColors.deepViolet,
-                          backgroundColor: AppColors.warmPaper,
-                          checkmarkColor: AppColors.white,
-                          labelStyle: TextStyle(
-                            color: selected ? AppColors.white : AppColors.ink,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          side: BorderSide(
-                            color: selected
-                                ? AppColors.deepViolet
-                                : AppColors.ink.withValues(alpha: 0.14),
-                          ),
-                          onSelected: _saving
-                              ? null
-                              : (_) => setState(() => _gender = option.$1),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        'Mostrar mi género en mi perfil',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      value: _showGenderOnProfile,
-                      onChanged: _saving
-                          ? null
-                          : (value) =>
-                                setState(() => _showGenderOnProfile = value),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Te interesa conocer',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: _lookingForOptions.map((option) {
-                        final selected = _lookingFor == option.$1;
-                        return ChoiceChip(
-                          label: Text(option.$2),
-                          selected: selected,
-                          selectedColor: AppColors.deepViolet,
-                          backgroundColor: AppColors.warmPaper,
-                          checkmarkColor: AppColors.white,
-                          labelStyle: TextStyle(
-                            color: selected ? AppColors.white : AppColors.ink,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          side: BorderSide(
-                            color: selected
-                                ? AppColors.deepViolet
-                                : AppColors.ink.withValues(alpha: 0.14),
-                          ),
-                          onSelected: _saving
-                              ? null
-                              : (_) => setState(() => _lookingFor = option.$1),
-                        );
-                      }).toList(),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        _error!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.passCoral,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.xl),
-                    FilledButton(
-                      onPressed: _saving ? null : _save,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.deepViolet,
-                        foregroundColor: AppColors.white,
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      child: _saving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.white,
-                              ),
-                            )
-                          : const Text('Guardar cambios'),
-                    ),
-                  ],
-                ),
-              ),
-      ),
-    );
-  }
-}
-
 class _ChangePasswordSheet extends ConsumerStatefulWidget {
   const _ChangePasswordSheet();
 
@@ -1036,14 +737,14 @@ class _BlockedUserItem {
   final String displayName;
 }
 
-class _BlockedUsersSheet extends StatefulWidget {
+class _BlockedUsersSheet extends ConsumerStatefulWidget {
   const _BlockedUsersSheet();
 
   @override
-  State<_BlockedUsersSheet> createState() => _BlockedUsersSheetState();
+  ConsumerState<_BlockedUsersSheet> createState() => _BlockedUsersSheetState();
 }
 
-class _BlockedUsersSheetState extends State<_BlockedUsersSheet> {
+class _BlockedUsersSheetState extends ConsumerState<_BlockedUsersSheet> {
   bool _loading = true;
   List<_BlockedUserItem> _blocked = const [];
 
@@ -1054,38 +755,63 @@ class _BlockedUsersSheetState extends State<_BlockedUsersSheet> {
   }
 
   Future<void> _loadBlocked() async {
+    final remoteItems = <_BlockedUserItem>[];
     try {
       final client = Supabase.instance.client;
       final uid = client.auth.currentUser?.id;
       if (uid != null) {
-        final rows = await client
-            .from('blocks')
-            .select('blocked_id, profiles!blocks_blocked_id_fkey(display_name)')
-            .eq('blocker_id', uid);
+        final rows = await client.rpc('get_blocked_users');
         final items = (rows as List<dynamic>)
             .whereType<Map<String, dynamic>>()
             .map((row) {
-              final profile = row['profiles'] as Map<String, dynamic>?;
+              final id = row['blocked_id'] as String?;
+              final name = row['display_name'] as String?;
+              if (id == null) return null;
               return _BlockedUserItem(
-                id: row['blocked_id'] as String,
-                displayName: (profile?['display_name'] as String?) ?? 'Usuario',
+                id: id,
+                displayName: (name != null && name.trim().isNotEmpty)
+                    ? name.trim()
+                    : 'Usuario bloqueado',
               );
             })
-            .toList();
-        if (mounted) {
-          setState(() => _blocked = items);
-        }
+            .whereType<_BlockedUserItem>();
+        remoteItems.addAll(items);
       }
     } catch (_) {
-      // Keep empty list in offline/test mode.
+      // Keep local blocked demo items in offline/test mode.
     } finally {
       if (mounted) {
-        setState(() => _loading = false);
+        final localMap = ref.read(localBlockedProfilesProvider);
+        final localItems = localMap.entries
+            .map((e) => _BlockedUserItem(id: e.key, displayName: e.value))
+            .toList();
+        setState(() {
+          _blocked = [...localItems, ...remoteItems];
+          _loading = false;
+        });
       }
     }
   }
 
   Future<void> _unblock(_BlockedUserItem item) async {
+    if (!SupabaseSafetyRepository.isUuid(item.id)) {
+      ref.read(localBlockedProfilesProvider.notifier).unblock(item.id);
+      if (!mounted) return;
+      setState(() {
+        _blocked = _blocked.where((e) => e.id != item.id).toList();
+      });
+      ScaffoldMessenger.maybeOf(context)
+        ?..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Desbloqueaste a ${item.displayName}. Podrá volver a aparecer en Descubrir.',
+            ),
+          ),
+        );
+      return;
+    }
+
     try {
       final client = Supabase.instance.client;
       final uid = client.auth.currentUser?.id;
@@ -1099,9 +825,15 @@ class _BlockedUsersSheetState extends State<_BlockedUsersSheet> {
       setState(() {
         _blocked = _blocked.where((e) => e.id != item.id).toList();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Desbloqueaste a ${item.displayName}')),
-      );
+      ScaffoldMessenger.maybeOf(context)
+        ?..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Desbloqueaste a ${item.displayName}. Podrá volver a aparecer en Descubrir.',
+            ),
+          ),
+        );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1148,13 +880,59 @@ class _BlockedUsersSheetState extends State<_BlockedUsersSheet> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Text(
-                            'Usuarios bloqueados',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: AppColors.ink,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'PRIVACIDAD Y SEGURIDAD',
+                                style: AppTypography.mono(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.deepViolet,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Usuarios bloqueados',
+                                      style: theme.textTheme.titleLarge
+                                          ?.copyWith(color: AppColors.ink),
+                                    ),
+                                  ),
+                                  if (_blocked.isNotEmpty) ...[
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.passCoral.withValues(
+                                          alpha: 0.14,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        '${_blocked.length}',
+                                        style: AppTypography.mono(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.passCoral,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                         IconButton(
@@ -1166,6 +944,34 @@ class _BlockedUsersSheetState extends State<_BlockedUsersSheet> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: AppColors.ink.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: AppColors.ink.withValues(alpha: 0.65),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              'Las personas bloqueadas no pueden ver tu perfil, escribirte ni volver a aparecer en Descubrir.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.ink.withValues(alpha: 0.72),
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     if (_blocked.isEmpty) ...[
@@ -1200,7 +1006,7 @@ class _BlockedUsersSheetState extends State<_BlockedUsersSheet> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Las personas que bloquees desde Descubrir o Mensajes van a aparecer acá.',
+                        'Cuando bloquees a alguien desde Descubrir o Mensajes, vas a poder verlo y administrarlo acá.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: AppColors.ink.withValues(alpha: 0.72),
@@ -1219,32 +1025,94 @@ class _BlockedUsersSheetState extends State<_BlockedUsersSheet> {
                       ),
                     ] else ...[
                       for (final item in _blocked)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            backgroundColor: AppColors.lavender.withValues(
-                              alpha: 0.28,
+                        Container(
+                          margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppColors.ink.withValues(alpha: 0.08),
                             ),
-                            child: Text(
-                              item.displayName.isNotEmpty
-                                  ? item.displayName[0].toUpperCase()
-                                  : '?',
-                              style: const TextStyle(
-                                color: AppColors.deepViolet,
-                                fontWeight: FontWeight.w700,
+                          ),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 22,
+                                backgroundColor: AppColors.passCoral.withValues(
+                                  alpha: 0.14,
+                                ),
+                                child: Text(
+                                  item.displayName.isNotEmpty
+                                      ? item.displayName[0].toUpperCase()
+                                      : '?',
+                                  style: const TextStyle(
+                                    color: AppColors.passCoral,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          title: Text(
-                            item.displayName,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: AppColors.ink,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          trailing: TextButton(
-                            onPressed: () => _unblock(item),
-                            child: const Text('Desbloquear'),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            color: AppColors.ink,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 7,
+                                          height: 7,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.passCoral,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Bloqueado',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: AppColors.passCoral,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              OutlinedButton(
+                                onPressed: () => _unblock(item),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.deepViolet,
+                                  side: BorderSide(
+                                    color: AppColors.deepViolet.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  ),
+                                  minimumSize: const Size(0, 44),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                                child: const Text('Desbloquear'),
+                              ),
+                            ],
                           ),
                         ),
                     ],
@@ -1270,6 +1138,69 @@ class _NotificationsSettingsSheetState
   bool _messages = true;
   bool _likesReceived = true;
   bool _appNews = false;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final client = Supabase.instance.client;
+      final uid = client.auth.currentUser?.id;
+      if (uid != null) {
+        final row = await client
+            .from('notification_preferences')
+            .select('new_match, messages, likes_received, app_news')
+            .eq('user_id', uid)
+            .maybeSingle();
+        if (row != null && mounted) {
+          setState(() {
+            _newMatch = (row['new_match'] as bool?) ?? true;
+            _messages = (row['messages'] as bool?) ?? true;
+            _likesReceived = (row['likes_received'] as bool?) ?? true;
+            _appNews = (row['app_news'] as bool?) ?? false;
+          });
+        }
+      }
+    } catch (_) {
+      // Keep defaults in offline/test mode.
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _updatePreference(
+    void Function() apply,
+    void Function() revert,
+  ) async {
+    setState(apply);
+    try {
+      final client = Supabase.instance.client;
+      final uid = client.auth.currentUser?.id;
+      if (uid == null) return;
+      await client.from('notification_preferences').upsert({
+        'user_id': uid,
+        'new_match': _newMatch,
+        'messages': _messages,
+        'likes_received': _likesReceived,
+        'app_news': _appNews,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(revert);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No pudimos guardar tu preferencia de notificaciones.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1283,97 +1214,133 @@ class _NotificationsSettingsSheetState
           AppSpacing.lg,
           AppSpacing.lg,
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.ink.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
+        child: _loading
+            ? const SizedBox(
+                height: 180,
+                child: Center(
+                  child: CircularProgressIndicator(color: AppColors.deepViolet),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Notificaciones',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: AppColors.ink,
+              )
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.ink.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Cerrar',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: AppColors.ink),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Elegí qué avisos querés mantener activos.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.68),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Notificaciones',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Cerrar',
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Elegí qué avisos querés mantener activos.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.ink.withValues(alpha: 0.68),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Nuevo match'),
+                      subtitle: const Text(
+                        'Te avisamos cuando haya una conexión mutua.',
+                      ),
+                      value: _newMatch,
+                      onChanged: (v) {
+                        final prev = _newMatch;
+                        _updatePreference(
+                          () => _newMatch = v,
+                          () => _newMatch = prev,
+                        );
+                      },
+                    ),
+                    const _SettingsDivider(),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Mensajes'),
+                      subtitle: const Text(
+                        'Avisos cuando te escriban en el chat.',
+                      ),
+                      value: _messages,
+                      onChanged: (v) {
+                        final prev = _messages;
+                        _updatePreference(
+                          () => _messages = v,
+                          () => _messages = prev,
+                        );
+                      },
+                    ),
+                    const _SettingsDivider(),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Likes recibidos'),
+                      subtitle: const Text(
+                        'Notificaciones cuando alguien te dé like.',
+                      ),
+                      value: _likesReceived,
+                      onChanged: (v) {
+                        final prev = _likesReceived;
+                        _updatePreference(
+                          () => _likesReceived = v,
+                          () => _likesReceived = prev,
+                        );
+                      },
+                    ),
+                    const _SettingsDivider(),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Novedades de la app'),
+                      subtitle: const Text(
+                        'Mejoras, lanzamientos y consejos de LiberMatch.',
+                      ),
+                      value: _appNews,
+                      onChanged: (v) {
+                        final prev = _appNews;
+                        _updatePreference(
+                          () => _appNews = v,
+                          () => _appNews = prev,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    FilledButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.deepViolet,
+                        foregroundColor: AppColors.white,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      child: const Text('Listo'),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Nuevo match'),
-                subtitle: const Text(
-                  'Te avisamos cuando haya una conexión mutua.',
-                ),
-                value: _newMatch,
-                onChanged: (v) => setState(() => _newMatch = v),
-              ),
-              const _SettingsDivider(),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Mensajes'),
-                subtitle: const Text('Avisos cuando te escriban en el chat.'),
-                value: _messages,
-                onChanged: (v) => setState(() => _messages = v),
-              ),
-              const _SettingsDivider(),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Likes recibidos'),
-                subtitle: const Text(
-                  'Notificaciones cuando alguien te dé like.',
-                ),
-                value: _likesReceived,
-                onChanged: (v) => setState(() => _likesReceived = v),
-              ),
-              const _SettingsDivider(),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Novedades de la app'),
-                subtitle: const Text(
-                  'Mejoras, lanzamientos y consejos de LiberMatch.',
-                ),
-                value: _appNews,
-                onChanged: (v) => setState(() => _appNews = v),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.deepViolet,
-                  foregroundColor: AppColors.white,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: const Text('Listo'),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -1421,7 +1388,18 @@ class _ReportProblemSheetState extends State<_ReportProblemSheet> {
     });
 
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 350));
+      final client = Supabase.instance.client;
+      final uid = client.auth.currentUser?.id;
+      if (uid != null) {
+        await client.from('problem_reports').insert({
+          'reporter_id': uid,
+          'category': _category,
+          'details': details,
+          'include_diagnostics': _includeDiagnostics,
+          if (_includeDiagnostics)
+            'diagnostics': {'platform': defaultTargetPlatform.name},
+        });
+      }
       if (!mounted) return;
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1519,14 +1497,48 @@ class _ReportProblemSheetState extends State<_ReportProblemSheet> {
                 }).toList(),
               ),
               const SizedBox(height: AppSpacing.md),
+              Text(
+                'Detalle del problema',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
               TextField(
                 controller: _detailsController,
                 maxLines: 4,
                 maxLength: 500,
-                decoration: const InputDecoration(
-                  labelText: 'Detalle del problema',
+                decoration: InputDecoration(
                   hintText: 'Contanos qué estabas haciendo y qué ocurrió...',
-                  alignLabelWithHint: true,
+                  hintStyle: TextStyle(
+                    color: AppColors.ink.withValues(alpha: 0.45),
+                  ),
+                  filled: true,
+                  fillColor: AppColors.warmPaper,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: AppColors.ink.withValues(alpha: 0.14),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: AppColors.ink.withValues(alpha: 0.14),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: AppColors.deepViolet,
+                      width: 1.5,
+                    ),
+                  ),
                 ),
               ),
               SwitchListTile.adaptive(

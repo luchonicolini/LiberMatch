@@ -15,14 +15,22 @@ void main() {
 
       expect(find.text('Configuración'), findsOneWidget);
       expect(find.text('Mostrar mi perfil en Descubrimiento'), findsOneWidget);
-      expect(find.text('Privacidad y visibilidad'), findsOneWidget);
+      expect(find.text('Visibilidad y descubrimiento'), findsOneWidget);
       expect(find.text('Centro de seguridad'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Cuenta'), 200);
       expect(find.text('Cuenta'), findsOneWidget);
       expect(find.text('Preguntas frecuentes y ayuda'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Cerrar sesión'), 200);
       expect(find.text('Cerrar sesión'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('settings_discovery_toggle')),
+        -200,
+      );
 
       final toggleFinder = find.byKey(const Key('settings_discovery_toggle'));
       expect(toggleFinder, findsOneWidget);
+      await tester.ensureVisible(toggleFinder);
+      await tester.pumpAndSettle();
       await tester.tap(toggleFinder);
       await tester.pumpAndSettle();
 

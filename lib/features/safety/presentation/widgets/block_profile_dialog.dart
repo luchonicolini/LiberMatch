@@ -1,6 +1,8 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_motion.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
 
@@ -9,8 +11,12 @@ Future<bool?> showBlockProfileDialog(
   BuildContext context, {
   required String profileName,
 }) {
-  return showDialog<bool>(
+  return showModal<bool>(
     context: context,
+    configuration: FadeScaleTransitionConfiguration(
+      transitionDuration: AppMotion.resolve(context, AppMotion.medium),
+      reverseTransitionDuration: AppMotion.resolve(context, AppMotion.fast),
+    ),
     builder: (_) => BlockProfileDialog(profileName: profileName),
   );
 }

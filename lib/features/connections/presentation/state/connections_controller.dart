@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/logging/app_logger.dart';
+import '../../../authentication/presentation/state/access_controller.dart';
 import '../../../discovery/domain/entities/discovery_profile.dart';
 import '../../data/supabase_connections_repository.dart';
 import '../../domain/entities/connection_match.dart';
@@ -16,10 +17,18 @@ final connectionsControllerProvider =
 /// Manages mutual matches and conversations, backed by Supabase + Realtime
 /// when configured or an in-memory demo store for local UI preview/tests.
 class ConnectionsController extends Notifier<List<ConnectionMatch>> {
+  static final RegExp _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  static bool _isRemoteMatchId(String matchId) =>
+      _uuidPattern.hasMatch(matchId);
+
   RealtimeChannel? _messagesChannel;
 
   @override
   List<ConnectionMatch> build() {
+    ref.watch(accessControllerProvider.select((s) => s.isAuthenticated));
     final supabaseRepo = ref.watch(supabaseConnectionsRepositoryProvider);
     _messagesChannel?.unsubscribe();
     _messagesChannel = null;
@@ -63,8 +72,23 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
             DiscoveryPhoto(
               id: 'sof-1',
               semanticLabel: 'Retrato de Sofía',
+              assetPath: 'assets/demo/sofia_1.jpg',
               toneHexTop: 0xFFE6C8B6,
               toneHexBottom: 0xFF3E3147,
+            ),
+            DiscoveryPhoto(
+              id: 'sof-2',
+              semanticLabel: 'Sofía tomando café filtrado con un libro',
+              assetPath: 'assets/demo/sofia_2.jpg',
+              toneHexTop: 0xFFE0C3B0,
+              toneHexBottom: 0xFF33283B,
+            ),
+            DiscoveryPhoto(
+              id: 'sof-3',
+              semanticLabel: 'Sofía caminando por un parque en Palermo',
+              assetPath: 'assets/demo/sofia_3.jpg',
+              toneHexTop: 0xFFE8CEBC,
+              toneHexBottom: 0xFF42344C,
             ),
           ],
         ),
@@ -147,7 +171,7 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
     ];
 
     final supabaseRepo = ref.read(supabaseConnectionsRepositoryProvider);
-    if (supabaseRepo != null) {
+    if (supabaseRepo != null && _isRemoteMatchId(matchId)) {
       unawaited(
         supabaseRepo.sendMessage(matchId: matchId, text: text).catchError((
           Object error,
@@ -185,7 +209,7 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
     ];
 
     final supabaseRepo = ref.read(supabaseConnectionsRepositoryProvider);
-    if (supabaseRepo != null) {
+    if (supabaseRepo != null && _isRemoteMatchId(matchId)) {
       unawaited(
         supabaseRepo.markAsRead(matchId).catchError((
           Object error,
@@ -205,7 +229,7 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
     state = state.where((m) => m.id != matchId).toList(growable: false);
 
     final supabaseRepo = ref.read(supabaseConnectionsRepositoryProvider);
-    if (supabaseRepo != null) {
+    if (supabaseRepo != null && _isRemoteMatchId(matchId)) {
       unawaited(
         supabaseRepo.removeConnection(matchId).catchError((
           Object error,

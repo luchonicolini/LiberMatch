@@ -382,9 +382,17 @@ Repository integrity on `audit/full-system-audit` (`bbc1f06`) is clean and repro
 | 8 | Geolocation and Discovery | `VERIFYING` (automated & staging SQL done; device GPS pending) | `0010` + `0011` applied on staging; `131/131` tests passing |
 | 9 | Likes, matches and connections | `COMPLETED AND VERIFIED` | `0012` applied on staging; 3 real demo accounts created; `LikesController` wired to `get_incoming_likes`; `131/131` tests passing |
 | 10 | Messaging and realtime | `VERIFYING` (MSG-01 & MSG-02 fixed; live device Realtime pending) | `131/131` tests passing |
-| 11 | Privacy, security and complete UX | `AUDITING` (audit complete; remediation not started) | `docs/audits/PHASE_11_PRIVACY_SECURITY_UX_AUDIT.md` |
-| 12 | Final audit and beta readiness | `NOT STARTED` | — |
+| 11 | Privacy, security and complete UX | `VERIFYING` (`PRIV-01` fixed; `PRIV-02` proposal ready) | `d476aea`, `docs/audits/PHASE_11_PRIVACY_SECURITY_UX_AUDIT.md` |
+| 12 | Final audit and beta readiness | `COMPLETED AND VERIFIED` | `docs/audits/PHASE_12_FINAL_SYSTEM_AUDIT.md` — **READY FOR INTERNAL TESTING ONLY** |
 
 ### Phase 11.1 — Messaging Reliability & Photo Moderation Planning
 - **`PRIV-01`:** Fixed in `lib/features/connections/data/supabase_connections_repository.dart` (`fetchMatches()` fetches up to 50 latest messages per `matchId`) with regression test in `test/features/connections/priv01_per_conversation_messages_test.dart`.
 - **`PRIV-02`:** Minimum viable photo moderation proposal documented in `docs/audits/PHASE_11_1_PHOTO_MODERATION_PROPOSAL.md`.
+
+### Phase 12.1 — Physical Device E2E Verification
+- **Status:** `BLOCKED` (awaiting authorized QA credentials and second independent session for 2-user Realtime).
+- **Evidence:** `docs/audits/PHASE_12_1_PHYSICAL_DEVICE_E2E.md` (`SM_A146M` / `R5CW42RVF4M` connected, Android `15`, `package:com.example.libermatch` installed; `0 PASS`, `0 FAIL`, `18 BLOCKED`). `BETA-01` remains **OPEN**.
+
+### Phase 12.1.1 — QA Testing Environment Preparation
+- **Status:** `COMPLETED AND VERIFIED` (environment & QA accounts verified; `BETA-01` remains **OPEN** until interactive execution).
+- **Evidence:** `docs/audits/PHASE_12_1_1_QA_ENVIRONMENT_PREPARATION.md`.

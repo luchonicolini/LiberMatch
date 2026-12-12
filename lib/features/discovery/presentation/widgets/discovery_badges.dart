@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/widgets/editorial_network_image.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
 import '../../domain/entities/discovery_profile.dart';
 
@@ -248,8 +249,12 @@ class EditorialPortraitBackdrop extends StatelessWidget {
         label: photo.semanticLabel,
         child: Image.memory(
           memoryBytes,
+          width: double.infinity,
+          height: double.infinity,
           fit: BoxFit.cover,
           alignment: Alignment.topCenter,
+          filterQuality: FilterQuality.high,
+          gaplessPlayback: true,
           errorBuilder: (context, error, stackTrace) => fallback,
         ),
       );
@@ -260,15 +265,12 @@ class EditorialPortraitBackdrop extends StatelessWidget {
       return Semantics(
         image: true,
         label: photo.semanticLabel,
-        child: Image.network(
-          networkUrl,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-            return fallback;
-          },
-          errorBuilder: (context, error, stackTrace) => fallback,
+        child: EditorialNetworkImage(
+          url: networkUrl,
+          width: double.infinity,
+          height: double.infinity,
+          placeholder: _PhotoShimmerPlaceholder(child: fallback),
+          errorWidget: fallback,
         ),
       );
     }
@@ -287,8 +289,12 @@ class EditorialPortraitBackdrop extends StatelessWidget {
       label: photo.semanticLabel,
       child: Image.asset(
         assetPath,
+        width: double.infinity,
+        height: double.infinity,
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: true,
         errorBuilder: (context, error, stackTrace) => fallback,
       ),
     );
@@ -361,5 +367,68 @@ class _EditorialSilhouettePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _EditorialSilhouettePainter oldDelegate) {
     return oldDelegate.accentColor != accentColor;
+  }
+}
+
+class _PhotoShimmerPlaceholder extends StatefulWidget {
+  const _PhotoShimmerPlaceholder({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PhotoShimmerPlaceholder> createState() =>
+      _PhotoShimmerPlaceholderState();
+}
+
+class _PhotoShimmerPlaceholderState extends State<_PhotoShimmerPlaceholder>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        widget.child,
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final slide = (_controller.value * 2) - 1;
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment(-1.0 + slide, -0.3),
+                  end: Alignment(0.2 + slide, 0.3),
+                  colors: [
+                    AppColors.warmPaper.withValues(alpha: 0.0),
+                    AppColors.white.withValues(alpha: 0.45),
+                    AppColors.warmPaper.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
   }
 }

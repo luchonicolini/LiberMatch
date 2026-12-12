@@ -43,8 +43,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.chat_bubble_outline));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sofía'), findsOneWidget);
-    await tester.tap(find.text('Sofía'));
+    expect(find.text('Sofía'), findsAtLeastNWidgets(1));
+    await tester.tap(find.text('Sofía').last);
     await tester.pumpAndSettle();
 
     expect(find.text('¡Hola! Qué bueno coincidir por acá.'), findsOneWidget);

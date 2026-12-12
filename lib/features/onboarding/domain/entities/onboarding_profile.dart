@@ -89,6 +89,8 @@ class OnboardingProfile {
     this.petsHabit,
     this.drinkHabit,
     this.smokeHabit,
+    this.childrenPreference,
+    this.zodiacSign,
     this.photoLabels = const ['Foto principal'],
     this.photoSlots = const [],
     this.bio = '',
@@ -98,6 +100,7 @@ class OnboardingProfile {
     this.locationDetected = false,
     this.city = 'Buenos Aires, CABA',
     this.distanceBand = DistanceBand.fiveTo10Km,
+    this.maxDistanceKm = 10,
     this.politicalAffinityConsent = false,
     this.politicalAffinityLabel,
     this.isCompleted = false,
@@ -115,6 +118,8 @@ class OnboardingProfile {
   final String? petsHabit;
   final String? drinkHabit;
   final String? smokeHabit;
+  final String? childrenPreference;
+  final String? zodiacSign;
   final List<String> photoLabels;
   final List<ProfilePhotoSlot> photoSlots;
   final String bio;
@@ -124,6 +129,7 @@ class OnboardingProfile {
   final bool locationDetected;
   final String city;
   final DistanceBand distanceBand;
+  final int maxDistanceKm;
 
   /// Explicit, un-prechecked opt-in for sensitive affinity data.
   final bool politicalAffinityConsent;
@@ -156,6 +162,10 @@ class OnboardingProfile {
     bool clearDrinkHabit = false,
     String? smokeHabit,
     bool clearSmokeHabit = false,
+    String? childrenPreference,
+    bool clearChildrenPreference = false,
+    String? zodiacSign,
+    bool clearZodiacSign = false,
     List<String>? photoLabels,
     List<ProfilePhotoSlot>? photoSlots,
     String? bio,
@@ -165,6 +175,7 @@ class OnboardingProfile {
     bool? locationDetected,
     String? city,
     DistanceBand? distanceBand,
+    int? maxDistanceKm,
     bool? politicalAffinityConsent,
     String? politicalAffinityLabel,
     bool clearAffinityLabel = false,
@@ -186,6 +197,10 @@ class OnboardingProfile {
       petsHabit: clearPetsHabit ? null : (petsHabit ?? this.petsHabit),
       drinkHabit: clearDrinkHabit ? null : (drinkHabit ?? this.drinkHabit),
       smokeHabit: clearSmokeHabit ? null : (smokeHabit ?? this.smokeHabit),
+      childrenPreference: clearChildrenPreference
+          ? null
+          : (childrenPreference ?? this.childrenPreference),
+      zodiacSign: clearZodiacSign ? null : (zodiacSign ?? this.zodiacSign),
       photoLabels: photoLabels ?? this.photoLabels,
       photoSlots: photoSlots ?? this.photoSlots,
       bio: bio ?? this.bio,
@@ -195,6 +210,7 @@ class OnboardingProfile {
       locationDetected: locationDetected ?? this.locationDetected,
       city: city ?? this.city,
       distanceBand: distanceBand ?? this.distanceBand,
+      maxDistanceKm: maxDistanceKm ?? this.maxDistanceKm,
       politicalAffinityConsent:
           politicalAffinityConsent ?? this.politicalAffinityConsent,
       politicalAffinityLabel: clearAffinityLabel

@@ -96,7 +96,7 @@ class SupabaseDiscoveryRepository {
       if (mapped.age < preferences.minAge || mapped.age > preferences.maxAge) {
         if (!preferences.expandAgeIfEmpty) continue;
       }
-      if (mapped.distanceBand.maxKm > preferences.distanceBand.maxKm) {
+      if (mapped.distanceBand.maxKm > preferences.maxDistanceKm) {
         if (!preferences.expandDistanceIfEmpty) continue;
       }
       if (preferences.selectedIntentions.isNotEmpty &&
@@ -181,6 +181,12 @@ class SupabaseDiscoveryRepository {
       if (row['smoke_habit'] is String &&
           (row['smoke_habit'] as String).isNotEmpty)
         (label: 'Tabaco', value: row['smoke_habit'] as String),
+      if (row['children_preference'] is String &&
+          (row['children_preference'] as String).isNotEmpty)
+        (label: 'Hijos', value: row['children_preference'] as String),
+      if (row['zodiac_sign'] is String &&
+          (row['zodiac_sign'] as String).isNotEmpty)
+        (label: 'Signo', value: row['zodiac_sign'] as String),
     ];
     final isFounderGold = (row['is_founder_gold'] as bool?) ?? false;
     final founderVisible = (row['founder_gold_visible'] as bool?) ?? false;

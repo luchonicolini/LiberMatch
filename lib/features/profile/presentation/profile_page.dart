@@ -9,6 +9,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../shared/widgets/editorial_entrance.dart';
+import '../../../shared/widgets/editorial_network_image.dart';
 import '../../../shared/widgets/editorial_pressable.dart';
 import '../../discovery/presentation/state/discovery_controller.dart';
 import '../../discovery/presentation/widgets/discovery_preferences_sheet.dart';
@@ -16,6 +17,8 @@ import '../../onboarding/domain/entities/onboarding_profile.dart';
 import '../../onboarding/presentation/state/onboarding_controller.dart';
 import '../domain/profile_completion.dart';
 import 'edit_profile_page.dart';
+import 'widgets/identity_preferences_sheet.dart';
+import 'widgets/identity_verification_sheet.dart';
 import 'widgets/profile_edit_sheets.dart';
 import 'widgets/profile_preview_sheet.dart';
 
@@ -29,27 +32,26 @@ class ProfilePage extends ConsumerWidget {
   /// Called with the selected section label when provided (e.g. in tests).
   final ValueChanged<String>? onSectionSelected;
 
-  static List<_SpaceSection> _buildSections(
-    int photoCount, {
-    String? email,
-  }) => <_SpaceSection>[
+  static List<_SpaceSection> _buildSections({String? email}) => <_SpaceSection>[
     _SpaceSection(
       title: 'Mi cuenta',
       items: [
         if (email != null && email.isNotEmpty)
           _SpaceItem('Email', icon: Icons.mail_outline_rounded, meta: email),
         const _SpaceItem('Editar perfil', icon: Icons.edit_outlined),
-        _SpaceItem(
-          'Fotos',
-          icon: Icons.photo_library_outlined,
-          meta: '$photoCount',
-        ),
         const _SpaceItem('Ver mi perfil', icon: Icons.person_outline_rounded),
+        const _SpaceItem(
+          'Verificar mi perfil',
+          icon: Icons.verified_user_outlined,
+        ),
       ],
     ),
     const _SpaceSection(
       title: 'Preferencias',
-      items: [_SpaceItem('Quién quiero conocer', icon: Icons.tune_rounded)],
+      items: [
+        _SpaceItem('Identidad y preferencias', icon: Icons.badge_outlined),
+        _SpaceItem('Quién quiero conocer', icon: Icons.tune_rounded),
+      ],
     ),
     const _SpaceSection(
       title: 'Soporte',
@@ -76,10 +78,7 @@ class ProfilePage extends ConsumerWidget {
     final discoveryEnabled = ref.watch(
       discoveryControllerProvider.select((s) => s.preferences.discoveryEnabled),
     );
-    final sections = _buildSections(
-      profile.photoLabels.length,
-      email: _currentUserEmail(),
-    );
+    final sections = _buildSections(email: _currentUserEmail());
 
     final completion = ProfileCompletion.evaluate(profile);
 
@@ -305,15 +304,16 @@ class ProfilePage extends ConsumerWidget {
         primary.bytes!,
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => fallback,
       );
     }
     if (primary.signedUrl != null && primary.signedUrl!.isNotEmpty) {
-      return Image.network(
-        primary.signedUrl!,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        errorBuilder: (_, _, _) => fallback,
+      return EditorialNetworkImage(
+        url: primary.signedUrl!,
+        placeholder: fallback,
+        errorWidget: fallback,
       );
     }
     return fallback;
@@ -332,16 +332,22 @@ class ProfilePage extends ConsumerWidget {
         key: const Key('profile_completion_quiet'),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.ink, AppColors.deepViolet],
+            colors: [
+              AppColors.white,
+              AppColors.lavender.withValues(alpha: 0.24),
+            ],
+          ),
+          border: Border.all(
+            color: AppColors.deepViolet.withValues(alpha: 0.2),
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.deepViolet.withValues(alpha: 0.18),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
+              color: AppColors.deepViolet.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -372,18 +378,18 @@ class ProfilePage extends ConsumerWidget {
                               value: value,
                               strokeWidth: 4.5,
                               strokeCap: StrokeCap.round,
-                              backgroundColor: AppColors.white.withValues(
-                                alpha: 0.14,
+                              backgroundColor: AppColors.lavender.withValues(
+                                alpha: 0.28,
                               ),
                               valueColor: const AlwaysStoppedAnimation<Color>(
-                                AppColors.lavender,
+                                AppColors.deepViolet,
                               ),
                             ),
-                            Center(
+                            const Center(
                               child: Icon(
                                 Icons.check_rounded,
                                 size: 22,
-                                color: AppColors.white,
+                                color: AppColors.deepViolet,
                               ),
                             ),
                           ],
@@ -402,13 +408,13 @@ class ProfilePage extends ConsumerWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.white.withValues(alpha: 0.14),
+                            color: AppColors.deepViolet,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             '100% COMPLETO',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.lavender,
+                              color: AppColors.white,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.6,
                             ),
@@ -418,7 +424,7 @@ class ProfilePage extends ConsumerWidget {
                         Text(
                           'Tu perfil está listo para destacar',
                           style: theme.textTheme.titleMedium?.copyWith(
-                            color: AppColors.white,
+                            color: AppColors.ink,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -426,17 +432,17 @@ class ProfilePage extends ConsumerWidget {
                         Text(
                           'Tocá para ver cómo te ven en Descubrir.',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.white.withValues(alpha: 0.76),
+                            color: AppColors.ink.withValues(alpha: 0.72),
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  Icon(
+                  const Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 16,
-                    color: AppColors.white.withValues(alpha: 0.72),
+                    color: AppColors.deepViolet,
                   ),
                 ],
               ),
@@ -728,12 +734,16 @@ class ProfilePage extends ConsumerWidget {
       case 'Vista previa del perfil':
         final profile = ref.read(onboardingControllerProvider).profile;
         _openSheet(context, ProfilePreviewSheet(profile: profile));
+      case 'Verificar mi perfil':
+        _openSheet(context, const IdentityVerificationSheet());
       case 'Editar perfil':
         Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const EditProfilePage()),
         );
       case 'Fotos':
         _openSheet(context, const EditPhotosSheet());
+      case 'Identidad y preferencias':
+        _openSheet(context, const IdentityPreferencesSheet());
       case 'Quién quiero conocer':
         final discoveryState = ref.read(discoveryControllerProvider);
         final discoveryController = ref.read(

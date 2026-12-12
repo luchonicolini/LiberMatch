@@ -51,7 +51,7 @@ class _DiscoveryPreferencesSheetState
       preferences.maxAge.toDouble(),
     );
     _selectedIntentions = {...preferences.selectedIntentions};
-    _distanceKm = preferences.distanceBand.maxKm.toDouble().clamp(0, 100);
+    _distanceKm = preferences.maxDistanceKm.toDouble().clamp(1, 100);
     _expandDistanceIfEmpty = preferences.expandDistanceIfEmpty;
     _expandAgeIfEmpty = preferences.expandAgeIfEmpty;
     _discoveryEnabled = preferences.discoveryEnabled;
@@ -64,13 +64,15 @@ class _DiscoveryPreferencesSheetState
       if (_selectedIntentions.contains(intention)) {
         _selectedIntentions.remove(intention);
       } else {
-        _selectedIntentions.add(intention);
+        _selectedIntentions
+          ..clear()
+          ..add(intention);
       }
     });
   }
 
   void _applyAndClose() {
-    final km = _distanceKm.round();
+    final km = _distanceKm.round().clamp(1, 100);
     final mappedBand = km <= 5
         ? DistanceBand.under5Km
         : (km <= 15 ? DistanceBand.fiveTo10Km : DistanceBand.tenTo25Km);
@@ -80,6 +82,7 @@ class _DiscoveryPreferencesSheetState
         maxAge: _ageRange.end.round(),
         selectedIntentions: _selectedIntentions,
         distanceBand: mappedBand,
+        maxDistanceKm: km,
         expandDistanceIfEmpty: _expandDistanceIfEmpty,
         expandAgeIfEmpty: _expandAgeIfEmpty,
         discoveryEnabled: _discoveryEnabled,
@@ -209,10 +212,10 @@ class _DiscoveryPreferencesSheetState
                                 trackHeight: 4,
                               ),
                               child: Slider(
-                                value: _distanceKm,
-                                min: 0,
+                                value: _distanceKm.clamp(1, 100),
+                                min: 1,
                                 max: 100,
-                                divisions: 20,
+                                divisions: 99,
                                 label: '${_distanceKm.round()} km',
                                 onChanged: (value) {
                                   setState(() => _distanceKm = value);

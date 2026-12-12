@@ -162,9 +162,39 @@ void main() {
         expect(container.read(onboardingControllerProvider).currentStep, 1);
       },
     );
+
+    test(
+      'resets onboarding state when account is deleted or signed out',
+      () async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        final accessNotifier = container.read(
+          accessControllerProvider.notifier,
+        );
+        accessNotifier.confirmBirthDate(DateTime(1998, 5, 10));
+        accessNotifier.signInLocally();
+
+        final onboardingNotifier = container.read(
+          onboardingControllerProvider.notifier,
+        );
+        onboardingNotifier.updateName('Luciano');
+        expect(
+          container.read(onboardingControllerProvider).profile.name,
+          'Luciano',
+        );
+
+        await accessNotifier.deleteAccount();
+        expect(
+          container.read(onboardingControllerProvider).profile.name,
+          isEmpty,
+        );
+        expect(container.read(onboardingControllerProvider).currentStep, 0);
+      },
+    );
   });
 
-  testWidgets('completes full 11-step onboarding wizard and navigates home', (
+  testWidgets('completes full 12-step onboarding wizard and navigates home', (
     tester,
   ) async {
     final router = GoRouter(
@@ -258,8 +288,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Step 7/11: Study / occupation (skippable)
-    expect(find.text('Estudios o actividad'), findsOneWidget);
+    // Step 7/12: Study / occupation (skippable)
+    expect(find.text('Estudios y ocupación'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('onboarding-top-skip')));
     await tester.pumpAndSettle();
 
@@ -284,8 +314,37 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Step 10/11: Bio, prompt & interests
-    expect(find.text('Sobre vos e intereses'), findsOneWidget);
+    // Step 10/12: Interests (skippable, optional up to 6)
+    expect(find.text('Tus intereses'), findsOneWidget);
+    expect(find.text('0/6'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('onboarding-top-skip')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Café'));
+    await tester.pumpAndSettle();
+    expect(find.text('1/6'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-continue-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 11/12: Story & featured prompt (skippable)
+    expect(find.text('Tu historia'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('onboarding-top-skip')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-prompt-selector')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No son vacaciones si no...'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('onboarding-prompt-input')),
+      'Hay un buen café de especialidad cerca.',
+    );
     await tester.enterText(
       find.byKey(const ValueKey<String>('onboarding-bio-input')),
       'Ilustradora y fan del café de especialidad.',
@@ -296,7 +355,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Step 11/11: Device location + optional affinity
+    // Step 12/12: Device location + optional affinity
     expect(find.text('Ciudad y afinidad'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey<String>('onboarding-detect-location')),

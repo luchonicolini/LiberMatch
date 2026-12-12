@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../../discovery/presentation/pages/discovery_profile_detail_page.dart';
 import '../../discovery/presentation/widgets/discovery_badges.dart';
 import '../../discovery/presentation/widgets/match_celebration_dialog.dart';
 import '../../messaging/presentation/pages/chat_page.dart';
+import '../../safety/data/supabase_safety_repository.dart';
 import 'state/likes_controller.dart';
 
 enum _LikesTab { likedYou, viewedYou }
@@ -95,7 +97,7 @@ class _LikesPageState extends ConsumerState<LikesPage> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _activeTab == _LikesTab.likedYou
-                    ? 'Personas que ya mostraron interés en tu perfil. Entrá al perfil para elegir.'
+                    ? 'Personas que ya mostraron interés en vos. Elegí si querés conectar o entrá para conocerlas mejor.'
                     : 'Personas que visitaron tu perfil recientemente.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.ink.withValues(alpha: 0.68),
@@ -103,108 +105,126 @@ class _LikesPageState extends ConsumerState<LikesPage> {
               ),
               const SizedBox(height: AppSpacing.md),
               Expanded(
-                child: _activeTab == _LikesTab.likedYou
-                    ? (incomingLikes.isEmpty
-                          ? _EmptyLikesView(
-                              icon: Icons.favorite_outline_rounded,
-                              title: 'Sin likes pendientes',
-                              subtitle:
-                                  'Cuando alguien muestre interés en tu perfil, va a aparecer acá para que entres y elijas si querés conectar.',
-                              onExplore: () =>
-                                  context.goNamed(AppRoutes.discoveryName),
-                            )
-                          : GridView.builder(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.xl,
-                              ),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    childAspectRatio: 0.82,
-                                    crossAxisSpacing: AppSpacing.sm,
-                                    mainAxisSpacing: AppSpacing.sm,
-                                  ),
-                              itemCount: incomingLikes.length,
-                              itemBuilder: (context, index) {
-                                final profile = incomingLikes[index];
-                                return _ProfileGridCard(
-                                  cardKey: ValueKey<String>(
-                                    'like-card-${profile.id}',
-                                  ),
-                                  profile: profile,
-                                  onPass: () => controller.passLike(profile.id),
-                                  onConnect: () => _acceptAndCelebrate(
-                                    context,
-                                    controller,
-                                    profile.id,
-                                  ),
-                                  onTap: () => _openDetail(
-                                    context,
-                                    profile: profile,
-                                    onPass: () =>
-                                        controller.passLike(profile.id),
-                                    onConnect: () => _acceptAndCelebrate(
-                                      context,
-                                      controller,
-                                      profile.id,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ))
-                    : (profileViews.isEmpty
-                          ? _EmptyLikesView(
-                              icon: Icons.visibility_outlined,
-                              title: 'Sin visitas recientes',
-                              subtitle:
-                                  'Cuando alguien visite tu perfil desde Descubrir, va a aparecer en esta sección.',
-                              onExplore: () =>
-                                  context.goNamed(AppRoutes.discoveryName),
-                            )
-                          : GridView.builder(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.xl,
-                              ),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    childAspectRatio: 0.82,
-                                    crossAxisSpacing: AppSpacing.sm,
-                                    mainAxisSpacing: AppSpacing.sm,
-                                  ),
-                              itemCount: profileViews.length,
-                              itemBuilder: (context, index) {
-                                final entry = profileViews[index];
-                                return _ProfileGridCard(
-                                  cardKey: ValueKey<String>(
-                                    'view-card-${entry.profile.id}',
-                                  ),
-                                  profile: entry.profile,
-                                  topBadgeLabel: entry.viewedAtLabel,
-                                  onTap: () => _openDetail(
-                                    context,
-                                    profile: entry.profile,
-                                    onPass: () => controller.dismissProfileView(
-                                      entry.profile.id,
-                                    ),
-                                    onConnect: () {
-                                      controller.dismissProfileView(
-                                        entry.profile.id,
-                                      );
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Mostraste interés en ${entry.profile.name}.',
-                                          ),
+                child: likesState.isLoading && activeCount == 0
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.deepViolet,
+                        ),
+                      )
+                    : PageTransitionSwitcher(
+                        duration: AppMotion.resolve(context, AppMotion.medium),
+                        reverse: _activeTab == _LikesTab.likedYou,
+                        transitionBuilder:
+                            (child, primaryAnimation, secondaryAnimation) {
+                              return SharedAxisTransition(
+                                animation: primaryAnimation,
+                                secondaryAnimation: secondaryAnimation,
+                                transitionType:
+                                    SharedAxisTransitionType.horizontal,
+                                fillColor: Colors.transparent,
+                                child: child,
+                              );
+                            },
+                        child: KeyedSubtree(
+                          key: ValueKey<_LikesTab>(_activeTab),
+                          child: _activeTab == _LikesTab.likedYou
+                              ? (incomingLikes.isEmpty
+                                    ? _EmptyLikesView(
+                                        icon: Icons.favorite_outline_rounded,
+                                        title: 'Sin likes pendientes',
+                                        subtitle:
+                                            'Cuando alguien muestre interés en tu perfil, va a aparecer acá para que entres y elijas si querés conectar.',
+                                        onExplore: () => context.goNamed(
+                                          AppRoutes.discoveryName,
                                         ),
-                                      );
-                                    },
-                                  ),
-                                );
-                              },
-                            )),
+                                      )
+                                    : GridView.builder(
+                                        padding: const EdgeInsets.only(
+                                          bottom: AppSpacing.xl,
+                                        ),
+                                        gridDelegate:
+                                            const SliverGridDelegateWithFixedCrossAxisCount(
+                                              crossAxisCount: 2,
+                                              childAspectRatio: 0.82,
+                                              crossAxisSpacing: AppSpacing.sm,
+                                              mainAxisSpacing: AppSpacing.sm,
+                                            ),
+                                        itemCount: incomingLikes.length,
+                                        itemBuilder: (context, index) {
+                                          final profile = incomingLikes[index];
+                                          return _buildOpenContainerCard(
+                                            context,
+                                            cardKey: ValueKey<String>(
+                                              'like-card-${profile.id}',
+                                            ),
+                                            profile: profile,
+                                            onPass: () =>
+                                                controller.passLike(profile.id),
+                                            onConnect: () =>
+                                                _acceptAndCelebrate(
+                                                  context,
+                                                  controller,
+                                                  profile.id,
+                                                ),
+                                            showCardActions: true,
+                                          );
+                                        },
+                                      ))
+                              : (profileViews.isEmpty
+                                    ? _EmptyLikesView(
+                                        icon: Icons.visibility_outlined,
+                                        title: 'Sin visitas recientes',
+                                        subtitle:
+                                            'Cuando alguien visite tu perfil desde Descubrir, va a aparecer en esta sección.',
+                                        onExplore: () => context.goNamed(
+                                          AppRoutes.discoveryName,
+                                        ),
+                                      )
+                                    : GridView.builder(
+                                        padding: const EdgeInsets.only(
+                                          bottom: AppSpacing.xl,
+                                        ),
+                                        gridDelegate:
+                                            const SliverGridDelegateWithFixedCrossAxisCount(
+                                              crossAxisCount: 2,
+                                              childAspectRatio: 0.82,
+                                              crossAxisSpacing: AppSpacing.sm,
+                                              mainAxisSpacing: AppSpacing.sm,
+                                            ),
+                                        itemCount: profileViews.length,
+                                        itemBuilder: (context, index) {
+                                          final entry = profileViews[index];
+                                          return _buildOpenContainerCard(
+                                            context,
+                                            cardKey: ValueKey<String>(
+                                              'view-card-${entry.profile.id}',
+                                            ),
+                                            profile: entry.profile,
+                                            topBadgeLabel: entry.viewedAtLabel,
+                                            onPass: () =>
+                                                controller.dismissProfileView(
+                                                  entry.profile.id,
+                                                ),
+                                            onConnect: () {
+                                              controller.dismissProfileView(
+                                                entry.profile.id,
+                                              );
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    'Mostraste interés en ${entry.profile.name}.',
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            showCardActions: false,
+                                          );
+                                        },
+                                      )),
+                        ),
+                      ),
               ),
             ],
           ),
@@ -224,8 +244,12 @@ class _LikesPageState extends ConsumerState<LikesPage> {
   }
 
   void _showMatchDialog(BuildContext context, ConnectionMatch match) {
-    showDialog<void>(
+    showModal<void>(
       context: context,
+      configuration: FadeScaleTransitionConfiguration(
+        transitionDuration: AppMotion.resolve(context, AppMotion.medium),
+        reverseTransitionDuration: AppMotion.resolve(context, AppMotion.fast),
+      ),
       builder: (dialogContext) => MatchCelebrationDialog(
         match: match,
         onSendMessage: () {
@@ -241,19 +265,62 @@ class _LikesPageState extends ConsumerState<LikesPage> {
     );
   }
 
-  void _openDetail(
+  Widget _buildOpenContainerCard(
     BuildContext context, {
+    required Key cardKey,
     required DiscoveryProfile profile,
     required VoidCallback onPass,
     required VoidCallback onConnect,
+    required bool showCardActions,
+    String? topBadgeLabel,
   }) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => DiscoveryProfileDetailPage(
-          profile: profile,
-          onPass: onPass,
-          onConnect: onConnect,
-        ),
+    final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
+    return OpenContainer(
+      transitionDuration: AppMotion.resolve(context, AppMotion.medium),
+      transitionType: ContainerTransitionType.fadeThrough,
+      closedElevation: 0,
+      openElevation: 0,
+      closedColor: Colors.transparent,
+      openColor: AppColors.warmPaper,
+      closedShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+      ),
+      openBuilder: (_, _) => DiscoveryProfileDetailPage(
+        profile: profile,
+        onPass: onPass,
+        onConnect: onConnect,
+        onBlock: () async {
+          if (!SupabaseSafetyRepository.isUuid(profile.id)) {
+            ref
+                .read(localBlockedProfilesProvider.notifier)
+                .block(profile.id, profile.name);
+            return;
+          }
+          await safetyRepo?.blockUser(profile.id);
+        },
+        onReport: (submission) async {
+          if (submission.alsoBlock &&
+              !SupabaseSafetyRepository.isUuid(profile.id)) {
+            ref
+                .read(localBlockedProfilesProvider.notifier)
+                .block(profile.id, profile.name);
+            return;
+          }
+          await safetyRepo?.submitReport(
+            targetUserId: profile.id,
+            reason: submission.reason,
+            details: submission.details,
+            alsoBlock: submission.alsoBlock,
+          );
+        },
+      ),
+      closedBuilder: (_, openContainer) => _ProfileGridCard(
+        cardKey: cardKey,
+        profile: profile,
+        topBadgeLabel: topBadgeLabel,
+        onPass: showCardActions ? onPass : null,
+        onConnect: showCardActions ? onConnect : null,
+        onTap: openContainer,
       ),
     );
   }
@@ -487,10 +554,10 @@ class _ProfileGridCard extends StatelessWidget {
                             semanticLabel: 'Pasar a ${profile.name}',
                             haptic: EditorialHaptic.selection,
                             borderRadius: BorderRadius.circular(999),
-                            minSize: const Size(0, 40),
+                            minSize: const Size(0, 44),
                             onPressed: onPass,
                             child: Container(
-                              height: 38,
+                              height: 44,
                               decoration: BoxDecoration(
                                 color: AppColors.white.withValues(alpha: 0.18),
                                 borderRadius: BorderRadius.circular(999),
@@ -515,10 +582,10 @@ class _ProfileGridCard extends StatelessWidget {
                             semanticLabel: 'Conectar con ${profile.name}',
                             haptic: EditorialHaptic.medium,
                             borderRadius: BorderRadius.circular(999),
-                            minSize: const Size(0, 40),
+                            minSize: const Size(0, 44),
                             onPressed: onConnect,
                             child: Container(
-                              height: 38,
+                              height: 44,
                               decoration: BoxDecoration(
                                 color: AppColors.deepViolet,
                                 borderRadius: BorderRadius.circular(999),

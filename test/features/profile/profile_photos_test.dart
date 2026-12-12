@@ -11,9 +11,11 @@ import 'package:libermatch/app/theme/app_theme.dart';
 import 'package:libermatch/features/discovery/data/repositories/supabase_discovery_repository.dart';
 import 'package:libermatch/features/discovery/domain/entities/discovery_profile.dart';
 import 'package:libermatch/features/discovery/presentation/widgets/discovery_badges.dart';
+import 'package:libermatch/features/onboarding/domain/entities/onboarding_profile.dart';
 import 'package:libermatch/features/onboarding/presentation/state/onboarding_controller.dart';
 import 'package:libermatch/features/profile/data/supabase_profile_photos_repository.dart';
 import 'package:libermatch/features/profile/presentation/widgets/profile_photo_grid.dart';
+import 'package:libermatch/features/profile/presentation/widgets/profile_preview_sheet.dart';
 
 /// Valid 1x1 transparent PNG for deterministic widget tests without network I/O.
 final Uint8List _tinyPngBytes = base64Decode(
@@ -270,6 +272,62 @@ void main() {
 
         expect(find.bySemanticsLabel('Retrato en memoria'), findsOneWidget);
         expect(find.byType(Image), findsOneWidget);
+        expect(find.text('Sobre mí'), findsNothing);
+        expect(find.text('En busca de'), findsNothing);
+        expect(find.text('Mi fin de semana ideal incluye...'), findsNothing);
+        expect(find.text('Bloquear a Lucía'), findsNothing);
+        expect(find.text('Reportar a Lucía'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'ProfilePreviewSheet renders real photoSlots and falls back when empty',
+      (tester) async {
+        final withPhoto = OnboardingProfile(
+          name: 'Lucía',
+          photoLabels: const ['Foto principal'],
+          photoSlots: [
+            ProfilePhotoSlot(
+              position: 0,
+              label: 'Foto principal',
+              bytes: _tinyPngBytes,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: ProfilePreviewSheet(profile: withPhoto),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(Image), findsOneWidget);
+        expect(find.text('Sobre mí'), findsNothing);
+        expect(find.text('En busca de'), findsNothing);
+        expect(find.text('Mi fin de semana ideal incluye...'), findsNothing);
+        expect(find.text('Bloquear a Lucía'), findsNothing);
+        expect(find.text('Reportar a Lucía'), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        const withoutPhoto = OnboardingProfile(
+          name: 'Lucía',
+          photoLabels: [],
+          photoSlots: [],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            theme: AppTheme.light,
+            home: const ProfilePreviewSheet(profile: withoutPhoto),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(Image), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

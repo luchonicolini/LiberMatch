@@ -23,7 +23,7 @@ class MessagingPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final matches = ref.watch(connectionsControllerProvider);
     final activeChats = matches.where((m) => m.hasMessages).toList();
-    final waitingChats = matches.where((m) => !m.hasMessages).toList();
+    final topMatches = matches;
 
     return Scaffold(
       backgroundColor: AppColors.warmPaper,
@@ -48,76 +48,132 @@ class MessagingPage extends ConsumerWidget {
                         color: AppColors.ink,
                       ),
                     ),
-                    if (waitingChats.isNotEmpty) ...[
+                    if (topMatches.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.md),
                       Text(
-                        'Listos para saludar',
+                        'Tus matches',
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: AppColors.ink.withValues(alpha: 0.65),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.sm,
-                        children: waitingChats.map((match) {
-                          return EditorialPressable(
-                            haptic: EditorialHaptic.selection,
-                            borderRadius: BorderRadius.circular(999),
-                            onPressed: () => _openChat(context, match.id),
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: AppColors.ink.withValues(alpha: 0.08),
+                      SizedBox(
+                        height: 168,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: topMatches.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(width: AppSpacing.sm),
+                          itemBuilder: (context, index) {
+                            final match = topMatches[index];
+                            return EditorialPressable(
+                              haptic: EditorialHaptic.selection,
+                              borderRadius: BorderRadius.circular(18),
+                              onPressed: () => _openChat(context, match.id),
+                              child: Container(
+                                width: 118,
+                                height: 168,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: AppColors.ink.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  ClipOval(
-                                    child: SizedBox(
-                                      width: 32,
-                                      height: 32,
-                                      child: EditorialPortraitBackdrop(
-                                        photo: match.profile.photos.first,
-                                      ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    EditorialPortraitBackdrop(
+                                      photo: match.profile.photos.first,
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    match.profile.name,
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      color: AppColors.ink,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () =>
-                                        _confirmDeleteChat(context, ref, match),
-                                    child: Semantics(
-                                      button: true,
-                                      label: 'Eliminar a ${match.profile.name}',
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(4),
-                                        child: Icon(
-                                          Icons.close_rounded,
-                                          size: 16,
-                                          color: AppColors.ink.withValues(
-                                            alpha: 0.45,
+                                    Positioned.fill(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.black.withValues(
+                                                alpha: 0.08,
+                                              ),
+                                              Colors.transparent,
+                                              Colors.black.withValues(
+                                                alpha: 0.72,
+                                              ),
+                                            ],
+                                            stops: const [0.0, 0.45, 1.0],
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    Positioned(
+                                      top: 6,
+                                      right: 6,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => _confirmDeleteChat(
+                                          context,
+                                          ref,
+                                          match,
+                                        ),
+                                        child: Semantics(
+                                          button: true,
+                                          label:
+                                              'Eliminar a ${match.profile.name}',
+                                          child: Container(
+                                            padding: const EdgeInsets.all(5),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.42,
+                                              ),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.close_rounded,
+                                              size: 14,
+                                              color: AppColors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      left: 10,
+                                      right: 10,
+                                      bottom: 10,
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              match.profile.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: theme.textTheme.labelLarge
+                                                  ?.copyWith(
+                                                    color: AppColors.white,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          ),
+                                          if (match.profile.isVerified) ...[
+                                            const SizedBox(width: 4),
+                                            const Icon(
+                                              Icons.verified_rounded,
+                                              size: 15,
+                                              color: AppColors.verifiedBlue,
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        }).toList(),
+                            );
+                          },
+                        ),
                       ),
                     ],
                     const SizedBox(height: AppSpacing.lg),
@@ -133,16 +189,91 @@ class MessagingPage extends ConsumerWidget {
                         padding: const EdgeInsets.all(AppSpacing.lg),
                         decoration: BoxDecoration(
                           color: AppColors.white,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(24),
                           border: Border.all(
-                            color: AppColors.ink.withValues(alpha: 0.06),
+                            color: AppColors.ink.withValues(alpha: 0.08),
                           ),
                         ),
-                        child: Text(
-                          'Todavía no iniciaste ninguna charla. Tocá una conexión arriba para enviar el primer mensaje.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: AppColors.ink.withValues(alpha: 0.7),
-                          ),
+                        child: Column(
+                          children: [
+                            TweenAnimationBuilder<double>(
+                              tween: Tween<double>(
+                                begin: MediaQuery.disableAnimationsOf(context)
+                                    ? 1.0
+                                    : 0.0,
+                                end: 1.0,
+                              ),
+                              duration: const Duration(milliseconds: 500),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, value, child) {
+                                return Opacity(
+                                  opacity: value,
+                                  child: Transform.scale(
+                                    scale: 0.92 + (0.08 * value),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(20),
+                                child: Image.asset(
+                                  'assets/branding/match_empty_state_illustration.jpg',
+                                  width: 140,
+                                  height: 140,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const SizedBox(
+                                        width: 80,
+                                        height: 80,
+                                        child: Icon(
+                                          Icons.chat_bubble_outline_rounded,
+                                          size: 40,
+                                          color: AppColors.deepViolet,
+                                        ),
+                                      ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.lavender.withValues(
+                                  alpha: 0.22,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                'NUEVA CONEXIÓN',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.deepViolet,
+                                  letterSpacing: 1.0,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'Rompé el hielo',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Ya conectaron. Enviá un primer mensaje para empezar la conversación.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: AppColors.ink.withValues(alpha: 0.72),
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
                         ),
                       )
                     else
@@ -216,7 +347,7 @@ class MessagingPage extends ConsumerWidget {
   }
 
   void _openChat(BuildContext context, String matchId) {
-    Navigator.of(context).push<void>(
+    Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute<void>(builder: (_) => ChatPage(matchId: matchId)),
     );
   }
@@ -269,15 +400,36 @@ class MessagingPage extends ConsumerWidget {
       profileName: match.profile.name,
     );
     if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
-    if (safetyRepo != null) {
-      await safetyRepo.blockUser(match.profile.id);
+    if (!SupabaseSafetyRepository.isUuid(match.profile.id)) {
+      ref
+          .read(localBlockedProfilesProvider.notifier)
+          .block(match.profile.id, match.profile.name);
+    } else if (safetyRepo != null) {
+      try {
+        await safetyRepo.blockUser(match.profile.id);
+      } catch (_) {
+        if (!context.mounted) return;
+        messenger
+          ?..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                'No pudimos bloquear a ${match.profile.name}. Intentá de nuevo.',
+              ),
+            ),
+          );
+        return;
+      }
     }
     if (!context.mounted) return;
     ref.read(connectionsControllerProvider.notifier).removeConnection(match.id);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text('Bloqueaste a ${match.profile.name}.')),
-    );
+    messenger
+      ?..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text('Bloqueaste a ${match.profile.name}.')),
+      );
   }
 }
 

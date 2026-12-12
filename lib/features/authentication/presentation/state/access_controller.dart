@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/logging/app_logger.dart';
-import '../../../connections/presentation/state/connections_controller.dart';
-import '../../../discovery/presentation/state/discovery_controller.dart';
-import '../../../likes/presentation/state/likes_controller.dart';
+import '../../../safety/data/supabase_safety_repository.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/access_state.dart';
 
@@ -145,7 +143,7 @@ class AccessController extends Notifier<AccessState> {
     if (repo != null) {
       await repo.deleteAccount();
     }
-    _invalidateUserScopedProviders();
+    ref.read(localBlockedProfilesProvider.notifier).clear();
     state = const AccessState.unauthenticated();
   }
 
@@ -169,10 +167,10 @@ class AccessController extends Notifier<AccessState> {
     }
   }
 
-  /// Clears session, user-scoped providers, and eligibility state.
+  /// Clears session and eligibility state; user-scoped controllers react to
+  /// `isAuthenticated` changes automatically.
   Future<void> signOut() async {
     final repo = ref.read(authRepositoryProvider);
-    _invalidateUserScopedProviders();
     state = const AccessState.unauthenticated();
     if (repo == null) return;
 
@@ -185,12 +183,6 @@ class AccessController extends Notifier<AccessState> {
         stackTrace: stackTrace,
       );
     }
-  }
-
-  void _invalidateUserScopedProviders() {
-    ref.invalidate(discoveryControllerProvider);
-    ref.invalidate(connectionsControllerProvider);
-    ref.invalidate(likesControllerProvider);
   }
 }
 

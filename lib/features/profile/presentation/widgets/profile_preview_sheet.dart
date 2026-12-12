@@ -25,19 +25,32 @@ class ProfilePreviewSheet extends StatelessWidget {
   DiscoveryProfile _toDiscoveryProfile(OnboardingProfile source) {
     final displayName = source.name.trim().isNotEmpty
         ? source.name.trim()
-        : 'Valentina';
-    final displayAge = _computeAge(source.birthDate) ?? 29;
-    final displayCity = source.city.trim().isNotEmpty
-        ? source.city.trim()
-        : 'Palermo, CABA';
-    final bioText = source.bio.trim().isNotEmpty
-        ? source.bio.trim()
-        : 'Diseño, café de especialidad y charlas largas sin apuro.';
-    final intentions = source.intentions.isNotEmpty
-        ? source.intentions.toList()
-        : const [ConnectionIntention.seriousRelationship];
+        : 'Tu perfil';
+    final displayAge = _computeAge(source.birthDate) ?? 18;
+    final displayCity = source.city.trim();
+    final bioText = source.bio.trim();
+    final intentions = source.intentions.toList();
+    final promptAnswer = source.promptAnswer.trim();
+    final hasPrompt =
+        source.promptQuestion.trim().isNotEmpty && promptAnswer.isNotEmpty;
 
-    final photos = source.photoLabels.isNotEmpty
+    final visualSlots = source.photoSlots
+        .where((slot) => slot.hasVisualMedia)
+        .toList();
+    final photos = visualSlots.isNotEmpty
+        ? visualSlots
+              .map(
+                (slot) => DiscoveryPhoto(
+                  id: slot.remoteId ?? 'preview_${slot.position}',
+                  semanticLabel: slot.label,
+                  networkUrl: slot.signedUrl,
+                  memoryBytes: slot.bytes,
+                  toneHexTop: 0xFF4A2545,
+                  toneHexBottom: 0xFF2B1628,
+                ),
+              )
+              .toList()
+        : source.photoLabels.isNotEmpty
         ? source.photoLabels
               .asMap()
               .entries
@@ -71,6 +84,10 @@ class ProfilePreviewSheet extends StatelessWidget {
         (label: 'Bebida', value: source.drinkHabit!),
       if (source.smokeHabit != null)
         (label: 'Tabaco', value: source.smokeHabit!),
+      if (source.childrenPreference != null)
+        (label: 'Hijos', value: source.childrenPreference!),
+      if (source.zodiacSign != null)
+        (label: 'Signo', value: source.zodiacSign!),
     ];
 
     return DiscoveryProfile(
@@ -78,14 +95,14 @@ class ProfilePreviewSheet extends StatelessWidget {
       name: displayName,
       age: displayAge,
       city: displayCity,
-      distanceBand: DistanceBand.under5Km,
+      distanceBand: source.distanceBand,
       intentions: intentions,
       shortBio: bioText,
       fullBio: bioText,
       interests: source.interests,
       photos: photos,
-      promptQuestion: source.promptQuestion,
-      promptAnswer: source.promptAnswer,
+      promptQuestion: hasPrompt ? source.promptQuestion.trim() : null,
+      promptAnswer: hasPrompt ? promptAnswer : null,
       occupation: source.educationOrOccupation.trim().isNotEmpty
           ? source.educationOrOccupation.trim()
           : null,

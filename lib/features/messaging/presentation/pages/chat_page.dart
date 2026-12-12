@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../shared/widgets/editorial_network_image.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
 import '../../../connections/domain/entities/connection_match.dart';
 import '../../../connections/presentation/state/connections_controller.dart';
@@ -24,10 +27,13 @@ class ChatPage extends ConsumerStatefulWidget {
 class _ChatPageState extends ConsumerState<ChatPage> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  RealtimeChannel? _presenceChannel;
+  bool _peerOnline = false;
 
   @override
   void initState() {
     super.initState();
+    _initPresence();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref
@@ -37,11 +43,99 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     });
   }
 
+  void _initPresence() {
+    try {
+      final client = Supabase.instance.client;
+      final uid = client.auth.currentUser?.id;
+      if (uid == null) return;
+
+      final channel = client.channel('chat_presence:${widget.matchId}');
+      channel
+          .onPresenceSync((_) {
+            final state = channel.presenceState();
+            final otherOnline = state.any(
+              (presence) => presence.presences.any(
+                (item) => item.payload['user_id'] != uid,
+              ),
+            );
+            if (mounted && otherOnline != _peerOnline) {
+              setState(() => _peerOnline = otherOnline);
+            }
+          })
+          .subscribe((status, _) async {
+            if (status == RealtimeSubscribeStatus.subscribed) {
+              await channel.track({'user_id': uid});
+            }
+          });
+      _presenceChannel = channel;
+    } catch (_) {
+      // Offline/test mode: keep _peerOnline = false.
+    }
+  }
+
   @override
   void dispose() {
+    final channel = _presenceChannel;
+    if (channel != null) {
+      try {
+        Supabase.instance.client.removeChannel(channel);
+      } catch (_) {}
+    }
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+
+      final client = Supabase.instance.client;
+      final uid = client.auth.currentUser?.id;
+      if (uid == null) return;
+
+      final bytes = await picked.readAsBytes();
+      final path =
+          '${widget.matchId}/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await client.storage
+          .from('chat-attachments')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+          );
+      final signedUrl = await client.storage
+          .from('chat-attachments')
+          .createSignedUrl(path, 60 * 60 * 24 * 7);
+
+      ref
+          .read(connectionsControllerProvider.notifier)
+          .sendMessage(widget.matchId, '[img:$signedUrl]');
+      _scrollToBottom();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No pudimos enviar la imagen. Intentá de nuevo.'),
+        ),
+      );
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   void _send() {
@@ -98,23 +192,80 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         titleSpacing: 0,
         title: Row(
           children: [
-            ClipOval(
-              child: SizedBox(
-                width: 38,
-                height: 38,
-                child: EditorialPortraitBackdrop(photo: profile.photos.first),
-              ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                ClipOval(
+                  child: SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: EditorialPortraitBackdrop(
+                      photo: profile.photos.first,
+                    ),
+                  ),
+                ),
+                if (_peerOnline)
+                  Positioned(
+                    right: -1,
+                    bottom: -1,
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF22C55E),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.warmPaper,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: Text(
-                '${profile.name} ${profile.age}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w700,
-                ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${profile.name} ${profile.age}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      if (_peerOnline) ...[
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF22C55E),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                      ],
+                      Text(
+                        _peerOnline ? 'En línea' : 'Desconectado',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          color: _peerOnline
+                              ? const Color(0xFF15803D)
+                              : AppColors.ink.withValues(alpha: 0.56),
+                          fontWeight: _peerOnline
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
             if (profile.isVerified) ...[
@@ -143,23 +294,43 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   profileName: profile.name,
                 );
                 if (confirmed != true || !context.mounted) return;
+                final messenger = ScaffoldMessenger.maybeOf(context);
                 final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
-                if (safetyRepo != null) {
-                  await safetyRepo.blockUser(profile.id);
+                if (!SupabaseSafetyRepository.isUuid(profile.id)) {
+                  ref
+                      .read(localBlockedProfilesProvider.notifier)
+                      .block(profile.id, profile.name);
+                } else if (safetyRepo != null) {
+                  try {
+                    await safetyRepo.blockUser(profile.id);
+                  } catch (_) {
+                    if (!context.mounted) return;
+                    messenger
+                      ?..clearSnackBars()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'No pudimos bloquear a ${profile.name}. Intentá de nuevo.',
+                          ),
+                        ),
+                      );
+                    return;
+                  }
                 }
                 if (!context.mounted) return;
-                final messenger = ScaffoldMessenger.maybeOf(context);
                 ref
                     .read(connectionsControllerProvider.notifier)
                     .removeConnection(match.id);
                 Navigator.of(context).pop();
-                messenger?.showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '${profile.name} fue bloqueado/a. Se cerró la conversación.',
+                messenger
+                  ?..clearSnackBars()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '${profile.name} fue bloqueado/a. Se cerró la conversación.',
+                      ),
                     ),
-                  ),
-                );
+                  );
                 return;
               }
 
@@ -169,14 +340,34 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   profileName: profile.name,
                 );
                 if (submission == null || !context.mounted) return;
+                final messenger = ScaffoldMessenger.maybeOf(context);
                 final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
-                if (safetyRepo != null) {
-                  await safetyRepo.submitReport(
-                    targetUserId: profile.id,
-                    reason: submission.reason,
-                    details: submission.details,
-                    alsoBlock: submission.alsoBlock,
-                  );
+                if (submission.alsoBlock &&
+                    !SupabaseSafetyRepository.isUuid(profile.id)) {
+                  ref
+                      .read(localBlockedProfilesProvider.notifier)
+                      .block(profile.id, profile.name);
+                } else if (safetyRepo != null) {
+                  try {
+                    await safetyRepo.submitReport(
+                      targetUserId: profile.id,
+                      reason: submission.reason,
+                      details: submission.details,
+                      alsoBlock: submission.alsoBlock,
+                    );
+                  } catch (_) {
+                    if (!context.mounted) return;
+                    messenger
+                      ?..clearSnackBars()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'No pudimos enviar el reporte sobre ${profile.name}. Intentá de nuevo.',
+                          ),
+                        ),
+                      );
+                    return;
+                  }
                 }
                 if (!context.mounted) return;
                 if (submission.alsoBlock) {
@@ -185,6 +376,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       .removeConnection(match.id);
                   Navigator.of(context).pop();
                 }
+                messenger
+                  ?..clearSnackBars()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        submission.alsoBlock
+                            ? 'Reportamos y bloqueamos a ${profile.name}.'
+                            : 'Gracias por avisarnos. Revisaremos tu reporte sobre ${profile.name}.',
+                      ),
+                    ),
+                  );
               }
             },
             itemBuilder: (_) => [
@@ -278,6 +480,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               ),
               child: Row(
                 children: [
+                  IconButton(
+                    key: const Key('chat_attach_image_button'),
+                    tooltip: 'Enviar imagen',
+                    onPressed: _pickImage,
+                    icon: const Icon(
+                      Icons.photo_library_outlined,
+                      color: AppColors.deepViolet,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: TextField(
                       controller: _messageController,
@@ -369,13 +581,29 @@ class _MessageBubble extends StatelessWidget {
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,
           children: [
-            Text(
-              message.text,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: isMine ? AppColors.white : AppColors.ink,
-                height: 1.4,
+            if (message.text.startsWith('[img:') &&
+                message.text.endsWith(']')) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: EditorialNetworkImage(
+                  url: message.text.substring(5, message.text.length - 1),
+                  width: 220,
+                  alignment: Alignment.center,
+                  errorWidget: Icon(
+                    Icons.broken_image_outlined,
+                    size: 40,
+                    color: isMine ? AppColors.white : AppColors.ink,
+                  ),
+                ),
               ),
-            ),
+            ] else
+              Text(
+                message.text,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: isMine ? AppColors.white : AppColors.ink,
+                  height: 1.4,
+                ),
+              ),
             const SizedBox(height: 4),
             Text(
               message.timeLabel,

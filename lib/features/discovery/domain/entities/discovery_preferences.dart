@@ -10,6 +10,7 @@ class DiscoveryPreferences {
     required this.maxAge,
     required this.selectedIntentions,
     required this.distanceBand,
+    this.maxDistanceKm = 10,
     this.expandDistanceIfEmpty = false,
     this.expandAgeIfEmpty = false,
     this.discoveryEnabled = true,
@@ -29,6 +30,18 @@ class DiscoveryPreferences {
     );
   }
 
+  factory DiscoveryPreferences.forUserAge(int? userAge) {
+    if (userAge == null) return DiscoveryPreferences.defaults();
+    final minAge = (userAge - 5).clamp(absoluteMinAge, absoluteMaxAge);
+    final maxAge = (userAge + 6).clamp(minAge, absoluteMaxAge);
+    return DiscoveryPreferences(
+      minAge: minAge,
+      maxAge: maxAge,
+      selectedIntentions: const {ConnectionIntention.seriousRelationship},
+      distanceBand: DistanceBand.fiveTo10Km,
+    );
+  }
+
   static const int absoluteMinAge = 18;
   static const int absoluteMaxAge = 65;
 
@@ -36,6 +49,7 @@ class DiscoveryPreferences {
   final int maxAge;
   final Set<ConnectionIntention> selectedIntentions;
   final DistanceBand distanceBand;
+  final int maxDistanceKm;
   final bool expandDistanceIfEmpty;
   final bool expandAgeIfEmpty;
   final bool discoveryEnabled;
@@ -47,6 +61,7 @@ class DiscoveryPreferences {
     int? maxAge,
     Set<ConnectionIntention>? selectedIntentions,
     DistanceBand? distanceBand,
+    int? maxDistanceKm,
     bool? expandDistanceIfEmpty,
     bool? expandAgeIfEmpty,
     bool? discoveryEnabled,
@@ -58,6 +73,7 @@ class DiscoveryPreferences {
       maxAge: maxAge ?? this.maxAge,
       selectedIntentions: selectedIntentions ?? this.selectedIntentions,
       distanceBand: distanceBand ?? this.distanceBand,
+      maxDistanceKm: maxDistanceKm ?? this.maxDistanceKm,
       expandDistanceIfEmpty:
           expandDistanceIfEmpty ?? this.expandDistanceIfEmpty,
       expandAgeIfEmpty: expandAgeIfEmpty ?? this.expandAgeIfEmpty,

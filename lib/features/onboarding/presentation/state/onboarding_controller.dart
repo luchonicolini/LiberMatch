@@ -21,7 +21,7 @@ class OnboardingState {
     this.saveError,
   });
 
-  static const int totalSteps = 11;
+  static const int totalSteps = 12;
 
   final int currentStep;
   final OnboardingProfile profile;
@@ -33,7 +33,10 @@ class OnboardingState {
 
   /// Optional steps expose "Omitir" in the top-right bar.
   bool get isCurrentStepSkippable =>
-      currentStep == 6 || currentStep == 7 || currentStep == 9;
+      currentStep == 6 ||
+      currentStep == 7 ||
+      currentStep == 9 ||
+      currentStep == 10;
 
   bool get canProceed {
     switch (currentStep) {
@@ -55,9 +58,10 @@ class OnboardingState {
         return true;
       case 8: // Photos (min 1)
         return profile.photoLabels.isNotEmpty;
-      case 9: // Bio, prompt & interests (optional or min bio)
+      case 9: // Interests (optional)
+      case 10: // Bio & featured prompt (optional)
         return true;
-      case 10: // City/zone + optional affinity
+      case 11: // City/zone + optional affinity
         return profile.locationDetected && profile.city.trim().length >= 2;
       default:
         return false;
@@ -89,6 +93,7 @@ final onboardingControllerProvider =
 class OnboardingController extends Notifier<OnboardingState> {
   @override
   OnboardingState build() {
+    ref.watch(accessControllerProvider.select((s) => s.isAuthenticated));
     final hasSupabase = ref.watch(appConfigProvider).hasSupabaseConfig;
     final authRepo = ref.watch(authRepositoryProvider);
     if (authRepo != null) {
@@ -174,13 +179,9 @@ class OnboardingController extends Notifier<OnboardingState> {
   }
 
   void toggleLookingFor(LookingForOption option) {
-    final next = {...state.profile.lookingFor};
-    if (next.contains(option)) {
-      next.remove(option);
-    } else {
-      next.add(option);
-    }
-    state = state.copyWith(profile: state.profile.copyWith(lookingFor: next));
+    state = state.copyWith(
+      profile: state.profile.copyWith(lookingFor: {option}),
+    );
   }
 
   void toggleIntention(ConnectionIntention intention) {
@@ -233,6 +234,26 @@ class OnboardingController extends Notifier<OnboardingState> {
       profile: state.profile.copyWith(
         smokeHabit: isSame ? null : value,
         clearSmokeHabit: isSame,
+      ),
+    );
+  }
+
+  void setChildrenPreference(String value) {
+    final isSame = state.profile.childrenPreference == value;
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        childrenPreference: isSame ? null : value,
+        clearChildrenPreference: isSame,
+      ),
+    );
+  }
+
+  void setZodiacSign(String value) {
+    final isSame = state.profile.zodiacSign == value;
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        zodiacSign: isSame ? null : value,
+        clearZodiacSign: isSame,
       ),
     );
   }
@@ -460,7 +481,27 @@ class OnboardingController extends Notifier<OnboardingState> {
   }
 
   void updateDistanceBand(DistanceBand band) {
-    state = state.copyWith(profile: state.profile.copyWith(distanceBand: band));
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        distanceBand: band,
+        maxDistanceKm: band.maxKm,
+      ),
+    );
+  }
+
+  void updateMaxDistanceKm(int km) {
+    final clamped = km.clamp(1, 100);
+    final band = clamped <= 5
+        ? DistanceBand.under5Km
+        : clamped <= 10
+        ? DistanceBand.fiveTo10Km
+        : DistanceBand.tenTo25Km;
+    state = state.copyWith(
+      profile: state.profile.copyWith(
+        maxDistanceKm: clamped,
+        distanceBand: band,
+      ),
+    );
   }
 
   /// Toggles explicit consent for sensitive affinity data.
@@ -476,8 +517,12 @@ class OnboardingController extends Notifier<OnboardingState> {
 
   void selectPoliticalAffinity(String label) {
     if (!state.profile.politicalAffinityConsent) return;
+    final isSame = state.profile.politicalAffinityLabel == label;
     state = state.copyWith(
-      profile: state.profile.copyWith(politicalAffinityLabel: label),
+      profile: state.profile.copyWith(
+        politicalAffinityLabel: isSame ? null : label,
+        clearAffinityLabel: isSame,
+      ),
     );
   }
 

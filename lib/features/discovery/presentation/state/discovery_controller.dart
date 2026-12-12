@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/logging/app_logger.dart';
+import '../../../authentication/presentation/state/access_controller.dart';
 import '../../../connections/domain/entities/connection_match.dart';
 import '../../../connections/presentation/state/connections_controller.dart';
+import '../../../safety/data/supabase_safety_repository.dart';
 import '../../data/repositories/mock_discovery_repository.dart';
 import '../../data/repositories/supabase_discovery_repository.dart';
 import '../../domain/entities/discovery_preferences.dart';
@@ -91,10 +93,15 @@ final discoveryControllerProvider =
 class DiscoveryController extends Notifier<DiscoveryState> {
   @override
   DiscoveryState build() {
-    final defaults = DiscoveryPreferences.defaults();
+    ref.watch(accessControllerProvider.select((s) => s.isAuthenticated));
+    final birthDate = ref.watch(
+      accessControllerProvider.select((s) => s.birthDate),
+    );
+    final userAge = birthDate == null ? null : _ageFromBirthDate(birthDate);
+    final defaults = DiscoveryPreferences.forUserAge(userAge);
     final supabaseRepo = ref.watch(supabaseDiscoveryRepositoryProvider);
     if (supabaseRepo != null) {
-      unawaited(refreshFromBackend(defaults));
+      unawaited(Future.microtask(() => refreshFromBackend(defaults)));
       return DiscoveryState(
         profiles: const [],
         currentIndex: 0,
@@ -105,7 +112,11 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     }
 
     final repository = ref.watch(discoveryRepositoryProvider);
-    final profiles = repository.fetchProfiles(defaults);
+    final blockedIds = ref.watch(localBlockedProfilesProvider);
+    final profiles = repository
+        .fetchProfiles(defaults)
+        .where((p) => !blockedIds.containsKey(p.id))
+        .toList(growable: false);
 
     return DiscoveryState(
       profiles: profiles,
@@ -125,9 +136,14 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       final remoteProfiles = await supabaseRepo
           .fetchProfiles(targetPrefs)
           .timeout(const Duration(seconds: 10));
+      final blockedIds = ref.read(localBlockedProfilesProvider);
       final profiles = remoteProfiles.isNotEmpty
           ? remoteProfiles
-          : ref.read(discoveryRepositoryProvider).fetchProfiles(targetPrefs);
+          : ref
+                .read(discoveryRepositoryProvider)
+                .fetchProfiles(targetPrefs)
+                .where((p) => !blockedIds.containsKey(p.id))
+                .toList(growable: false);
       state = DiscoveryState(
         profiles: profiles,
         currentIndex: 0,
@@ -144,7 +160,7 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       state = state.copyWith(
         isLoading: false,
         errorMessage:
-            'No pudimos cargar perfiles. Revisá tu conexión e intentá de nuevo.',
+            'No pudimos encontrar perfiles cerca tuyo en este momento. Revisá tu conexión o ajustá tus preferencias.',
       );
     }
   }
@@ -277,7 +293,11 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     }
 
     final repository = ref.read(discoveryRepositoryProvider);
-    final filtered = repository.fetchProfiles(preferences);
+    final blockedIds = ref.read(localBlockedProfilesProvider);
+    final filtered = repository
+        .fetchProfiles(preferences)
+        .where((p) => !blockedIds.containsKey(p.id))
+        .toList(growable: false);
 
     state = DiscoveryState(
       profiles: filtered,
@@ -290,4 +310,14 @@ class DiscoveryController extends Notifier<DiscoveryState> {
   void resetPreferences() {
     applyPreferences(DiscoveryPreferences.defaults());
   }
+}
+
+int _ageFromBirthDate(DateTime birthDate) {
+  final now = DateTime.now();
+  var age = now.year - birthDate.year;
+  final hadBirthday =
+      now.month > birthDate.month ||
+      (now.month == birthDate.month && now.day >= birthDate.day);
+  if (!hadBirthday) age -= 1;
+  return age;
 }

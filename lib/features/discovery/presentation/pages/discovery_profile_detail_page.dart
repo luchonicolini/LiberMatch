@@ -379,55 +379,59 @@ class _DiscoveryProfileDetailPageState
                         ),
                         const SizedBox(height: AppSpacing.md),
                       ],
-                      _ProfileSectionCard(
-                        icon: Icons.search_rounded,
-                        title: 'En busca de',
-                        child: Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.sm,
-                          children: profile.intentions.asMap().entries.map((
-                            entry,
-                          ) {
-                            final isPrimary = entry.key == 0;
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isPrimary
-                                    ? AppColors.deepViolet
-                                    : AppColors.lavender.withValues(
-                                        alpha: 0.25,
-                                      ),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                entry.value.label,
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  fontSize: 13,
-                                  color: isPrimary
-                                      ? AppColors.white
-                                      : AppColors.ink,
+                      if (profile.intentions.isNotEmpty) ...[
+                        _ProfileSectionCard(
+                          icon: Icons.search_rounded,
+                          title: 'En busca de',
+                          child: Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            children: profile.intentions.asMap().entries.map((
+                              entry,
+                            ) {
+                              final isPrimary = entry.key == 0;
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
                                 ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      _ProfileSectionCard(
-                        icon: Icons.format_quote_rounded,
-                        title: 'Sobre mí',
-                        child: Text(
-                          profile.fullBio,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: AppColors.ink,
-                            height: 1.52,
+                                decoration: BoxDecoration(
+                                  color: isPrimary
+                                      ? AppColors.deepViolet
+                                      : AppColors.lavender.withValues(
+                                          alpha: 0.25,
+                                        ),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  entry.value.label,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontSize: 13,
+                                    color: isPrimary
+                                        ? AppColors.white
+                                        : AppColors.ink,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      if (profile.fullBio.trim().isNotEmpty) ...[
+                        _ProfileSectionCard(
+                          icon: Icons.format_quote_rounded,
+                          title: 'Sobre mí',
+                          child: Text(
+                            profile.fullBio,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: AppColors.ink,
+                              height: 1.52,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
                       _ProfileSectionCard(
                         icon: Icons.person_outline_rounded,
                         title: 'Lo básico',
@@ -437,10 +441,11 @@ class _DiscoveryProfileDetailPageState
                               icon: Icons.location_on_outlined,
                               text: profile.distanceBand.fullLabel,
                             ),
-                            _InfoRowItem(
-                              icon: Icons.home_outlined,
-                              text: 'Vive en ${profile.city}',
-                            ),
+                            if (profile.city.trim().isNotEmpty)
+                              _InfoRowItem(
+                                icon: Icons.home_outlined,
+                                text: 'Vive en ${profile.city}',
+                              ),
                             if (profile.occupation != null)
                               _InfoRowItem(
                                 icon: Icons.work_outline_rounded,
@@ -477,7 +482,8 @@ class _DiscoveryProfileDetailPageState
                         ),
                       ],
                       if (profile.promptQuestion != null &&
-                          profile.promptAnswer != null) ...[
+                          profile.promptAnswer != null &&
+                          profile.promptAnswer!.trim().isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.md),
                         _ProfileSectionCard(
                           icon: Icons.chat_bubble_outline_rounded,
@@ -529,18 +535,20 @@ class _DiscoveryProfileDetailPageState
                           ),
                         ),
                       ],
-                      const SizedBox(height: AppSpacing.lg),
-                      _SafetyActionButton(
-                        label: 'Bloquear a ${profile.name}',
-                        color: AppColors.ink,
-                        onPressed: () => _handleBlock(context),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      _SafetyActionButton(
-                        label: 'Reportar a ${profile.name}',
-                        color: AppColors.passCoral,
-                        onPressed: () => _handleReport(context),
-                      ),
+                      if (!widget.isPreview) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        _SafetyActionButton(
+                          label: 'Bloquear a ${profile.name}',
+                          color: AppColors.ink,
+                          onPressed: () => _handleBlock(context),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        _SafetyActionButton(
+                          label: 'Reportar a ${profile.name}',
+                          color: AppColors.passCoral,
+                          onPressed: () => _handleReport(context),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -579,19 +587,35 @@ class _DiscoveryProfileDetailPageState
     );
     if (confirmed != true || !context.mounted) return;
 
-    await widget.onBlock?.call();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await widget.onBlock?.call();
+    } catch (_) {
+      if (!context.mounted) return;
+      messenger
+        ?..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'No pudimos bloquear a ${widget.profile.name}. Intentá de nuevo.',
+            ),
+          ),
+        );
+      return;
+    }
     if (!context.mounted) return;
 
-    final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pop();
     widget.onPass();
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          '${widget.profile.name} fue bloqueado/a. No volverán a verse.',
+    messenger
+      ?..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '${widget.profile.name} fue bloqueado/a. No volverán a verse.',
+          ),
         ),
-      ),
-    );
+      );
   }
 
   Future<void> _handleReport(BuildContext context) async {
@@ -601,11 +625,37 @@ class _DiscoveryProfileDetailPageState
     );
     if (submission == null || !context.mounted) return;
 
-    await widget.onReport?.call(submission);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await widget.onReport?.call(submission);
+    } catch (_) {
+      if (!context.mounted) return;
+      messenger
+        ?..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'No pudimos enviar el reporte sobre ${widget.profile.name}. Intentá de nuevo.',
+            ),
+          ),
+        );
+      return;
+    }
     if (!context.mounted) return;
 
     Navigator.of(context).pop();
     widget.onPass();
+    messenger
+      ?..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            submission.alsoBlock
+                ? 'Reportamos y bloqueamos a ${widget.profile.name}.'
+                : 'Gracias por avisarnos. Revisaremos el reporte sobre ${widget.profile.name}.',
+          ),
+        ),
+      );
   }
 }
 

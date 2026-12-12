@@ -4,44 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
+import '../../onboarding/data/device_location_service.dart';
+import '../../onboarding/domain/entities/lifestyle_options.dart';
+import '../../onboarding/domain/entities/occupation_helper.dart';
 import '../../discovery/domain/entities/discovery_profile.dart';
 import '../../onboarding/presentation/state/onboarding_controller.dart';
 import '../domain/profile_completion.dart';
 import 'widgets/profile_photo_grid.dart';
 
-const List<String> _editExerciseOptions = [
-  'Todos los días',
-  'A menudo',
-  'A veces',
-  'Nunca',
-];
-
-const List<String> _editDrinkOptions = [
-  'Socialmente',
-  'En ocasiones especiales',
-  'No tomo alcohol',
-];
-
-const List<String> _editSmokeOptions = ['No fumo', 'Ocasionalmente', 'Fumo'];
-
-const List<String> _editPromptQuestions = [
-  'Mi fin de semana ideal incluye...',
-  'No son vacaciones si no...',
-  'Un plan simple que siempre mejora la semana...',
-  'Algo que valoro mucho en otra persona...',
-];
-
-const List<String> _editInterestOptions = [
-  'Lectura',
-  'Economía',
-  'Café',
-  'Cine',
-  'Debate',
-  'Running',
-  'Música en vivo',
-  'Viajes',
-  'Emprender',
-  'Filosofía',
+const List<String> _editAffinityOptions = [
+  'Liberal clásico',
+  'Libertario',
+  'Minarquista',
+  'Capitalista de libre mercado',
+  'Afín al ideario de la libertad',
 ];
 
 /// Full-screen editorial profile editor with animated completion progress,
@@ -55,27 +31,80 @@ class EditProfilePage extends ConsumerStatefulWidget {
 
 class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   late final TextEditingController _bioController;
+  late final TextEditingController _occupationController;
   late final TextEditingController _studyController;
+  late final TextEditingController _cityController;
   late final TextEditingController _promptController;
   bool _justSaved = false;
+  bool _isDetectingLocation = false;
+  String? _locationError;
 
   @override
   void initState() {
     super.initState();
     final profile = ref.read(onboardingControllerProvider).profile;
+    final parsed = OccupationHelper.split(profile.educationOrOccupation);
     _bioController = TextEditingController(text: profile.bio);
-    _studyController = TextEditingController(
-      text: profile.educationOrOccupation,
-    );
+    _occupationController = TextEditingController(text: parsed.occupation);
+    _studyController = TextEditingController(text: parsed.studies);
+    _cityController = TextEditingController(text: profile.city);
     _promptController = TextEditingController(text: profile.promptAnswer);
   }
 
   @override
   void dispose() {
     _bioController.dispose();
+    _occupationController.dispose();
     _studyController.dispose();
+    _cityController.dispose();
     _promptController.dispose();
     super.dispose();
+  }
+
+  void _syncOccupationAndStudies(OnboardingController controller) {
+    controller.updateEducationOrOccupation(
+      OccupationHelper.combine(
+        occupation: _occupationController.text,
+        studies: _studyController.text,
+      ),
+    );
+  }
+
+  Future<void> _detectCity(OnboardingController controller) async {
+    if (_isDetectingLocation) return;
+    setState(() {
+      _isDetectingLocation = true;
+      _locationError = null;
+    });
+
+    final result = await ref
+        .read(deviceLocationServiceProvider)
+        .detectLocation();
+    if (!mounted) return;
+
+    switch (result) {
+      case DeviceLocationSuccess(:final city):
+        _cityController.text = city;
+        controller.updateCity(city);
+        setState(() => _isDetectingLocation = false);
+      case DeviceLocationServiceDisabled():
+        setState(() {
+          _isDetectingLocation = false;
+          _locationError =
+              'Activá el GPS del dispositivo para detectar tu zona.';
+        });
+      case DeviceLocationPermissionDenied():
+        setState(() {
+          _isDetectingLocation = false;
+          _locationError =
+              'No pudimos acceder a tu ubicación. Podés escribir tu ciudad manualmente.';
+        });
+      case DeviceLocationFailure(:final message):
+        setState(() {
+          _isDetectingLocation = false;
+          _locationError = message;
+        });
+    }
   }
 
   Future<void> _handleSave() async {
@@ -233,15 +262,106 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                               ),
                             ),
                             const _CardDivider(),
-                            _FieldLabel('Estudios o actividad'),
+                            _FieldLabel('Ocupación'),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _occupationController,
+                              onChanged: (_) => setState(() {
+                                _syncOccupationAndStudies(controller);
+                              }),
+                              decoration: _fieldDecoration(
+                                'Ej. Docente, Comerciante, Militante...',
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: OccupationHelper.suggestions.map((
+                                item,
+                              ) {
+                                final selected =
+                                    _occupationController.text
+                                        .trim()
+                                        .toLowerCase() ==
+                                    item.toLowerCase();
+                                return _TactileChip(
+                                  label: item,
+                                  selected: selected,
+                                  disableAnimations: disableAnimations,
+                                  onTap: () {
+                                    setState(() {
+                                      _occupationController.text = selected
+                                          ? ''
+                                          : item;
+                                      _syncOccupationAndStudies(controller);
+                                    });
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                            const _CardDivider(),
+                            _FieldLabel('Estudios o formación'),
                             const SizedBox(height: 6),
                             TextField(
                               controller: _studyController,
-                              onChanged: controller.updateEducationOrOccupation,
+                              onChanged: (_) =>
+                                  _syncOccupationAndStudies(controller),
                               decoration: _fieldDecoration(
                                 'Ej. Diseño gráfico / Economía UBA',
                               ),
                             ),
+                            const _CardDivider(),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const _FieldLabel('Ciudad o zona'),
+                                TextButton.icon(
+                                  onPressed: _isDetectingLocation
+                                      ? null
+                                      : () => _detectCity(controller),
+                                  icon: _isDetectingLocation
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: AppColors.deepViolet,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.my_location_rounded,
+                                          size: 16,
+                                          color: AppColors.deepViolet,
+                                        ),
+                                  label: Text(
+                                    _isDetectingLocation
+                                        ? 'Detectando...'
+                                        : 'Usar ubicación',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: AppColors.deepViolet,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _cityController,
+                              onChanged: controller.updateCity,
+                              decoration: _fieldDecoration('Ej. Palermo, CABA'),
+                            ),
+                            if (_locationError != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                _locationError!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.error,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -272,16 +392,16 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                             children: [
                               DropdownButtonFormField<String>(
                                 initialValue:
-                                    _editPromptQuestions.contains(
+                                    LifestyleOptions.promptQuestions.contains(
                                       profile.promptQuestion,
                                     )
                                     ? profile.promptQuestion
-                                    : _editPromptQuestions.first,
+                                    : LifestyleOptions.promptQuestions.first,
                                 isExpanded: true,
                                 decoration: _fieldDecoration(
                                   'Elegí una pregunta',
                                 ),
-                                items: _editPromptQuestions
+                                items: LifestyleOptions.promptQuestions
                                     .map(
                                       (q) => DropdownMenuItem<String>(
                                         value: q,
@@ -352,7 +472,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     children: [
                       const _EditorialSectionHeader(
                         number: '05',
-                        title: 'Hábitos',
+                        title: 'Hábitos y estilo de vida',
                         subtitle: 'Opcional · Tocá de nuevo para quitar.',
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -360,30 +480,58 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _FieldLabel('Ejercicio'),
+                            _HabitHeaderRow(
+                              label: 'Hijos',
+                              value: profile.childrenPreference,
+                            ),
                             const SizedBox(height: AppSpacing.xs),
                             Wrap(
                               spacing: AppSpacing.xs,
                               runSpacing: AppSpacing.xs,
-                              children: _editExerciseOptions
+                              children: LifestyleOptions.children
                                   .map(
                                     (option) => _TactileChip(
                                       label: option,
-                                      selected: profile.exerciseHabit == option,
+                                      selected:
+                                          profile.childrenPreference == option,
                                       disableAnimations: disableAnimations,
-                                      onTap: () =>
-                                          controller.setExerciseHabit(option),
+                                      onTap: () => controller
+                                          .setChildrenPreference(option),
                                     ),
                                   )
                                   .toList(),
                             ),
                             const _CardDivider(),
-                            _FieldLabel('Bebida'),
+                            _HabitHeaderRow(
+                              label: 'Tabaco',
+                              value: profile.smokeHabit,
+                            ),
                             const SizedBox(height: AppSpacing.xs),
                             Wrap(
                               spacing: AppSpacing.xs,
                               runSpacing: AppSpacing.xs,
-                              children: _editDrinkOptions
+                              children: LifestyleOptions.smoke
+                                  .map(
+                                    (option) => _TactileChip(
+                                      label: option,
+                                      selected: profile.smokeHabit == option,
+                                      disableAnimations: disableAnimations,
+                                      onTap: () =>
+                                          controller.setSmokeHabit(option),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                            const _CardDivider(),
+                            _HabitHeaderRow(
+                              label: 'Bebida',
+                              value: profile.drinkHabit,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: LifestyleOptions.drink
                                   .map(
                                     (option) => _TactileChip(
                                       label: option,
@@ -396,19 +544,64 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                   .toList(),
                             ),
                             const _CardDivider(),
-                            _FieldLabel('Tabaco'),
+                            _HabitHeaderRow(
+                              label: 'Ejercicio',
+                              value: profile.exerciseHabit,
+                            ),
                             const SizedBox(height: AppSpacing.xs),
                             Wrap(
                               spacing: AppSpacing.xs,
                               runSpacing: AppSpacing.xs,
-                              children: _editSmokeOptions
+                              children: LifestyleOptions.exercise
                                   .map(
                                     (option) => _TactileChip(
                                       label: option,
-                                      selected: profile.smokeHabit == option,
+                                      selected: profile.exerciseHabit == option,
                                       disableAnimations: disableAnimations,
                                       onTap: () =>
-                                          controller.setSmokeHabit(option),
+                                          controller.setExerciseHabit(option),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                            const _CardDivider(),
+                            _HabitHeaderRow(
+                              label: 'Mascotas',
+                              value: profile.petsHabit,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: LifestyleOptions.pets
+                                  .map(
+                                    (option) => _TactileChip(
+                                      label: option,
+                                      selected: profile.petsHabit == option,
+                                      disableAnimations: disableAnimations,
+                                      onTap: () =>
+                                          controller.setPetsHabit(option),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                            const _CardDivider(),
+                            _HabitHeaderRow(
+                              label: 'Signo',
+                              value: profile.zodiacSign,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: LifestyleOptions.zodiac
+                                  .map(
+                                    (option) => _TactileChip(
+                                      label: option,
+                                      selected: profile.zodiacSign == option,
+                                      disableAnimations: disableAnimations,
+                                      onTap: () =>
+                                          controller.setZodiacSign(option),
                                     ),
                                   )
                                   .toList(),
@@ -436,7 +629,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                         child: Wrap(
                           spacing: AppSpacing.xs,
                           runSpacing: AppSpacing.xs,
-                          children: _editInterestOptions
+                          children: LifestyleOptions.allInterests
                               .map(
                                 (interest) => _TactileChip(
                                   label: interest,
@@ -449,6 +642,81 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                 ),
                               )
                               .toList(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _AnimatedSection(
+                  index: 6,
+                  disableAnimations: disableAnimations,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _EditorialSectionHeader(
+                        number: '07',
+                        title: 'Afinidad',
+                        subtitle:
+                            'Opcional · Solo se muestra si activás esta opción.',
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      _EditorialCard(
+                        child: AnimatedSize(
+                          duration: disableAnimations
+                              ? Duration.zero
+                              : const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SwitchListTile.adaptive(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  'Mostrar afinidad en mi perfil',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  'Podés ocultarla o cambiarla cuando quieras.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: AppColors.ink.withValues(
+                                      alpha: 0.65,
+                                    ),
+                                  ),
+                                ),
+                                value: profile.politicalAffinityConsent,
+                                onChanged: (value) {
+                                  HapticFeedback.selectionClick();
+                                  controller.setPoliticalAffinityConsent(value);
+                                },
+                              ),
+                              if (profile.politicalAffinityConsent) ...[
+                                const _CardDivider(),
+                                Wrap(
+                                  spacing: AppSpacing.xs,
+                                  runSpacing: AppSpacing.xs,
+                                  children: _editAffinityOptions
+                                      .map(
+                                        (affinity) => _TactileChip(
+                                          label: affinity,
+                                          selected:
+                                              profile.politicalAffinityLabel ==
+                                              affinity,
+                                          disableAnimations: disableAnimations,
+                                          onTap: () => controller
+                                              .selectPoliticalAffinity(
+                                                affinity,
+                                              ),
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -774,6 +1042,41 @@ class _FieldLabel extends StatelessWidget {
         color: AppColors.ink,
         fontWeight: FontWeight.w700,
       ),
+    );
+  }
+}
+
+class _HabitHeaderRow extends StatelessWidget {
+  const _HabitHeaderRow({required this.label, required this.value});
+
+  final String label;
+  final String? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(child: _FieldLabel(label)),
+        if (value != null)
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.lavender.withValues(alpha: 0.24),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                value!,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: AppColors.deepViolet,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

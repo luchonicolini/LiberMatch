@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../shared/widgets/editorial_network_image.dart';
 import '../../../../shared/widgets/editorial_pressable.dart';
 import '../../../onboarding/domain/entities/onboarding_profile.dart';
 import '../../../onboarding/presentation/state/onboarding_controller.dart';
@@ -111,6 +112,27 @@ class _ProfilePhotoGridState extends ConsumerState<ProfilePhotoGrid> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Row(
+            children: [
+              Icon(
+                Icons.drag_indicator_rounded,
+                size: 16,
+                color: AppColors.ink.withValues(alpha: 0.56),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Mantené presionado para reordenar · Mínimo 1 foto',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.ink.withValues(alpha: 0.65),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -128,11 +150,50 @@ class _ProfilePhotoGridState extends ConsumerState<ProfilePhotoGrid> {
                 : null;
 
             if (hasPhoto) {
-              return _FilledPhotoTile(
+              final tile = _FilledPhotoTile(
                 label: profile.photoLabels[index],
                 slot: slot,
                 canDelete: photoCount > 1 && !_isBusy,
                 onDelete: () => _handleRemovePhoto(index),
+              );
+
+              return DragTarget<int>(
+                onWillAcceptWithDetails: (details) =>
+                    !_isBusy && details.data != index,
+                onAcceptWithDetails: (details) {
+                  HapticFeedback.mediumImpact();
+                  ref
+                      .read(onboardingControllerProvider.notifier)
+                      .reorderPhotoSlot(details.data, index);
+                },
+                builder: (context, candidateData, rejectedData) {
+                  final isTargeted = candidateData.isNotEmpty;
+                  return LongPressDraggable<int>(
+                    data: index,
+                    feedback: Material(
+                      color: Colors.transparent,
+                      child: SizedBox(
+                        width: 104,
+                        height: 132,
+                        child: Opacity(opacity: 0.9, child: tile),
+                      ),
+                    ),
+                    childWhenDragging: Opacity(opacity: 0.35, child: tile),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      decoration: isTargeted
+                          ? BoxDecoration(
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: AppColors.deepViolet,
+                                width: 2,
+                              ),
+                            )
+                          : null,
+                      child: tile,
+                    ),
+                  );
+                },
               );
             }
 
@@ -376,17 +437,18 @@ class _SlotVisualImage extends StatelessWidget {
         bytes,
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => fallback,
       );
     }
 
     final signedUrl = slot.signedUrl;
     if (signedUrl != null && signedUrl.isNotEmpty) {
-      return Image.network(
-        signedUrl,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        errorBuilder: (_, _, _) => fallback,
+      return EditorialNetworkImage(
+        url: signedUrl,
+        placeholder: fallback,
+        errorWidget: fallback,
       );
     }
 

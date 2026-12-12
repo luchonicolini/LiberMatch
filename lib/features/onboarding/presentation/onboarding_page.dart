@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,10 +17,12 @@ import '../../authentication/presentation/state/access_controller.dart';
 import '../../discovery/domain/entities/discovery_profile.dart';
 import '../../profile/presentation/widgets/profile_photo_grid.dart';
 import '../data/device_location_service.dart';
+import '../domain/entities/lifestyle_options.dart';
+import '../domain/entities/occupation_helper.dart';
 import '../domain/entities/onboarding_profile.dart';
 import 'state/onboarding_controller.dart';
 
-/// Complete 11-step onboarding wizard aligned with `docs/UX_ONBOARDING_PROFILE.md`,
+/// Complete 12-step onboarding wizard aligned with `docs/UX_ONBOARDING_PROFILE.md`,
 /// `docs/PRODUCT.md`, and `docs/SECURITY.md`.
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
@@ -85,57 +88,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     }
   }
 
-  static const List<String> _exerciseOptions = [
-    'Todos los días',
-    'A menudo',
-    'A veces',
-    'Nunca',
-  ];
-
-  static const List<String> _petOptions = [
-    'Perro',
-    'Gato',
-    'No tengo, pero me encantan',
-    'Sin mascotas',
-  ];
-
-  static const List<String> _drinkOptions = [
-    'Socialmente',
-    'En ocasiones especiales',
-    'No tomo alcohol',
-  ];
-
-  static const List<String> _smokeOptions = [
-    'No fumo',
-    'Ocasionalmente',
-    'Fumo',
-  ];
-
-  static const List<String> _promptQuestions = [
-    'Mi fin de semana ideal incluye...',
-    'No son vacaciones si no...',
-    'Un plan simple que siempre mejora la semana...',
-    'Algo que valoro mucho en otra persona...',
-  ];
-
-  static const Map<String, List<String>> _interestGroups = {
-    'Aire libre y vida cotidiana': [
-      'Café',
-      'Mate',
-      'Viajes',
-      'Naturaleza',
-      'Montaña',
-      'Deporte',
-    ],
-    'Cultura y proyectos': [
-      'Lectura',
-      'Cine',
-      'Música',
-      'Economía',
-      'Emprender',
-      'Gastronomía',
-    ],
-  };
+  // Prompt questions and interest groups live in LifestyleOptions so
+  // onboarding and profile editing stay in sync.
 
   static const List<String> _affinityOptions = [
     'Liberal clásico',
@@ -145,12 +99,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     'Prefiero no definirlo',
   ];
 
+  final _occupationController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     final initial = ref.read(onboardingControllerProvider).profile;
     _nameController.text = initial.name;
-    _studyController.text = initial.educationOrOccupation;
+    final parsed = OccupationHelper.split(initial.educationOrOccupation);
+    _occupationController.text = parsed.occupation;
+    _studyController.text = parsed.studies;
     _bioController.text = initial.bio;
     _promptController.text = initial.promptAnswer;
     _cityController.text = initial.locationDetected ? initial.city : '';
@@ -159,11 +117,21 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _occupationController.dispose();
     _studyController.dispose();
     _bioController.dispose();
     _promptController.dispose();
     _cityController.dispose();
     super.dispose();
+  }
+
+  void _syncOccupationAndStudies(OnboardingController controller) {
+    controller.updateEducationOrOccupation(
+      OccupationHelper.combine(
+        occupation: _occupationController.text,
+        studies: _studyController.text,
+      ),
+    );
   }
 
   Future<void> _handlePrimaryAction(
@@ -178,8 +146,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
     if (state.currentStep == 1) {
       final name = state.profile.name.trim();
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showModal<bool>(
         context: context,
+        configuration: FadeScaleTransitionConfiguration(
+          transitionDuration: AppMotion.resolve(context, AppMotion.medium),
+          reverseTransitionDuration: AppMotion.resolve(context, AppMotion.fast),
+        ),
         builder: (dialogContext) => Dialog(
           backgroundColor: AppColors.warmPaper,
           shape: RoundedRectangleBorder(
@@ -434,32 +406,19 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   AppSpacing.xl,
                 ),
                 child: ClipRect(
-                  child: AnimatedSwitcher(
+                  child: PageTransitionSwitcher(
                     duration: stepDuration,
-                    switchInCurve: const Interval(
-                      0.35,
-                      1.0,
-                      curve: Curves.easeOutCubic,
-                    ),
-                    switchOutCurve: const Interval(
-                      0.65,
-                      1.0,
-                      curve: Curves.easeIn,
-                    ),
-                    transitionBuilder: (child, animation) {
-                      final isIncoming = child.key == ValueKey<int>(step);
-                      final offsetBegin = isIncoming
-                          ? Offset(_isMovingForward ? 0.22 : -0.22, 0)
-                          : Offset(_isMovingForward ? -0.14 : 0.14, 0);
-                      final slide = Tween<Offset>(
-                        begin: offsetBegin,
-                        end: Offset.zero,
-                      ).animate(animation);
-                      return FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(position: slide, child: child),
-                      );
-                    },
+                    reverse: !_isMovingForward,
+                    transitionBuilder:
+                        (child, primaryAnimation, secondaryAnimation) {
+                          return SharedAxisTransition(
+                            animation: primaryAnimation,
+                            secondaryAnimation: secondaryAnimation,
+                            transitionType: SharedAxisTransitionType.horizontal,
+                            fillColor: Colors.transparent,
+                            child: child,
+                          );
+                        },
                     child: KeyedSubtree(
                       key: ValueKey<int>(step),
                       child: _buildStepBody(context, state, controller),
@@ -839,13 +798,79 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         );
       case 6:
         return _StepLayout(
-          title: 'Estudios o actividad',
-          subtitle: 'Así aparecerá en la sección "Lo básico" de tu perfil.',
-          child: TextField(
-            controller: _studyController,
-            textCapitalization: TextCapitalization.sentences,
-            onChanged: controller.updateEducationOrOccupation,
-            decoration: _inputDecoration('Ej: Diseño Gráfico · UBA o Software'),
+          title: 'Estudios y ocupación',
+          subtitle:
+              'Todo es opcional · Se muestra en tu perfil, no afecta a quién ves ni quién te guste.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ocupación',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextField(
+                controller: _occupationController,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() {
+                  _syncOccupationAndStudies(controller);
+                }),
+                decoration: _inputDecoration(
+                  'Ej: Docente, Comerciante, Militante...',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: OccupationHelper.suggestions.map((item) {
+                  final selected =
+                      _occupationController.text.trim().toLowerCase() ==
+                      item.toLowerCase();
+                  return ChoiceChip(
+                    label: Text(item),
+                    selected: selected,
+                    selectedColor: AppColors.deepViolet,
+                    backgroundColor: AppColors.white,
+                    checkmarkColor: AppColors.white,
+                    labelStyle: TextStyle(
+                      color: selected ? AppColors.white : AppColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    side: BorderSide(
+                      color: selected
+                          ? AppColors.deepViolet
+                          : AppColors.ink.withValues(alpha: 0.14),
+                    ),
+                    onSelected: (_) {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _occupationController.text = selected ? '' : item;
+                        _syncOccupationAndStudies(controller);
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'Estudios o formación (opcional)',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextField(
+                controller: _studyController,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => _syncOccupationAndStudies(controller),
+                decoration: _inputDecoration('Ej: Diseño Gráfico · UBA'),
+              ),
+            ],
           ),
         );
       case 7:
@@ -856,9 +881,33 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _HabitGroup(
+                icon: Icons.child_care_outlined,
+                question: '¿Hijos?',
+                options: LifestyleOptions.children,
+                selected: profile.childrenPreference,
+                onSelect: controller.setChildrenPreference,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _HabitGroup(
+                icon: Icons.smoke_free_rounded,
+                question: '¿Cada cuánto fumás?',
+                options: LifestyleOptions.smoke,
+                selected: profile.smokeHabit,
+                onSelect: controller.setSmokeHabit,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _HabitGroup(
+                icon: Icons.local_bar_outlined,
+                question: '¿Cada cuánto tomás?',
+                options: LifestyleOptions.drink,
+                selected: profile.drinkHabit,
+                onSelect: controller.setDrinkHabit,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _HabitGroup(
                 icon: Icons.fitness_center_rounded,
                 question: '¿Hacés ejercicio?',
-                options: _exerciseOptions,
+                options: LifestyleOptions.exercise,
                 selected: profile.exerciseHabit,
                 onSelect: controller.setExerciseHabit,
               ),
@@ -866,25 +915,17 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               _HabitGroup(
                 icon: Icons.pets_outlined,
                 question: '¿Tenés mascotas?',
-                options: _petOptions,
+                options: LifestyleOptions.pets,
                 selected: profile.petsHabit,
                 onSelect: controller.setPetsHabit,
               ),
               const SizedBox(height: AppSpacing.md),
               _HabitGroup(
-                icon: Icons.local_bar_outlined,
-                question: '¿Cada cuánto tomás?',
-                options: _drinkOptions,
-                selected: profile.drinkHabit,
-                onSelect: controller.setDrinkHabit,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _HabitGroup(
-                icon: Icons.smoke_free_rounded,
-                question: '¿Cada cuánto fumás?',
-                options: _smokeOptions,
-                selected: profile.smokeHabit,
-                onSelect: controller.setSmokeHabit,
+                icon: Icons.auto_awesome_outlined,
+                question: 'Signo del zodíaco',
+                options: LifestyleOptions.zodiac,
+                selected: profile.zodiacSign,
+                onSelect: controller.setZodiacSign,
               ),
             ],
           ),
@@ -961,78 +1002,68 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           ),
         );
       case 9:
+        final selectedCount = profile.interests.length;
         return _StepLayout(
-          title: 'Sobre vos e intereses',
+          title: 'Tus intereses',
           subtitle:
-              'Escribí tu bio, respondé una frase destacada y elegí hasta 6 intereses.',
+              'Elegí hasta 6 temas para que tu perfil muestre afinidades reales a simple vista.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(
-                key: const ValueKey<String>('onboarding-bio-input'),
-                controller: _bioController,
-                minLines: 3,
-                maxLines: 5,
-                maxLength: 300,
-                onChanged: controller.updateBio,
-                decoration: _inputDecoration(
-                  'Contá algo sobre vos, tus planes o lo que disfrutás...',
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Frase destacada',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              DropdownButtonFormField<String>(
-                initialValue: profile.promptQuestion,
-                isExpanded: true,
-                decoration: _inputDecoration('Elegí una pregunta'),
-                items: _promptQuestions
-                    .map(
-                      (q) => DropdownMenuItem<String>(
-                        value: q,
-                        child: Text(
-                          q,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium,
-                        ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'SELECCIONADOS',
+                    style: AppTypography.mono(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink.withValues(alpha: 0.58),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selectedCount > 0
+                          ? AppColors.deepViolet.withValues(alpha: 0.1)
+                          : AppColors.ink.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '$selectedCount/6',
+                      style: AppTypography.mono(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: selectedCount > 0
+                            ? AppColors.deepViolet
+                            : AppColors.ink.withValues(alpha: 0.65),
                       ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    controller.updatePromptQuestion(value);
-                  }
-                },
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(
-                controller: _promptController,
-                maxLength: 150,
-                onChanged: controller.updatePromptAnswer,
-                decoration: _inputDecoration('Tu respuesta...'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Intereses (${profile.interests.length}/6)',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              for (final entry in _interestGroups.entries) ...[
+              if (selectedCount >= 6) ...[
+                const SizedBox(height: AppSpacing.xs),
                 Text(
-                  entry.key,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.ink.withValues(alpha: 0.68),
-                    fontWeight: FontWeight.w600,
+                  'Llegaste al máximo de 6 intereses. Tocá uno para cambiarlo.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.deepViolet,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              for (final entry in LifestyleOptions.interestGroups.entries) ...[
+                Text(
+                  entry.key,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 Wrap(
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
@@ -1044,12 +1075,193 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.lg),
               ],
             ],
           ),
         );
       case 10:
+        final hasPromptAnswer = profile.promptAnswer.trim().isNotEmpty;
+        return _StepLayout(
+          title: 'Tu historia',
+          subtitle:
+              'Aparece en la vista ampliada de tu perfil y le da a tus matches un punto de partida para conversar.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: hasPromptAnswer
+                        ? AppColors.deepViolet.withValues(alpha: 0.38)
+                        : AppColors.ink.withValues(alpha: 0.12),
+                    width: hasPromptAnswer ? 1.4 : 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      button: true,
+                      label:
+                          'Cambiar frase destacada: ${profile.promptQuestion}',
+                      child: InkWell(
+                        key: const ValueKey<String>(
+                          'onboarding-prompt-selector',
+                        ),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(20),
+                        ),
+                        onTap: () => _showPromptQuestionSheet(
+                          context,
+                          profile.promptQuestion,
+                          controller.updatePromptQuestion,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.md,
+                            AppSpacing.md,
+                            AppSpacing.sm,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'FRASE DESTACADA',
+                                    style: AppTypography.mono(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.deepViolet,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.deepViolet.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.swap_horiz_rounded,
+                                          size: 14,
+                                          color: AppColors.deepViolet,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Cambiar',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: AppColors.deepViolet,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                profile.promptQuestion,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColors.ink.withValues(alpha: 0.08),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.xs,
+                        AppSpacing.md,
+                        AppSpacing.sm,
+                      ),
+                      child: TextField(
+                        key: const ValueKey<String>('onboarding-prompt-input'),
+                        controller: _promptController,
+                        minLines: 2,
+                        maxLines: 3,
+                        maxLength: 150,
+                        onChanged: controller.updatePromptAnswer,
+                        decoration: InputDecoration(
+                          hintText:
+                              'Escribí una respuesta breve que invite a charlar...',
+                          hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                            color: AppColors.ink.withValues(alpha: 0.45),
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.xs,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Sobre vos',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  Text(
+                    'OPCIONAL',
+                    style: AppTypography.mono(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.ink.withValues(alpha: 0.5),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextField(
+                key: const ValueKey<String>('onboarding-bio-input'),
+                controller: _bioController,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: 300,
+                onChanged: controller.updateBio,
+                decoration: _inputDecoration(
+                  'Contá qué te entusiasma hoy, un plan que disfrutás o qué buscás compartir...',
+                ),
+              ),
+            ],
+          ),
+        );
+      case 11:
       default:
         return _StepLayout(
           title: 'Ciudad y afinidad',
@@ -1219,9 +1431,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     ),
                   ),
                   Text(
-                    profile.distanceBand.shortLabel,
-                    style: AppTypography.mono(
-                      fontSize: 13,
+                    '${profile.maxDistanceKm} km',
+                    style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.deepViolet,
                     ),
@@ -1240,16 +1451,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 ),
                 child: Slider(
                   key: const ValueKey<String>('onboarding-distance-slider'),
-                  value: profile.distanceBand.index.toDouble(),
-                  min: 0,
-                  max: (DistanceBand.values.length - 1).toDouble(),
-                  divisions: DistanceBand.values.length - 1,
-                  label: profile.distanceBand.shortLabel,
+                  value: profile.maxDistanceKm.clamp(1, 100).toDouble(),
+                  min: 1,
+                  max: 100,
+                  divisions: 99,
+                  label: '${profile.maxDistanceKm} km',
                   onChanged: (value) {
                     HapticFeedback.selectionClick();
-                    controller.updateDistanceBand(
-                      DistanceBand.values[value.round()],
-                    );
+                    controller.updateMaxDistanceKm(value.round());
                   },
                 ),
               ),
@@ -1336,6 +1545,83 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     return age;
   }
 
+  Future<void> _showPromptQuestionSheet(
+    BuildContext context,
+    String currentQuestion,
+    ValueChanged<String> onSelected,
+  ) async {
+    final theme = Theme.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.warmPaper,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.ink.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'FRASE DESTACADA',
+                    style: AppTypography.mono(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.deepViolet,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Elegí una consigna para romper el hielo',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  for (final question in LifestyleOptions.promptQuestions) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: _SelectableOptionCard(
+                        label: question,
+                        selected: question == currentQuestion,
+                        onTap: () {
+                          onSelected(question);
+                          Navigator.of(sheetContext).pop();
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
@@ -1416,35 +1702,81 @@ class _HabitGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 18, color: AppColors.deepViolet),
-            const SizedBox(width: 8),
-            Text(
-              question,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w700,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: selected != null
+              ? AppColors.deepViolet.withValues(alpha: 0.25)
+              : AppColors.ink.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.warmPaper,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 17, color: AppColors.deepViolet),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: options.map((option) {
-            return _ChipOption(
-              label: option,
-              selected: selected == option,
-              onTap: () => onSelect(option),
-            );
-          }).toList(),
-        ),
-      ],
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  question,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (selected != null) ...[
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.lavender.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      selected!,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.deepViolet,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: options.map((option) {
+              return _ChipOption(
+                label: option,
+                selected: selected == option,
+                onTap: () => onSelect(option),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1817,12 +2149,15 @@ class _SelectableOptionCard extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                label,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: selected ? AppColors.white : AppColors.ink,
+              Expanded(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: selected ? AppColors.white : AppColors.ink,
+                  ),
                 ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               AnimatedSwitcher(
                 duration: duration,
                 transitionBuilder: (child, animation) =>
