@@ -36,6 +36,7 @@ class MockDiscoveryRepository {
       isFounderGold: true,
       isVerified: true,
       isDemoMatch: true,
+      isDemoProfile: true,
       photos: [
         DiscoveryPhoto(
           id: 'val-1',
@@ -84,6 +85,7 @@ class MockDiscoveryRepository {
       ],
       isFounderGold: false,
       isVerified: true,
+      isDemoProfile: true,
       photos: [
         DiscoveryPhoto(
           id: 'mat-1',
@@ -119,6 +121,7 @@ class MockDiscoveryRepository {
           'El paseo costero al atardecer con música tranquila y algo rico recién horneado.',
       occupation: 'Emprendedora gastronómica',
       heightCm: 168,
+      isDemoProfile: true,
       lifestyle: [
         (label: 'Actividad física', value: 'Salgo a correr por el río'),
       ],

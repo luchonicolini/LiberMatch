@@ -43,6 +43,7 @@ class ConnectionsController extends Notifier<List<ConnectionMatch>> {
         profile: DiscoveryProfile(
           id: 'profile-sofia',
           name: 'Sofía',
+          isDemoProfile: true,
           age: 27,
           city: 'CABA',
           distanceBand: DistanceBand.under5Km,

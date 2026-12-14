@@ -140,7 +140,7 @@ class DiscoveryPage extends ConsumerWidget {
         match: match,
         onSendMessage: () {
           Navigator.of(dialogContext).pop();
-          Navigator.of(context).push<void>(
+          Navigator.of(context, rootNavigator: true).push<void>(
             MaterialPageRoute<void>(
               builder: (_) => ChatPage(matchId: match.id),
             ),
@@ -177,7 +177,9 @@ class DiscoveryPage extends ConsumerWidget {
     required VoidCallback onConnect,
   }) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final safetyRepo = ref.read(supabaseSafetyRepositoryProvider);
+    final safetyRepo = profile.isDemoProfile
+        ? null
+        : ref.read(supabaseSafetyRepositoryProvider);
     Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
         transitionDuration: reduceMotion
@@ -654,7 +656,8 @@ class _DiscoveryProfileCardState extends State<_DiscoveryProfileCard>
                                         ?.copyWith(color: AppColors.white),
                                   ),
                                 ),
-                                if (profile.isVerified) ...[
+                                if (profile.isVerified &&
+                                    !profile.isDemoProfile) ...[
                                   const SizedBox(width: 8),
                                   const VerifiedAccountBadge(
                                     onDarkBackground: true,
@@ -688,6 +691,10 @@ class _DiscoveryProfileCardState extends State<_DiscoveryProfileCard>
                                 ),
                               ],
                             ),
+                            if (profile.isDemoProfile) ...[
+                              const SizedBox(height: 6),
+                              const DemoProfileBadge(compact: false),
+                            ],
                           ],
                         ),
                       ),

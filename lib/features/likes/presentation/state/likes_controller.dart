@@ -61,6 +61,7 @@ class LikesController extends Notifier<LikesState> {
           occupation: 'Especialista en marketing',
           heightCm: 164,
           isVerified: true,
+          isDemoProfile: true,
           photos: [
             DiscoveryPhoto(
               id: 'luc-1',
@@ -89,6 +90,7 @@ class LikesController extends Notifier<LikesState> {
           heightCm: 170,
           isFounderGold: true,
           isVerified: true,
+          isDemoProfile: true,
           photos: [
             DiscoveryPhoto(
               id: 'mar-1',
@@ -120,6 +122,7 @@ class LikesController extends Notifier<LikesState> {
             occupation: 'Diseñadora industrial',
             heightCm: 166,
             isVerified: true,
+            isDemoProfile: true,
             photos: [
               DiscoveryPhoto(
                 id: 'jul-1',
@@ -150,6 +153,7 @@ class LikesController extends Notifier<LikesState> {
             occupation: 'Ingeniero de software',
             heightCm: 179,
             isVerified: false,
+            isDemoProfile: true,
             photos: [
               DiscoveryPhoto(
                 id: 'nic-1',

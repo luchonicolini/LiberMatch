@@ -15,11 +15,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('¡Conectaron!'), findsOneWidget);
+      expect(find.text('Conexión de prueba'), findsOneWidget);
       await tester.tap(find.text('Enviar un mensaje'));
       await tester.pumpAndSettle();
 
       expect(find.text('Valentina 28'), findsOneWidget);
+      expect(find.text('PRUEBA'), findsOneWidget);
       await tester.enterText(
         find.byType(TextField),
         '¡Hola Valentina! Qué bueno coincidir.',
@@ -44,10 +45,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sofía'), findsOneWidget);
+    expect(find.text('PRUEBA'), findsOneWidget);
     await tester.tap(find.text('Sofía'));
     await tester.pumpAndSettle();
 
     expect(find.text('¡Hola! Qué bueno coincidir por acá.'), findsOneWidget);
+    expect(find.text('PRUEBA'), findsOneWidget);
+    expect(find.text('Mi espacio'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Sofía'), findsOneWidget);
   });
 
   testWidgets('accepting an incoming like creates a match and opens chat', (
@@ -60,6 +67,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Lucía, 26'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_rounded), findsAtLeastNWidgets(2));
+    expect(find.text('PRUEBA'), findsNWidgets(2));
     final luciaCard = find.byKey(
       const ValueKey<String>('like-card-like-lucia'),
     );
@@ -74,11 +83,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('¡Conectaron!'), findsOneWidget);
+    expect(find.text('Conexión de prueba'), findsOneWidget);
     await tester.tap(find.text('Enviar un mensaje'));
     await tester.pumpAndSettle();
 
     expect(find.text('Lucía 26'), findsOneWidget);
+    expect(find.text('PRUEBA'), findsOneWidget);
   });
 
   testWidgets('switches to Vieron tu perfil tab and shows recent visitors', (
@@ -94,6 +104,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Julieta, 25'), findsOneWidget);
+    expect(find.text('PRUEBA'), findsNWidgets(2));
     expect(find.text('Hace 2 h'), findsOneWidget);
     expect(find.text('Nicolás, 30'), findsOneWidget);
   });

@@ -22,7 +22,7 @@ class WelcomePage extends StatelessWidget {
   final VoidCallback onSignIn;
   final VoidCallback onCreateAccount;
 
-  static const String _heroAsset = 'assets/branding/welcome_hero.jpg';
+  static const String _heroAsset = 'assets/branding/cafe_porteno.png';
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +67,7 @@ class WelcomePage extends StatelessWidget {
                             ),
                             const SizedBox(height: AppSpacing.md),
                             Text(
-                              'Una comunidad para conocer personas con afinidades compartidas.',
+                              'Conocé gente que ve el mundo de una manera parecida a vos.',
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: AppColors.ink.withValues(alpha: 0.72),
                                 height: 1.5,

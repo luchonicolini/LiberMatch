@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
@@ -354,24 +353,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                         const SizedBox(width: 48),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Center(
-                    child: AnimatedSmoothIndicator(
-                      key: const ValueKey<String>('onboarding-step-indicator'),
-                      activeIndex: step,
-                      count: OnboardingState.totalSteps,
-                      duration: stepDuration,
-                      curve: AppMotion.editorialCurve,
-                      effect: ExpandingDotsEffect(
-                        dotHeight: 6,
-                        dotWidth: 6,
-                        spacing: 6,
-                        expansionFactor: 3.2,
-                        activeDotColor: AppColors.deepViolet,
-                        dotColor: AppColors.lavender.withValues(alpha: 0.45),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -556,32 +537,30 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       case 0:
         return _StepLayout(
           title: 'Bienvenido a LiberMatch',
-          subtitle: 'Para cuidar la comunidad, seguí estas cuatro normas.',
+          subtitle: 'Cuatro acuerdos para conocernos con confianza.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: const [
               _RuleCard(
                 title: 'Sé auténtico',
-                body:
-                    'Asegurate de que tus fotos, edad y presentación reflejen quién sos realmente.',
+                body: 'Usá fotos tuyas y contá quién sos con tus palabras.',
               ),
               SizedBox(height: AppSpacing.sm),
               _RuleCard(
                 title: 'Cuidate',
-                body:
-                    'No compartas datos sensibles demasiado pronto y usá siempre los canales de la app.',
+                body: 'Charlá dentro de la app y cuidá tus datos personales.',
               ),
               SizedBox(height: AppSpacing.sm),
               _RuleCard(
                 title: 'Respeto ante todo',
                 body:
-                    'La afinidad define el contexto de la comunidad; tratá a las demás personas con respeto.',
+                    'Si alguien no quiere seguir hablando, respetá su decisión.',
               ),
               SizedBox(height: AppSpacing.sm),
               _RuleCard(
                 title: 'Reportá conductas indebidas',
                 body:
-                    'Siempre podés bloquear o reportar perfiles y mensajes que no cuiden el entorno.',
+                    'Si algo te incomoda, podés bloquear o reportar desde el perfil o el chat.',
               ),
             ],
           ),
@@ -1198,20 +1177,18 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
 class _RuleCard extends StatelessWidget {
   const _RuleCard({required this.title, required this.body});
-
   final String title;
   final String body;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.ink.withValues(alpha: 0.06)),
+        border: Border(
+          top: BorderSide(color: AppColors.ink.withValues(alpha: 0.12)),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

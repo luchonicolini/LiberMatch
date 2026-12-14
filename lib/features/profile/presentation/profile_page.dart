@@ -36,7 +36,6 @@ class ProfilePage extends ConsumerWidget {
           icon: Icons.photo_library_outlined,
           meta: '$photoCount',
         ),
-        const _SpaceItem('Ver mi perfil', icon: Icons.person_outline_rounded),
       ],
     ),
     const _SpaceSection(
@@ -151,7 +150,9 @@ class ProfilePage extends ConsumerWidget {
         : 'Palermo, CABA';
     final statusLabel = !discoveryEnabled
         ? 'Perfil pausado'
-        : 'Perfil completo';
+        : ProfileCompletion.evaluate(profile).isComplete
+        ? 'Perfil completo'
+        : 'Perfil en preparación';
     final statusColor = !discoveryEnabled
         ? AppColors.passCoral
         : AppColors.deepViolet;
@@ -577,7 +578,6 @@ class ProfilePage extends ConsumerWidget {
     }
 
     switch (label) {
-      case 'Ver mi perfil':
       case 'Vista previa del perfil':
         final profile = ref.read(onboardingControllerProvider).profile;
         _openSheet(context, ProfilePreviewSheet(profile: profile));

@@ -88,7 +88,9 @@ class MessagingPage extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    match.profile.name,
+                                    match.profile.isDemoProfile
+                                        ? '${match.profile.name} · Prueba'
+                                        : match.profile.name,
                                     style: theme.textTheme.labelLarge?.copyWith(
                                       color: AppColors.ink,
                                     ),
@@ -196,7 +198,7 @@ class MessagingPage extends ConsumerWidget {
   }
 
   void _openChat(BuildContext context, String matchId) {
-    Navigator.of(context).push<void>(
+    Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute<void>(builder: (_) => ChatPage(matchId: matchId)),
     );
   }
@@ -311,7 +313,12 @@ class _ConversationRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (profile.isVerified) ...[
+                      if (profile.isDemoProfile)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 6),
+                          child: DemoProfileBadge(),
+                        )
+                      else if (profile.isVerified) ...[
                         const SizedBox(width: 6),
                         const VerifiedAccountBadge(),
                       ],

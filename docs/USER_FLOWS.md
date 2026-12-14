@@ -63,3 +63,7 @@ La aplicación debe modelar los estados de autenticación y acceso de forma expl
   1. Agregar `libermatch://login-callback` en **Authentication → URL Configuration → Redirect URLs**.
   2. Verificar si **Confirm email** está habilitado en Staging/Producción.
   3. Verificar Client IDs de Google OAuth (Web, Android, iOS) y probar deep links en dispositivos reales.
+
+## Perfiles de prueba
+
+Descubrir, Likes y visitas identifican las tarjetas de prueba. Al aceptar un like ficticio, el diálogo indica «Conexión de prueba». El chat ocupa la pantalla completa y permite volver a la vista de origen. La etiqueta de prueba identifica al interlocutor ficticio en la lista y en el chat.

@@ -14,7 +14,11 @@ void main() {
     expect(find.byIcon(Icons.tune), findsOneWidget);
     expect(find.text('Valentina 28'), findsOneWidget);
     expect(find.text('A menos de 5 km'), findsOneWidget);
-    expect(find.bySemanticsLabel('Cuenta verificada'), findsOneWidget);
+    expect(find.bySemanticsLabel('Cuenta verificada'), findsNothing);
+    expect(
+      find.bySemanticsLabel('Perfil de prueba, no es una persona real'),
+      findsOneWidget,
+    );
     expect(find.text('Founder Gold'), findsNothing);
     expect(find.text('Relación seria'), findsNothing);
     expect(find.text('Ver más'), findsNothing);
@@ -35,8 +39,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sobre mí'), findsOneWidget);
-    expect(find.text('Cuenta verificada'), findsOneWidget);
-    expect(find.text('Founder Gold'), findsOneWidget);
+    expect(find.text('Cuenta verificada'), findsNothing);
+    expect(find.text('PRUEBA'), findsWidgets);
+    expect(find.text('Founder Gold'), findsNothing);
     expect(find.text('A menos de 5 km · CABA'), findsOneWidget);
     expect(find.text('Relación seria'), findsOneWidget);
   });
@@ -52,12 +57,16 @@ void main() {
       find.byKey(const ValueKey<String>('discovery-connect-button')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('¡Conectaron!'), findsOneWidget);
+    expect(find.text('Conexión de prueba'), findsOneWidget);
     await tester.tap(find.text('Seguir descubriendo'));
     await tester.pumpAndSettle();
 
     expect(find.text('Mateo 31'), findsOneWidget);
-    expect(find.bySemanticsLabel('Cuenta verificada'), findsOneWidget);
+    expect(find.bySemanticsLabel('Cuenta verificada'), findsNothing);
+    expect(
+      find.bySemanticsLabel('Perfil de prueba, no es una persona real'),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('discovery-pass-button')),
@@ -105,7 +114,7 @@ void main() {
 
     await tester.drag(find.text('Valentina 28'), const Offset(220, 0));
     await tester.pumpAndSettle();
-    expect(find.text('¡Conectaron!'), findsOneWidget);
+    expect(find.text('Conexión de prueba'), findsOneWidget);
     await tester.tap(find.text('Seguir descubriendo'));
     await tester.pumpAndSettle();
     expect(find.text('Mateo 31'), findsOneWidget);
@@ -217,7 +226,11 @@ void main() {
       expect(find.bySemanticsLabel('Retroceder'), findsOneWidget);
       expect(find.bySemanticsLabel('Pasar'), findsOneWidget);
       expect(find.bySemanticsLabel('Conectar'), findsOneWidget);
-      expect(find.bySemanticsLabel('Cuenta verificada'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cuenta verificada'), findsNothing);
+      expect(
+        find.bySemanticsLabel('Perfil de prueba, no es una persona real'),
+        findsOneWidget,
+      );
 
       for (final key in const [
         'discovery-rewind-button',

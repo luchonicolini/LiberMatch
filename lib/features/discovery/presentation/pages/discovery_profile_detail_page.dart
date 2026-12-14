@@ -132,7 +132,12 @@ class _DiscoveryProfileDetailPageState
                             ),
                           ),
                         ),
-                        if (profile.isVerified) ...[
+                        if (profile.isDemoProfile)
+                          const Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: DemoProfileBadge(),
+                          )
+                        else if (profile.isVerified) ...[
                           const SizedBox(width: 6),
                           const VerifiedAccountBadge(),
                         ],
@@ -312,7 +317,12 @@ class _DiscoveryProfileDetailPageState
                                           ?.copyWith(color: AppColors.white),
                                     ),
                                   ),
-                                  if (profile.isVerified) ...[
+                                  if (profile.isDemoProfile)
+                                    const Padding(
+                                      padding: EdgeInsets.only(left: 6),
+                                      child: DemoProfileBadge(),
+                                    )
+                                  else if (profile.isVerified) ...[
                                     const SizedBox(width: 8),
                                     const VerifiedAccountBadge(
                                       onDarkBackground: true,
@@ -364,7 +374,8 @@ class _DiscoveryProfileDetailPageState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (profile.isFounderGold || profile.isVerified) ...[
+                      if (!profile.isDemoProfile &&
+                          (profile.isFounderGold || profile.isVerified)) ...[
                         Wrap(
                           spacing: AppSpacing.md,
                           runSpacing: AppSpacing.sm,

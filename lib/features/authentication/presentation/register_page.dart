@@ -189,8 +189,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 children: [
                   AuthSplitHeader(
                     title: 'Crear cuenta',
-                    subtitle:
-                        'Sumate en menos de un minuto. Exclusivo para mayores de 18 años.',
+                    subtitle: 'Para sumarte tenés que tener 18 años o más.',
                     onBack:
                         widget.onBack ?? () => Navigator.of(context).maybePop(),
                     trailingActionLabel: 'Ingresar',

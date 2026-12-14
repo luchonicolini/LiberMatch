@@ -39,7 +39,9 @@ void main() {
       expect(find.text('Mi espacio'), findsOneWidget);
       expect(find.text('Valentina, 29'), findsOneWidget);
       expect(find.text('Palermo, CABA'), findsOneWidget);
-      expect(find.text('Perfil completo'), findsOneWidget);
+      expect(find.text('Perfil completo'), findsNothing);
+      expect(find.text('Ver mi perfil'), findsNothing);
+      expect(find.text('Perfil en preparación'), findsOneWidget);
       expect(find.text('Ver cómo me ven'), findsOneWidget);
       expect(
         find.bySemanticsLabel('Retrato de perfil de Valentina'),
