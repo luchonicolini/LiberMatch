@@ -126,3 +126,10 @@ Como usuario, quiero continuar con Google para iniciar sesión o crear una cuent
 - [ ] La cancelación devuelve a un estado coherente sin error.
 - [ ] Usuarios existentes completos ingresan a Descubrir, no a registro/onboarding.
 - [ ] Usuarios nuevos/incompletos siguen el recorrido de onboarding correspondiente.
+
+## Presentación de perfiles en beta
+
+- Los perfiles ficticios muestran una etiqueta de prueba en lugar de insignias de confianza.
+- En Likes la cruz permite pasar y el corazón permite conectar.
+- Mi espacio solo indica «Perfil completo» cuando se cumplen todos los criterios de progreso. La pausa de visibilidad tiene prioridad.
+- Al entrar al chat se oculta la barra de navegación principal y al volver se recupera la pantalla anterior.

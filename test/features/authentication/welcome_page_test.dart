@@ -41,9 +41,7 @@ void main() {
     expect(find.byKey(const Key('welcome_create_account')), findsOneWidget);
     expect(find.byKey(const Key('welcome_sign_in')), findsOneWidget);
     expect(
-      find.text(
-        'Una comunidad para conocer personas con afinidades compartidas.',
-      ),
+      find.text('Conocé gente que ve el mundo de una manera parecida a vos.'),
       findsOneWidget,
     );
   });

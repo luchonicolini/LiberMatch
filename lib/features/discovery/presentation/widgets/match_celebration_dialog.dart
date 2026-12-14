@@ -216,7 +216,9 @@ class _MatchCelebrationDialogState extends State<MatchCelebrationDialog>
                         child: Column(
                           children: [
                             Text(
-                              '¡Conectaron!',
+                              profile.isDemoProfile
+                                  ? 'Conexión de prueba'
+                                  : '¡Conectaron!',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.headlineMedium?.copyWith(
                                 color: AppColors.ink,
@@ -225,7 +227,9 @@ class _MatchCelebrationDialogState extends State<MatchCelebrationDialog>
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Vos y ${profile.name} se eligieron mutuamente. Ya pueden empezar a charlar.',
+                              profile.isDemoProfile
+                                  ? 'Podés probar el chat con ${profile.name}. Es un perfil ficticio.'
+                                  : 'Vos y ${profile.name} se eligieron mutuamente. Ya pueden empezar a charlar.',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: AppColors.ink.withValues(alpha: 0.72),

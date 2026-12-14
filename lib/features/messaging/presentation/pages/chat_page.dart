@@ -117,7 +117,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 ),
               ),
             ),
-            if (profile.isVerified) ...[
+            if (profile.isDemoProfile)
+              const Padding(
+                padding: EdgeInsets.only(left: 6),
+                child: DemoProfileBadge(),
+              )
+            else if (profile.isVerified) ...[
               const SizedBox(width: 6),
               const VerifiedAccountBadge(),
             ],

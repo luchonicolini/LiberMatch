@@ -80,6 +80,7 @@ class DiscoveryProfile {
     this.isFounderGold = false,
     this.isVerified = false,
     this.isDemoMatch = false,
+    this.isDemoProfile = false,
   });
 
   final String id;
@@ -101,6 +102,9 @@ class DiscoveryProfile {
   final bool isFounderGold;
   final bool isVerified;
   final bool isDemoMatch;
+
+  /// Indicates that this profile is local fixture data and is not a member.
+  final bool isDemoProfile;
 
   String get locationLabel => '${distanceBand.fullLabel} · $city';
 }

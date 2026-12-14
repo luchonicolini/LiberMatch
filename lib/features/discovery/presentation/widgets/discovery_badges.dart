@@ -363,3 +363,30 @@ class _EditorialSilhouettePainter extends CustomPainter {
     return oldDelegate.accentColor != accentColor;
   }
 }
+
+class DemoProfileBadge extends StatelessWidget {
+  const DemoProfileBadge({super.key, this.compact = true});
+  final bool compact;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: 'Perfil de prueba, no es una persona real',
+    excludeSemantics: true,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.warmPaper,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.deepViolet.withValues(alpha: 0.22)),
+      ),
+      child: Text(
+        compact ? 'PRUEBA' : 'PERFIL DE PRUEBA',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: AppColors.deepViolet,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+        ),
+      ),
+    ),
+  );
+}

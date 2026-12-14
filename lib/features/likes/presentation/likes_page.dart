@@ -36,9 +36,6 @@ class _LikesPageState extends ConsumerState<LikesPage> {
     final controller = ref.read(likesControllerProvider.notifier);
     final incomingLikes = likesState.incomingLikes;
     final profileViews = likesState.profileViews;
-    final activeCount = _activeTab == _LikesTab.likedYou
-        ? incomingLikes.length
-        : profileViews.length;
 
     return Scaffold(
       backgroundColor: AppColors.warmPaper,
@@ -54,36 +51,11 @@ class _LikesPageState extends ConsumerState<LikesPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Likes',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: AppColors.ink.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    child: Text(
-                      '$activeCount ${activeCount == 1 ? 'persona' : 'personas'}',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontSize: 12,
-                        color: AppColors.deepViolet,
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                'Likes',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  color: AppColors.ink,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               _LikesSegmentedControl(
@@ -95,8 +67,8 @@ class _LikesPageState extends ConsumerState<LikesPage> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _activeTab == _LikesTab.likedYou
-                    ? 'Personas que ya mostraron interés en tu perfil. Entrá al perfil para elegir.'
-                    : 'Personas que visitaron tu perfil recientemente.',
+                    ? 'Abrí un perfil para decidir si querés conectar.'
+                    : 'Estas son las visitas más recientes.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.ink.withValues(alpha: 0.68),
                 ),
@@ -120,7 +92,7 @@ class _LikesPageState extends ConsumerState<LikesPage> {
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
-                                    childAspectRatio: 0.82,
+                                    childAspectRatio: 0.74,
                                     crossAxisSpacing: AppSpacing.sm,
                                     mainAxisSpacing: AppSpacing.sm,
                                   ),
@@ -168,7 +140,7 @@ class _LikesPageState extends ConsumerState<LikesPage> {
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
-                                    childAspectRatio: 0.82,
+                                    childAspectRatio: 0.74,
                                     crossAxisSpacing: AppSpacing.sm,
                                     mainAxisSpacing: AppSpacing.sm,
                                   ),
@@ -230,7 +202,7 @@ class _LikesPageState extends ConsumerState<LikesPage> {
         match: match,
         onSendMessage: () {
           Navigator.of(dialogContext).pop();
-          Navigator.of(context).push<void>(
+          Navigator.of(context, rootNavigator: true).push<void>(
             MaterialPageRoute<void>(
               builder: (_) => ChatPage(matchId: match.id),
             ),
@@ -422,6 +394,12 @@ class _ProfileGridCard extends StatelessWidget {
                   ),
                 ),
               ),
+            if (profile.isDemoProfile)
+              Positioned(
+                top: topBadgeLabel == null ? AppSpacing.sm : 44,
+                right: AppSpacing.sm,
+                child: const DemoProfileBadge(),
+              ),
             Positioned(
               left: AppSpacing.sm,
               right: AppSpacing.sm,
@@ -457,10 +435,11 @@ class _ProfileGridCard extends StatelessWidget {
                             semanticLabel: 'Pasar a ${profile.name}',
                             haptic: EditorialHaptic.selection,
                             borderRadius: BorderRadius.circular(999),
-                            minSize: const Size(0, 40),
+                            minSize: const Size(48, 48),
                             onPressed: onPass,
                             child: Container(
-                              height: 38,
+                              height: 48,
+                              width: double.infinity,
                               decoration: BoxDecoration(
                                 color: AppColors.white.withValues(alpha: 0.18),
                                 borderRadius: BorderRadius.circular(999),
@@ -485,16 +464,21 @@ class _ProfileGridCard extends StatelessWidget {
                             semanticLabel: 'Conectar con ${profile.name}',
                             haptic: EditorialHaptic.medium,
                             borderRadius: BorderRadius.circular(999),
-                            minSize: const Size(0, 40),
+                            minSize: const Size(48, 48),
                             onPressed: onConnect,
                             child: Container(
-                              height: 38,
+                              height: 48,
+                              width: double.infinity,
                               decoration: BoxDecoration(
                                 color: AppColors.deepViolet,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: const Center(
-                                child: ConnectMarkIcon(size: 16),
+                                child: Icon(
+                                  Icons.favorite_rounded,
+                                  color: AppColors.white,
+                                  size: 22,
+                                ),
                               ),
                             ),
                           ),
